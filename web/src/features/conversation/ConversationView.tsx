@@ -11,6 +11,7 @@ import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
 import { ConversationHeader } from "./ConversationHeader";
 import { MessageComposer } from "./MessageComposer";
+import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
 import { TimelineEntry } from "./TimelineEntry";
 
@@ -21,9 +22,10 @@ interface ConversationViewProps {
   agent: Agent;
   agents: Agent[];
   thread: Thread | undefined;
+  agentThreads: Thread[];
 }
 
-export function ConversationView({ agent, agents, thread }: ConversationViewProps) {
+export function ConversationView({ agent, agents, thread, agentThreads }: ConversationViewProps) {
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
   const { sendMessage, error } = useSendMessage(agent.id, thread);
@@ -31,6 +33,7 @@ export function ConversationView({ agent, agents, thread }: ConversationViewProp
   return (
     <>
       <main className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel">
+        <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
         {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} /> : <NewConversation agent={agent} />}
         {error !== null && (
           <div className="px-4 pt-2">

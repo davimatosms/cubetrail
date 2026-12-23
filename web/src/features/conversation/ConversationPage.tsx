@@ -4,7 +4,7 @@ import { findThreadsOfAgent } from "../../domain/conversation";
 import { EmptyState, ErrorNotice } from "../../shared/feedback/Notice";
 import { ConversationView } from "./ConversationView";
 
-export function ConversationPage() {
+export function ConversationPage({ isNew = false }: { isNew?: boolean }) {
   const { agentId = "", threadId } = useParams();
   const { data: agents = [] } = useAgents();
   const threads = useThreads();
@@ -21,9 +21,10 @@ export function ConversationPage() {
   }
 
   const agentThreads = findThreadsOfAgent(threads.data, agent.id);
-  const thread = threadId ? agentThreads.find(({ id }) => id === threadId) : agentThreads[0];
+  const requested = threadId ? agentThreads.find(({ id }) => id === threadId) : agentThreads[0];
+  const thread = isNew ? undefined : requested;
   if (threadId && !thread) return <EmptyState title="Conversa não encontrada">Ela pode ter sido apagada.</EmptyState>;
 
   // A key reinicia o rascunho e o painel ao trocar de conversa.
-  return <ConversationView key={`${agent.id}/${thread?.id ?? "nova"}`} agent={agent} agents={agents} thread={thread} />;
+  return <ConversationView key={`${agent.id}/${thread?.id ?? "nova"}`} agent={agent} agents={agents} thread={thread} agentThreads={agentThreads} />;
 }

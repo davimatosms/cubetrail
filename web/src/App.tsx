@@ -11,6 +11,7 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route path={ROUTES.agent} element={<ConversationPage />} />
         <Route path={ROUTES.thread} element={<ConversationPage />} />
+        <Route path={ROUTES.newThread} element={<ConversationPage isNew />} />
         <Route path={ROUTES.newAgent} element={<ComingSoonPage title="Novo agente" />} />
         <Route path={ROUTES.schedules} element={<ComingSoonPage title="Agendadas" />} />
         <Route path={ROUTES.plugins} element={<ComingSoonPage title="Plugins" />} />

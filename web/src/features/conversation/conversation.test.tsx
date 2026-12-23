@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { buildMessage, buildThread, FakeServer } from "../../test/fakeServer";
+import { buildMessage, buildThread, FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 
 function serverWithThread(busy = false) {
@@ -48,4 +48,27 @@ it("não perde o texto quando está sem conexão", async () => {
   await user.type(composer, "importante{Enter}");
   expect(await screen.findByText(/Sua mensagem continua aqui/)).toBeInTheDocument();
   expect(composer).toHaveValue("importante");
+});
+
+it("troca de conversa e só descarta trabalho depois de avisar", async () => {
+  let attempts = 0;
+  const server = serverWithThread()
+    .on("GET /api/threads", { threads: [buildThread("t1", "coder", { title: "Primeira" }), buildThread("t2", "coder", { title: "Segunda" })] })
+    .on("GET /api/threads/t2/approvals", { approvals: [] })
+    .on("GET /api/threads/t2/messages", { messages: [buildMessage({ content: "Da segunda" })], has_more: false })
+    .on("DELETE /api/threads/t2", (_body: unknown, url: URL) => {
+      attempts += 1;
+      return url.searchParams.get("discard_work") === "true" ? undefined : new FakeError(409, "unsaved_work", "há trabalho não salvo");
+    });
+  const user = renderApp(server, "/agentes/coder");
+  await user.click(await screen.findByRole("button", { name: "Conversas" }));
+  await user.click(screen.getByRole("menuitem", { name: /Segunda/ }));
+  expect(await screen.findByText("Da segunda")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Conversas" }));
+  await user.click(screen.getByRole("menuitem", { name: "Apagar esta conversa" }));
+  await user.click(screen.getByRole("button", { name: "Apagar" }));
+  await user.click(await screen.findByRole("button", { name: "Apagar e perder as mudanças" }));
+  expect(await screen.findByText("Oi")).toBeInTheDocument();
+  expect(attempts).toBe(2);
 });
