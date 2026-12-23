@@ -33,6 +33,11 @@ type WorktreeProvider interface {
 	Dir(ctx context.Context, thread domain.Thread, projectDir string) (string, error)
 }
 
+// AppProvider finds the tools of the connected apps that an agent may use.
+type AppProvider interface {
+	ToolsFor(ctx context.Context, agentID string) ([]tools.Tool, error)
+}
+
 // Runner runs at most one turn per thread. Different threads run at the same time.
 type Runner struct {
 	Options
@@ -52,6 +57,7 @@ type Options struct {
 	Models     ModelResolver
 	Tools      []tools.Tool
 	Worktrees  WorktreeProvider
+	Apps       AppProvider
 	Logger     *slog.Logger
 }
 

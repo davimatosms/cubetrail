@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
@@ -76,10 +77,14 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 		return "", err
 	}
 	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir}
-	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
-		return r.runAgentLoop(ctx, loop, scope, selection, settings, limits)
+	appTools, err := r.Apps.ToolsFor(ctx, agent.ID)
+	if err != nil {
+		return "", err
 	}
-	toolbox := tools.NewToolbox(r.Tools)
+	toolbox := tools.NewToolbox(slices.Concat(r.Tools, appTools))
+	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
+		return r.runAgentLoop(ctx, loop, scope, selection, toolbox, settings, limits)
+	}
 
 	for step := 0; ; step++ {
 		if err := limits.beforeModelCall(agent, step); err != nil {

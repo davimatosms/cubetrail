@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 
+	"github.com/davimatosms/cubetrail/internal/apps"
 	"github.com/davimatosms/cubetrail/internal/chatgpt"
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -51,6 +52,8 @@ func toAPIError(err error) *apiError {
 		return &apiError{Status: http.StatusConflict, Code: "chatgpt_unavailable", Message: err.Error()}
 	case errors.Is(err, worktree.ErrUnsavedWork):
 		return &apiError{Status: http.StatusConflict, Code: "unsaved_work", Message: err.Error()}
+	case errors.Is(err, apps.ErrUnavailable):
+		return &apiError{Status: http.StatusBadGateway, Code: "app_unavailable", Message: err.Error()}
 	case errors.Is(err, ollama.ErrUnavailable):
 		return &apiError{Status: http.StatusServiceUnavailable, Code: "ollama_unavailable", Message: ollama.ErrUnavailable.Error()}
 	case errors.Is(err, domain.ErrConflict):

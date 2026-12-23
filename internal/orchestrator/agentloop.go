@@ -14,7 +14,7 @@ import (
 
 // runAgentLoop answers with a provider that repeats the calls to the model by itself. The
 // messages, tools and limits are the same as in our own loop.
-func (r *Runner) runAgentLoop(ctx context.Context, loop llm.AgentLoop, scope tools.Scope, selection models.Selection, settings domain.Settings, limits *guard) (string, error) {
+func (r *Runner) runAgentLoop(ctx context.Context, loop llm.AgentLoop, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox, settings domain.Settings, limits *guard) (string, error) {
 	if err := limits.beforeModelCall(scope.Agent, 0); err != nil {
 		return "", err
 	}
@@ -23,7 +23,6 @@ func (r *Runner) runAgentLoop(ctx context.Context, loop llm.AgentLoop, scope too
 	if err != nil {
 		return "", err
 	}
-	toolbox := tools.NewToolbox(r.Tools)
 	recorder := &loopRecorder{runner: r, ctx: ctx, scope: scope, selection: selection, toolbox: toolbox, outputLimit: settings.ToolOutputLimit, limits: limits}
 	request := llm.Request{Model: selection.Model, Messages: prompt, Tools: toolbox.AllSpecs()}
 	err = loop.RunLoop(ctx, request, scope.Agent.MaxSteps, recorder)

@@ -29,6 +29,10 @@ func (m scriptedModel) Stream(ctx context.Context, request llm.Request, onText f
 	return m(ctx, request, onText)
 }
 
+type noApps struct{}
+
+func (noApps) ToolsFor(context.Context, string) ([]tools.Tool, error) { return nil, nil }
+
 type fixture struct {
 	runner *Runner
 	store  *memory.Store
@@ -57,7 +61,7 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	hub := events.NewHub()
 	runner := NewRunner(Options{
 		Store: store, Identities: identities, Hub: hub, Models: resolver, Logger: slog.New(slog.DiscardHandler),
-		Tools: tools.Builtin(identities),
+		Tools: tools.Builtin(identities), Apps: noApps{},
 	})
 	t.Cleanup(func() {
 		runner.Close()

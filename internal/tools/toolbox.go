@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -29,7 +30,7 @@ func (b *Toolbox) Specs() []llm.ToolSpec {
 	for _, tool := range b.tools {
 		spec := tool.Spec()
 		if spec.Core || b.loaded[spec.Name] {
-			specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: spec.Summary, Schema: spec.Schema})
+			specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: cmp.Or(spec.Description, spec.Summary), Schema: spec.Schema})
 		} else {
 			hasHidden = true
 		}
@@ -48,7 +49,7 @@ func (b *Toolbox) AllSpecs() []llm.ToolSpec {
 	var specs []llm.ToolSpec
 	for _, tool := range b.tools {
 		spec := tool.Spec()
-		specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: spec.Summary, Schema: spec.Schema})
+		specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: cmp.Or(spec.Description, spec.Summary), Schema: spec.Schema})
 	}
 	return specs
 }

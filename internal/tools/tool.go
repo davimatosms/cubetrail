@@ -19,7 +19,7 @@ type Risk int
 const (
 	RiskAlwaysAsk     Risk = iota // Approval is required whatever the agent's permissions.
 	RiskFollowsPolicy             // The agent's permission for the action decides.
-	RiskNone                      // Never touches anything of the user's.
+	RiskNone                      // Changes nothing the user cares about.
 )
 
 // Scope is where and on behalf of whom a tool runs.
@@ -34,7 +34,9 @@ type Scope struct {
 type Spec struct {
 	Name    string
 	Summary string // One line.
-	Schema  json.RawMessage
+	// Description replaces the summary once the tool is loaded. Optional.
+	Description string
+	Schema      json.RawMessage
 	// Core tools are always sent with their schema. The others are loaded on demand.
 	Core bool
 }

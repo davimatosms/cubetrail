@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/davimatosms/cubetrail/internal/apps"
 	"github.com/davimatosms/cubetrail/internal/chatgpt"
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/desktop"
@@ -38,6 +39,7 @@ type Options struct {
 	ClaudeCode   *claudecode.Client
 	ChatGPT      *chatgpt.Client
 	Worktrees    *worktree.Manager
+	Apps         *apps.Manager
 	Downloads    *ollama.Downloads
 	SessionToken string
 	DevOrigin    string
@@ -55,6 +57,7 @@ type Server struct {
 	claudeCode  *claudecode.Client
 	chatGPT     *chatgpt.Client
 	worktrees   *worktree.Manager
+	apps        *apps.Manager
 	downloads   *ollama.Downloads
 	openBrowser func(ctx context.Context, address string) error
 	guard       guard
@@ -80,6 +83,7 @@ func NewServer(options Options) *Server {
 		claudeCode:  options.ClaudeCode,
 		chatGPT:     options.ChatGPT,
 		worktrees:   options.Worktrees,
+		apps:        options.Apps,
 		downloads:   options.Downloads,
 		openBrowser: desktop.OpenBrowser,
 		dataDir:     options.DataDir,
@@ -97,6 +101,7 @@ func NewServer(options Options) *Server {
 	server.registerAgentRoutes()
 	server.registerThreadRoutes()
 	server.registerWorktreeRoutes()
+	server.registerConnectionRoutes()
 	server.registerSettingsRoutes()
 	server.registerApprovalRoutes()
 	server.registerProviderRoutes()

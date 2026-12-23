@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/davimatosms/cubetrail/internal/apps"
 	"github.com/davimatosms/cubetrail/internal/chatgpt"
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -44,7 +45,7 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver,
 	})
-	return newTestServer(Options{Store: store, Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads}), store
+	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail")), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads}), store
 }
 
 // call sends a request, checks the status and decodes the answer.
