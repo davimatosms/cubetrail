@@ -7,6 +7,8 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 )
 
+const maxListedRuns = 50
+
 type scheduleRequest struct {
 	Title    string `json:"title"`
 	Prompt   string `json:"prompt"`
@@ -21,16 +23,34 @@ func (request scheduleRequest) applyTo(task *domain.ScheduledTask) error {
 }
 
 type scheduleResponse struct {
-	ID        string     `json:"id"`
-	ThreadID  string     `json:"thread_id"`
-	AgentID   string     `json:"agent_id"`
-	Title     string     `json:"title"`
-	Prompt    string     `json:"prompt"`
-	Cron      string     `json:"cron"`
-	Timezone  string     `json:"timezone"`
-	Enabled   bool       `json:"enabled"`
-	NextRunAt *time.Time `json:"next_run_at"` // null while paused.
-	CreatedAt time.Time  `json:"created_at"`
+	ID        string       `json:"id"`
+	ThreadID  string       `json:"thread_id"`
+	AgentID   string       `json:"agent_id"`
+	Title     string       `json:"title"`
+	Prompt    string       `json:"prompt"`
+	Cron      string       `json:"cron"`
+	Timezone  string       `json:"timezone"`
+	Enabled   bool         `json:"enabled"`
+	NextRunAt *time.Time   `json:"next_run_at"` // null while paused.
+	LastRun   *runResponse `json:"last_run"`    // Only in the list, null before the first one.
+	CreatedAt time.Time    `json:"created_at"`
+}
+
+type runResponse struct {
+	ID           string           `json:"id"`
+	ScheduledFor time.Time        `json:"scheduled_for"`
+	Status       domain.RunStatus `json:"status"`
+	Error        string           `json:"error,omitempty"`
+	StartedAt    time.Time        `json:"started_at"`
+	FinishedAt   *time.Time       `json:"finished_at"`
+}
+
+func newRunResponse(run domain.ScheduledRun) runResponse {
+	response := runResponse{ID: run.ID, ScheduledFor: run.ScheduledFor, Status: run.Status, Error: run.Error, StartedAt: run.StartedAt}
+	if !run.FinishedAt.IsZero() {
+		response.FinishedAt = &run.FinishedAt
+	}
+	return response
 }
 
 func newScheduleResponse(task domain.ScheduledTask) scheduleResponse {
@@ -48,6 +68,7 @@ func (s *Server) registerScheduleRoutes() {
 	s.handle("GET /api/schedules", s.listSchedules)
 	s.handle("POST /api/schedules", s.createSchedule)
 	s.handle("GET /api/schedules/{id}", s.getSchedule)
+	s.handle("GET /api/schedules/{id}/runs", s.listScheduleRuns)
 	s.handle("PUT /api/schedules/{id}", s.updateSchedule)
 	s.handle("DELETE /api/schedules/{id}", s.deleteSchedule)
 }
@@ -57,7 +78,32 @@ func (s *Server) listSchedules(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"schedules": mapSlice(tasks, newScheduleResponse)})
+	lastRuns, err := s.store.LastScheduledRuns(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"schedules": mapSlice(tasks, func(task domain.ScheduledTask) scheduleResponse {
+		response := newScheduleResponse(task)
+		if run, found := lastRuns[task.ID]; found {
+			last := newRunResponse(run)
+			response.LastRun = &last
+		}
+		return response
+	})})
+	return nil
+}
+
+// listScheduleRuns returns the last executions, newest first.
+func (s *Server) listScheduleRuns(w http.ResponseWriter, r *http.Request) error {
+	task, err := s.store.ScheduledTask(r.Context(), r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	runs, err := s.store.ScheduledRuns(r.Context(), task.ID, maxListedRuns)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"runs": mapSlice(runs, newRunResponse)})
 	return nil
 }
 

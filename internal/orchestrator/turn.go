@@ -17,11 +17,10 @@ import (
 var errTooManyHandoffs = errors.New("os agentes passaram a tarefa entre si vezes demais, diga como quer continuar")
 
 // runTurn makes each agent answer in order, following the tasks they pass to each other.
-func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity) {
+func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity) error {
 	settings, err := r.Store.Settings(ctx)
 	if err != nil {
-		r.reportFailure(ctx, thread, queue[0], err)
-		return
+		return r.reportFailure(ctx, thread, queue[0], err)
 	}
 	limits := &guard{tokenBudget: settings.TurnTokenBudget}
 	for handoffCount := 0; len(queue) > 0; {
@@ -41,10 +40,10 @@ func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []doma
 			err = errTooManyHandoffs
 		}
 		if err != nil {
-			r.reportFailure(ctx, thread, agent, err)
-			return
+			return r.reportFailure(ctx, thread, agent, err)
 		}
 	}
+	return nil
 }
 
 // announceHandoffs records in the conversation who received the next tasks.
@@ -185,7 +184,7 @@ func statusOf(ctx context.Context, err error) domain.MessageStatus {
 	switch {
 	case err == nil:
 		return domain.StatusComplete
-	case errors.Is(context.Cause(ctx), errStopped):
+	case errors.Is(context.Cause(ctx), ErrStopped):
 		return domain.StatusStopped
 	default:
 		return domain.StatusFailed
@@ -194,9 +193,9 @@ func statusOf(ctx context.Context, err error) domain.MessageStatus {
 
 // reportFailure tells the user, live and in the history, why the agent could not finish.
 // A turn the user stopped needs no explanation.
-func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent domain.Agent, cause error) {
-	if errors.Is(context.Cause(ctx), errStopped) {
-		return
+func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent domain.Agent, cause error) error {
+	if errors.Is(context.Cause(ctx), ErrStopped) {
+		return ErrStopped
 	}
 	r.Logger.Error("turno falhou", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
 	r.publish(events.AgentError, thread.ID, events.AgentErrorPayload{AgentID: agent.ID, Reason: cause.Error()})
@@ -207,6 +206,7 @@ func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent 
 	if err := r.appendMessage(context.WithoutCancel(ctx), notice); err != nil {
 		r.Logger.Error("falha ao registrar o erro na conversa", "thread_id", thread.ID, "error", err)
 	}
+	return cause
 }
 
 func (r *Runner) publish(eventType events.Type, threadID string, payload any) {

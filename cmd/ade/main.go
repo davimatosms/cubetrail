@@ -26,6 +26,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/scheduler"
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/worktree"
@@ -89,6 +90,12 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	worktrees := worktree.NewManager(store, dataDir.Join("worktrees"))
 	connectedApps := apps.NewManager(store, vault, desktop.OpenBrowser)
 	defer connectedApps.Close()
+	var schedules *scheduler.Scheduler
+	defer func() {
+		if schedules != nil {
+			schedules.Close() // After the runner, which ends the tasks in progress.
+		}
+	}()
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Worktrees: worktrees, Apps: connectedApps,
@@ -99,6 +106,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	listener, err := api.Listen(cfg.Port)
 	if err != nil {
 		return err
+	}
+	if schedules, err = scheduler.Start(ctx, store, runner, hub, logger); err != nil {
+		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()
 	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})

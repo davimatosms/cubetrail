@@ -98,3 +98,25 @@ func atWallClock(wall time.Time, location *time.Location) time.Time {
 	}
 	return end
 }
+
+// RunStatus is the state of one execution of a scheduled task.
+type RunStatus string
+
+const (
+	RunRunning     RunStatus = "running"
+	RunWaiting     RunStatus = "waiting_approval" // Running, but stopped until the user answers.
+	RunDone        RunStatus = "done"
+	RunFailed      RunStatus = "failed"
+	RunInterrupted RunStatus = "interrupted" // By the user, or because CubeTrail was closed.
+)
+
+// ScheduledRun is one execution of a scheduled task.
+type ScheduledRun struct {
+	ID           string
+	TaskID       string
+	ScheduledFor time.Time
+	Status       RunStatus
+	Error        string
+	StartedAt    time.Time
+	FinishedAt   time.Time // Zero while running.
+}

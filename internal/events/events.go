@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 )
@@ -23,6 +24,7 @@ const (
 	ApprovalRequired Type = "approval.required"
 	ApprovalResolved Type = "approval.resolved"
 	OllamaDownload   Type = "ollama.download"
+	ScheduleRun      Type = "schedule.run"
 	AgentError       Type = "agent.error"
 	CommandError     Type = "command.error"
 )
@@ -69,6 +71,14 @@ type ToolResultPayload struct {
 	ToolCallID string               `json:"tool_call_id"`
 	Status     domain.MessageStatus `json:"status"`
 	Preview    string               `json:"preview"`
+}
+
+// ScheduleRunPayload announces that a scheduled task started or ended.
+type ScheduleRunPayload struct {
+	TaskID    string           `json:"task_id"`
+	RunID     string           `json:"run_id"`
+	Status    domain.RunStatus `json:"status"`
+	NextRunAt time.Time        `json:"next_run_at"`
 }
 
 // AgentErrorPayload explains why an agent could not finish.

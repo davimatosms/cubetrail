@@ -1,0 +1,128 @@
+// Package scheduler sends the scheduled tasks to the agents while CubeTrail is open.
+package scheduler
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/memory"
+	"github.com/davimatosms/cubetrail/internal/orchestrator"
+)
+
+// checkInterval is short instead of waiting for the exact time, because timers stop while
+// the computer sleeps.
+const checkInterval = 10 * time.Second
+
+// Runner starts a turn. The channel gives its outcome once.
+type Runner interface {
+	Start(ctx context.Context, threadID, text string) (<-chan error, error)
+}
+
+// Scheduler follows the clock in the background.
+type Scheduler struct {
+	store  *memory.Store
+	runner Runner
+	hub    *events.Hub
+	logger *slog.Logger
+
+	stop    context.CancelFunc
+	working sync.WaitGroup
+}
+
+// Start closes what the last execution left open and begins to follow the clock.
+func Start(ctx context.Context, store *memory.Store, runner Runner, hub *events.Hub, logger *slog.Logger) (*Scheduler, error) {
+	if err := store.InterruptScheduledRuns(ctx); err != nil {
+		return nil, err
+	}
+	ctx, stop := context.WithCancel(context.WithoutCancel(ctx))
+	scheduler := &Scheduler{store: store, runner: runner, hub: hub, logger: logger, stop: stop}
+	scheduler.working.Go(func() {
+		ticker := time.NewTicker(checkInterval)
+		defer ticker.Stop()
+		for {
+			scheduler.runDueTasks(ctx, time.Now())
+			select {
+			case <-ticker.C:
+			case <-ctx.Done():
+				return
+			}
+		}
+	})
+	return scheduler, nil
+}
+
+// Close waits for the outcome of the tasks in progress, so close the runner first.
+func (s *Scheduler) Close() {
+	s.stop()
+	s.working.Wait()
+}
+
+func (s *Scheduler) runDueTasks(ctx context.Context, now time.Time) {
+	tasks, err := s.store.DueScheduledTasks(ctx, now)
+	if err != nil {
+		if ctx.Err() == nil {
+			s.logger.Error("falha ao ler as tarefas agendadas", "error", err)
+		}
+		return
+	}
+	for _, task := range tasks {
+		if err := s.run(ctx, task, now); err != nil && ctx.Err() == nil {
+			s.logger.Error("falha ao iniciar a tarefa agendada", "task_id", task.ID, "error", err)
+		}
+	}
+}
+
+// run executes a task once, no matter how many times were missed: the next time is
+// calculated from now.
+func (s *Scheduler) run(ctx context.Context, task domain.ScheduledTask, now time.Time) error {
+	next, err := task.Next(now)
+	if err != nil {
+		return errors.Join(err, s.store.PauseScheduledTask(ctx, task.ID))
+	}
+	run := domain.ScheduledRun{ID: domain.NewID(), TaskID: task.ID, ScheduledFor: task.NextRunAt, StartedAt: now}
+	started, err := s.store.StartScheduledRun(ctx, task, next, run)
+	if err != nil || !started {
+		return err
+	}
+	outcome, err := s.runner.Start(ctx, task.ThreadID, task.Prompt)
+	if errors.Is(err, orchestrator.ErrThreadBusy) || errors.Is(err, orchestrator.ErrStopped) || ctx.Err() != nil && err != nil {
+		// The user is talking in the thread, or CubeTrail is closing. Try again later.
+		return s.store.PostponeScheduledRun(context.WithoutCancel(ctx), task, next, run.ID)
+	}
+	s.publish(task, run.ID, domain.RunRunning, next)
+	if err != nil {
+		return s.finish(ctx, task, run.ID, next, err)
+	}
+	s.working.Go(func() {
+		if err := s.finish(ctx, task, run.ID, next, <-outcome); err != nil {
+			s.logger.Error("falha ao encerrar a tarefa agendada", "task_id", task.ID, "error", err)
+		}
+	})
+	return nil
+}
+
+func (s *Scheduler) finish(ctx context.Context, task domain.ScheduledTask, runID string, next time.Time, outcome error) error {
+	status, failure := domain.RunDone, ""
+	switch {
+	case errors.Is(outcome, orchestrator.ErrStopped):
+		status = domain.RunInterrupted
+	case outcome != nil:
+		status, failure = domain.RunFailed, outcome.Error()
+	}
+	if err := s.store.FinishScheduledRun(context.WithoutCancel(ctx), runID, status, failure); err != nil {
+		return err
+	}
+	s.publish(task, runID, status, next)
+	return nil
+}
+
+func (s *Scheduler) publish(task domain.ScheduledTask, runID string, status domain.RunStatus, next time.Time) {
+	s.hub.Publish(events.Event{Type: events.ScheduleRun, ThreadID: task.ThreadID, Payload: events.ScheduleRunPayload{
+		TaskID: task.ID, RunID: runID, Status: status, NextRunAt: next,
+	}})
+}

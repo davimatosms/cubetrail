@@ -20,8 +20,8 @@ import (
 // ErrThreadBusy means an agent is still working in the thread.
 var ErrThreadBusy = fmt.Errorf("um agente ainda está trabalhando nesta conversa: %w", domain.ErrConflict)
 
-// errStopped is the cause of a cancellation asked by the user or by the shutdown.
-var errStopped = errors.New("interrompido")
+// ErrStopped means that the user or the shutdown interrupted the turn.
+var ErrStopped = errors.New("interrompido")
 
 // ModelResolver finds the model that answers for an agent.
 type ModelResolver interface {
@@ -73,39 +73,47 @@ func NewRunner(options Options) *Runner {
 
 // Send saves the user's message and starts the turn that answers it. The answer arrives as events.
 func (r *Runner) Send(ctx context.Context, threadID, text string) error {
+	_, err := r.Start(ctx, threadID, text)
+	return err
+}
+
+// Start is Send for who needs to know how the turn ended. The channel gives nil, ErrStopped
+// or the failure, once.
+func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return &domain.ValidationError{Field: "content", Message: "escreva uma mensagem"}
+		return nil, &domain.ValidationError{Field: "content", Message: "escreva uma mensagem"}
 	}
 	thread, err := r.Store.Thread(ctx, threadID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	owner, err := r.Store.Agent(ctx, thread.AgentID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	team, err := r.Store.Agents(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Reserving the thread first keeps the message out of a turn already in progress.
 	turnCtx, finish, err := r.reserve(threadID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	message := domain.Message{ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete}
 	if err := r.appendMessage(ctx, message); err != nil {
 		finish()
-		return err
+		return nil, err
 	}
+	outcome := make(chan error, 1)
 	go func() {
 		defer finish()
-		r.runTurn(turnCtx, thread, recipients(text, team, owner), models.ClassifyRequest(text))
+		outcome <- r.runTurn(turnCtx, thread, recipients(text, team, owner), models.ClassifyRequest(text))
 	}()
-	return nil
+	return outcome, nil
 }
 
 // Stop interrupts the turn of a thread and waits for it to end. It does nothing when idle.
@@ -114,7 +122,7 @@ func (r *Runner) Stop(threadID string) {
 	turn := r.active[threadID]
 	r.mu.Unlock()
 	if turn != nil {
-		turn.cancel(errStopped)
+		turn.cancel(ErrStopped)
 		<-turn.done
 	}
 }
@@ -134,7 +142,7 @@ func (r *Runner) Close() {
 	r.mu.Lock()
 	r.closed = true
 	for _, turn := range r.active {
-		turn.cancel(errStopped)
+		turn.cancel(ErrStopped)
 	}
 	r.mu.Unlock()
 	r.turns.Wait()
@@ -145,7 +153,7 @@ func (r *Runner) reserve(threadID string) (ctx context.Context, finish func(), e
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
-		return nil, nil, errStopped
+		return nil, nil, ErrStopped
 	}
 	if r.active[threadID] != nil {
 		return nil, nil, ErrThreadBusy
