@@ -336,6 +336,10 @@ O CubeTrail é **gratuito e de código aberto**. Regras consultadas em 22/12/202
   * Aceitar os Commercial Terms e confirmar o caso de uso com a Anthropic antes do lançamento. Não usar os logos da Anthropic.
   * Referência: https://code.claude.com/docs/en/legal-and-compliance
 * **ChatGPT (planos elegíveis):** usar "Sign in with ChatGPT", no caminho para apps de código aberto ou locais (em prévia). Guardar os tokens no cofre do sistema, como na seção 12.
+  * O registro do app acontece no primeiro login, sem segredo nem cadastro prévio. O `client_id` recebido vale para aquela conta e é reutilizado.
+  * O cofre guarda só o token de renovação e a identidade. O token de acesso dura uma hora e fica apenas na memória, porque o Keychain limita cada segredo a cerca de 3 KB.
+  * O uso é pela Responses API com `store: false`, e as ferramentas vão dentro de um `namespace`, como a prévia exige.
+  * O botão precisa seguir as diretrizes de marca da OpenAI, com o texto oficial "Continue with ChatGPT".
   * Referência: https://developers.openai.com/siwc/token-sharing-open-source
 * **Ollama:** detectar se está instalado e rodando, listar os modelos, e baixar ou remover modelos pela API local. Se faltar, o botão "Instalar" usa o instalador oficial, sempre após a confirmação do usuário.
 * **Chave de API (opcional):** para Gemini, xAI e quem preferir pagar por uso. A chave fica no cofre do sistema.

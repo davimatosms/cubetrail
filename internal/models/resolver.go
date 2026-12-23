@@ -16,6 +16,8 @@ const (
 	ProviderOllama = "ollama"
 	// ProviderClaudeCode uses the plan of the user, through the official program.
 	ProviderClaudeCode = "claude-code"
+	// ProviderChatGPT uses the ChatGPT plan of the user.
+	ProviderChatGPT = "chatgpt"
 )
 
 var (
@@ -35,6 +37,7 @@ type Resolver struct {
 	vault        Vault
 	ollamaURL    string
 	claudeCode   llm.Provider
+	chatGPT      llm.Provider
 	ollama       *ollama.Client
 	client       *http.Client
 	keyProviders []keyProvider
@@ -46,8 +49,8 @@ type SettingsReader interface {
 }
 
 // NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
-func NewResolver(settings SettingsReader, vault Vault, claudeCode llm.Provider, ollamaURL string) *Resolver {
-	return &Resolver{settings: settings, vault: vault, claudeCode: claudeCode, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
+func NewResolver(settings SettingsReader, vault Vault, claudeCode, chatGPT llm.Provider, ollamaURL string) *Resolver {
+	return &Resolver{settings: settings, vault: vault, claudeCode: claudeCode, chatGPT: chatGPT, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the
@@ -73,6 +76,9 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, 
 	}
 	if provider == ProviderClaudeCode {
 		return Selection{Provider: r.claudeCode, ProviderName: provider, Model: model}, nil
+	}
+	if provider == ProviderChatGPT {
+		return Selection{Provider: r.chatGPT, ProviderName: provider, Model: model}, nil
 	}
 	cloud, err := r.keyProvider(provider)
 	if err != nil {
