@@ -347,3 +347,20 @@ O CubeTrail é **gratuito e de código aberto**. Regras consultadas em 22/12/202
 * **Chave de API (opcional):** para Gemini, xAI e quem preferir pagar por uso. A chave fica no cofre do sistema.
 * **Dois tipos de adapter:** Ollama e APIs usam o loop do `runner.go`. O Claude Code tem o próprio loop de agente; nesse caso o CubeTrail repassa os eventos ao WebSocket e liga os pedidos de permissão dele ao fluxo da seção 8. Validar isso com um protótipo **antes** da Fase 2, incluindo como aplicar `max_steps` e a permissão por agente.
 * **Não é MCP:** MCP conecta agentes a apps (seção 12). O acesso ao modelo é sempre um dos caminhos acima.
+
+---
+
+## 14. Integração com o Claude Code (protótipo validado em 23/12/2026, versão 2.1.356)
+
+O protótipo rodou o binário oficial com a assinatura do usuário e confirmou que aprovação, limite e cancelamento ficam sob controle do CubeTrail.
+
+* **Comando:** `claude -p --output-format stream-json --verbose --include-partial-messages`, com o texto pela entrada padrão e a pasta do projeto como diretório atual.
+* **Aprovação:** `--permission-prompt-tool mcp__cubetrail__approve` aponta para um servidor MCP HTTP do próprio CubeTrail. A ferramenta recebe `{"tool_name", "input", "tool_use_id"}` e responde com o texto JSON `{"behavior":"allow","updatedInput":{...}}` ou `{"behavior":"deny","message":"..."}`.
+* **Espera pelo usuário:** sem `MCP_TOOL_TIMEOUT`, o pedido expira em 60 segundos e é repetido. A variável precisa cobrir o tempo máximo de aprovação.
+* **Regras explícitas:** por padrão, o Claude Code executa `ls` e lê `.env` sem perguntar. É obrigatório passar em `--settings` as regras `permissions.ask` equivalentes às permissões do agente. Com elas, todos os casos testados chegaram à nossa aprovação.
+* **Isolamento:** `--setting-sources ""` e `--strict-mcp-config` impedem que hooks, permissões e servidores MCP pessoais do usuário mudem o comportamento.
+* **Limite de passos:** `--max-turns` encerra com `subtype: "error_max_turns"` e código de saída 1.
+* **Cancelamento:** `SIGTERM` encerra em menos de um segundo, com código 143, e a ação pendente não é executada.
+* **Uso de tokens:** a mensagem `result` traz `usage` e `num_turns`. A entrada total é a soma de `input_tokens`, `cache_creation_input_tokens` e `cache_read_input_tokens`.
+* **Segredos:** a configuração MCP leva um token próprio de cada execução, em arquivo com permissão `0600`, nunca nos argumentos do processo. As variáveis `ANTHROPIC_*` e `CLAUDE*` do ambiente são removidas, para usar o plano e não uma chave perdida no ambiente.
+* **Limite conhecido:** o orçamento de tokens só pode ser conferido entre mensagens do fluxo, não antes de cada chamada interna.
