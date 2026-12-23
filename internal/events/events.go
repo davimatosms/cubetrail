@@ -1,0 +1,148 @@
+// Package events defines what the server tells the interface and delivers it to every
+// connected client.
+package events
+
+import (
+	"encoding/json"
+	"fmt"
+	"sync"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+)
+
+// Type names an event of the WebSocket contract. See ARCHITECTURE.md, section 7.
+type Type string
+
+const (
+	MessageCreated Type = "message.created"
+	MessageStart   Type = "message.start"
+	MessageDelta   Type = "message.delta"
+	MessageEnd     Type = "message.end"
+	AgentError     Type = "agent.error"
+	CommandError   Type = "command.error"
+)
+
+// Event is the envelope sent to the interface.
+type Event struct {
+	Type     Type   `json:"type"`
+	ThreadID string `json:"thread_id,omitempty"`
+	Payload  any    `json:"payload"`
+}
+
+// MessageStartPayload announces that an agent began to answer.
+type MessageStartPayload struct {
+	MessageID string `json:"message_id"`
+	AgentID   string `json:"agent_id"`
+	AgentSlug string `json:"agent_slug"`
+}
+
+// MessageDeltaPayload carries the next piece of a message.
+type MessageDeltaPayload struct {
+	MessageID string `json:"message_id"`
+	Chunk     string `json:"chunk"`
+}
+
+// MessageEndPayload closes a message that is already saved.
+type MessageEndPayload struct {
+	MessageID    string               `json:"message_id"`
+	Status       domain.MessageStatus `json:"status"`
+	TokensIn     int                  `json:"tokens_in"`
+	TokensOut    int                  `json:"tokens_out"`
+	CachedTokens int                  `json:"cached_tokens"`
+}
+
+// AgentErrorPayload explains why an agent could not finish.
+type AgentErrorPayload struct {
+	AgentID string `json:"agent_id"`
+	Reason  string `json:"reason"`
+}
+
+// CommandErrorPayload answers a command that was refused.
+type CommandErrorPayload struct {
+	Command string `json:"command"`
+	Message string `json:"message"`
+}
+
+// subscriberBuffer is how many events a client may lag behind before being dropped.
+const subscriberBuffer = 1024
+
+// Hub delivers events to every subscriber. It never blocks the publisher.
+type Hub struct {
+	mu          sync.Mutex
+	subscribers map[*Subscription]struct{}
+	closed      bool
+}
+
+// NewHub returns an empty hub.
+func NewHub() *Hub { return &Hub{subscribers: map[*Subscription]struct{}{}} }
+
+// Subscription receives encoded events on Events. The channel closes when the hub closes,
+// when Cancel is called, or when the subscriber is too slow. A dropped client must
+// reconnect and read the thread again, which is safer than silently missing events.
+type Subscription struct {
+	Events <-chan []byte
+	events chan []byte
+	hub    *Hub
+}
+
+// Subscribe starts receiving events.
+func (h *Hub) Subscribe() *Subscription {
+	events := make(chan []byte, subscriberBuffer)
+	subscription := &Subscription{Events: events, events: events, hub: h}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		close(events)
+		return subscription
+	}
+	h.subscribers[subscription] = struct{}{}
+	return subscription
+}
+
+// Cancel stops the subscription. It is safe to call more than once.
+func (s *Subscription) Cancel() {
+	s.hub.mu.Lock()
+	defer s.hub.mu.Unlock()
+	s.hub.drop(s)
+}
+
+// drop must run with the lock held.
+func (h *Hub) drop(subscription *Subscription) {
+	if _, active := h.subscribers[subscription]; active {
+		delete(h.subscribers, subscription)
+		close(subscription.events)
+	}
+}
+
+// Publish sends an event to every subscriber.
+func (h *Hub) Publish(event Event) {
+	encoded := Encode(event)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for subscription := range h.subscribers {
+		select {
+		case subscription.events <- encoded:
+		default:
+			h.drop(subscription)
+		}
+	}
+}
+
+// Close ends every subscription.
+func (h *Hub) Close() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.closed = true
+	for subscription := range h.subscribers {
+		h.drop(subscription)
+	}
+}
+
+// Encode turns an event into JSON.
+func Encode(event Event) []byte {
+	encoded, err := json.Marshal(event)
+	if err != nil {
+		panic(fmt.Sprintf("events: %s payload is not valid JSON: %v", event.Type, err)) // Programming error.
+	}
+	return encoded
+}

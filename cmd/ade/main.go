@@ -15,6 +15,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/api"
 	"github.com/davimatosms/cubetrail/internal/config"
 	"github.com/davimatosms/cubetrail/internal/datadir"
+	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/logging"
 	"github.com/davimatosms/cubetrail/internal/memory"
 )
@@ -58,7 +59,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return err
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, Hub: events.NewHub(), SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
 
 	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

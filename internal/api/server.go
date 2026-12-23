@@ -9,7 +9,10 @@ import (
 	"net"
 	"net/http"
 	"runtime/debug"
+	"sync"
 	"time"
+
+	"github.com/davimatosms/cubetrail/internal/events"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -17,6 +20,7 @@ const shutdownTimeout = 10 * time.Second
 // Options configures the server.
 type Options struct {
 	Logger       *slog.Logger
+	Hub          *events.Hub
 	SessionToken string
 	DevOrigin    string
 }
@@ -24,8 +28,12 @@ type Options struct {
 // Server routes the requests of the interface.
 type Server struct {
 	logger *slog.Logger
+	hub    *events.Hub
 	guard  guard
 	mux    *http.ServeMux
+
+	commands map[string]commandHandler
+	sockets  sync.WaitGroup
 }
 
 // NewServer registers every route.
@@ -34,12 +42,16 @@ func NewServer(options Options) *Server {
 		logger: options.Logger,
 		guard:  guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
 		mux:    http.NewServeMux(),
+		hub:    options.Hub,
+
+		commands: map[string]commandHandler{},
 	}
 	server.handle("GET /api/health", func(w http.ResponseWriter, _ *http.Request) error {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return nil
 	})
 	server.handle("GET /auth", server.guard.startSession)
+	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}
 	})
@@ -114,7 +126,8 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 	// ctx is already over, so the shutdown needs its own deadline.
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+	s.hub.Close() // Shutdown does not know about WebSockets; this makes them leave.
+	if err := errors.Join(httpServer.Shutdown(shutdownCtx), s.waitForSockets(shutdownCtx)); err != nil {
 		return errors.Join(fmt.Errorf("encerrar servidor HTTP: %w", err), httpServer.Close())
 	}
 	return nil

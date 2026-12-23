@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/davimatosms/cubetrail/internal/events"
 )
 
 const testToken = "token-de-teste"
@@ -13,6 +15,9 @@ const testToken = "token-de-teste"
 func newTestServer(options Options) *Server {
 	options.Logger = slog.New(slog.DiscardHandler)
 	options.SessionToken = testToken
+	if options.Hub == nil {
+		options.Hub = events.NewHub()
+	}
 	return NewServer(options)
 }
 
