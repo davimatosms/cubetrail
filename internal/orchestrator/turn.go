@@ -119,6 +119,7 @@ func (r *Runner) callModel(ctx context.Context, scope tools.Scope, selection mod
 	})
 
 	message.Content, message.ToolCalls, message.Usage = response.Text, response.ToolCalls, response.Usage
+	message.ProviderState = response.ProviderState
 	message.Status = statusOf(ctx, streamErr)
 	// What was produced is saved even when the turn was interrupted.
 	saveErr := r.appendMessage(context.WithoutCancel(ctx), message)
@@ -148,7 +149,7 @@ func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domai
 	if err != nil {
 		return nil, err
 	}
-	return buildPrompt(promptInput{Agent: agent, Team: team, Soul: soul, Tools: catalog, Memory: learned, Summary: summary, History: history}), nil
+	return buildPrompt(promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Memory: learned, Summary: summary, History: history}), nil
 }
 
 func statusOf(ctx context.Context, err error) domain.MessageStatus {

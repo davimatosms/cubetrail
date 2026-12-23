@@ -92,5 +92,7 @@ type Message struct {
 	Provider   string
 	Model      string
 	Usage      Usage
-	CreatedAt  time.Time
+	// ProviderState is opaque data that only the same provider and model understand.
+	ProviderState json.RawMessage
+	CreatedAt     time.Time
 }

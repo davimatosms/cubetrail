@@ -13,13 +13,16 @@ const interruptedToolResult = "A ferramenta foi interrompida antes de terminar."
 
 // promptInput is everything the model may know about the conversation.
 type promptInput struct {
-	Agent   domain.Agent
-	Team    []domain.Agent
-	Soul    string
-	Tools   string // One line for each tool that must be loaded before use.
-	Memory  string
-	Summary string // Covers what happened before History.
-	History []domain.Message
+	Agent domain.Agent
+	// Provider and Model are the ones about to answer.
+	Provider string
+	Model    string
+	Team     []domain.Agent
+	Soul     string
+	Tools    string // One line for each tool that must be loaded before use.
+	Memory   string
+	Summary  string // Covers what happened before History.
+	History  []domain.Message
 }
 
 // buildPrompt orders the content from the most stable to the most volatile, because
@@ -83,7 +86,11 @@ func historyPrompt(input promptInput) []llm.Message {
 				prompt = append(prompt, llm.Message{Role: llm.RoleUser, Content: fmt.Sprintf("[%s]: %s", name, message.Content)})
 			}
 		case message.Content != "" || len(message.ToolCalls) > 0:
-			prompt = append(prompt, llm.Message{Role: llm.RoleAssistant, Content: message.Content, ToolCalls: message.ToolCalls})
+			own := llm.Message{Role: llm.RoleAssistant, Content: message.Content, ToolCalls: message.ToolCalls}
+			if message.Provider == input.Provider && message.Model == input.Model {
+				own.ProviderState = message.ProviderState
+			}
+			prompt = append(prompt, own)
 			// Providers refuse a call without a result, which happens when a turn is stopped.
 			for _, call := range message.ToolCalls {
 				result, found := results[call.ID]

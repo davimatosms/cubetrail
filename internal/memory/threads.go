@@ -13,7 +13,7 @@ import (
 
 const (
 	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at"
-	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at"
+	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state"
 )
 
 // CreateThread saves a new conversation. The agent must exist.
@@ -112,10 +112,10 @@ func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (doma
 		if err := requireAffectedRow(result, err); err != nil {
 			return err
 		}
-		return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
+		return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
 			message.ID, message.ThreadID, message.Role, message.AgentID, message.Content, string(toolCalls), message.ToolCallID,
 			message.Status, message.Provider, message.Model, message.Usage.TokensIn, message.Usage.TokensOut, message.Usage.CachedTokens,
-			message.CreatedAt.UnixMilli()).Scan(&message.Position)
+			message.CreatedAt.UnixMilli(), string(message.ProviderState)).Scan(&message.Position)
 	})
 	if err != nil {
 		return domain.Message{}, fmt.Errorf("salvar mensagem: %w", err)
@@ -145,11 +145,11 @@ func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) 
 	messages := []domain.Message{}
 	for rows.Next() {
 		var message domain.Message
-		var toolCalls string
+		var toolCalls, providerState string
 		var createdAt int64
 		err := rows.Scan(&message.Position, &message.ID, &message.ThreadID, &message.Role, &message.AgentID, &message.Content, &toolCalls,
 			&message.ToolCallID, &message.Status, &message.Provider, &message.Model, &message.Usage.TokensIn, &message.Usage.TokensOut,
-			&message.Usage.CachedTokens, &createdAt)
+			&message.Usage.CachedTokens, &createdAt, &providerState)
 		if err != nil {
 			return nil, fmt.Errorf("ler mensagens: %w", err)
 		}
@@ -157,6 +157,9 @@ func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) 
 			return nil, fmt.Errorf("ler ferramentas da mensagem %s: %w", message.ID, err)
 		}
 		message.CreatedAt = time.UnixMilli(createdAt).UTC()
+		if providerState != "" {
+			message.ProviderState = json.RawMessage(providerState)
+		}
 		messages = append(messages, message)
 	}
 	return messages, rows.Err()

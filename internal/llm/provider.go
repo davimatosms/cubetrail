@@ -27,6 +27,8 @@ type Message struct {
 	Content    string
 	ToolCalls  []domain.ToolCall // Only on RoleAssistant.
 	ToolCallID string            // Only on RoleTool.
+	// ProviderState is the Response.ProviderState of the same provider and model, if any.
+	ProviderState json.RawMessage
 }
 
 // ToolSpec describes a tool the model may call. Schema is a JSON Schema object.
@@ -48,6 +50,8 @@ type Response struct {
 	Text      string
 	ToolCalls []domain.ToolCall
 	Usage     domain.Usage
+	// ProviderState is opaque data to send back with this answer, such as signed reasoning.
+	ProviderState json.RawMessage
 }
 
 // Provider runs models.

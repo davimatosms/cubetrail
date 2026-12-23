@@ -101,7 +101,8 @@ func estimateTokens(message domain.Message) int {
 	for _, call := range message.ToolCalls {
 		size += len(call.Name) + len(call.Arguments)
 	}
-	return size/3 + 1
+	// The provider state repeats the content and adds the signed reasoning.
+	return max(size, len(message.ProviderState))/3 + 1
 }
 
 func transcript(previousSummary string, messages []domain.Message) string {

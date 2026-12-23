@@ -41,10 +41,27 @@ func openAICompatible(id, name, baseURL string) keyProvider {
 	}
 }
 
+func anthropic() keyProvider {
+	return keyProvider{
+		id: "anthropic", name: "Anthropic", baseURL: "https://api.anthropic.com/v1", modelsPath: "/models?limit=1000", parseModels: parseDataList,
+		connect: func(baseURL, key string, client *http.Client) llm.Provider {
+			return llm.NewAnthropic(baseURL, key, client)
+		},
+		authenticate: func(request *http.Request, key string) { setHeaders(request, llm.AnthropicHeaders(key)) },
+	}
+}
+
+func setHeaders(request *http.Request, headers map[string]string) {
+	for name, value := range headers {
+		request.Header.Set(name, value)
+	}
+}
+
 // keyProviders returns a new list each time, so that no caller can change it for others.
 func keyProviders() []keyProvider {
 	return []keyProvider{
 		openAICompatible("openai", "OpenAI", "https://api.openai.com/v1"),
+		anthropic(),
 		openAICompatible("xai", "xAI", "https://api.x.ai/v1"),
 		openAICompatible("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
 	}

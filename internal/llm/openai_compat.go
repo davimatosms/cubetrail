@@ -14,6 +14,13 @@ import (
 // ErrIncompleteResponse means the connection closed before the model finished.
 var ErrIncompleteResponse = errors.New("a resposta do provedor foi interrompida antes do fim")
 
+var (
+	// ErrResponseTooLong means that the model reached its output limit.
+	ErrResponseTooLong = errors.New("a resposta passou do tamanho máximo do modelo e foi cortada")
+	// ErrRefused means that the provider's safety rules blocked the answer.
+	ErrRefused = errors.New("o provedor recusou este pedido por regras de segurança")
+)
+
 // OpenAICompatible talks to any server with the OpenAI chat completions API,
 // such as Ollama, OpenAI, xAI and DeepSeek.
 type OpenAICompatible struct {
