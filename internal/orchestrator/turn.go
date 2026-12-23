@@ -9,6 +9,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/memory"
+	"github.com/davimatosms/cubetrail/internal/models"
 )
 
 // runTurn makes the agent answer the latest messages of the thread.
@@ -25,12 +26,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return err
 	}
-	history, err := r.store.MessagesAfter(ctx, thread.ID, 0)
-	if err != nil {
-		return err
-	}
-
-	soul, err := r.identities.Read(agent.Slug, memory.SoulFile)
+	prompt, err := r.preparePrompt(ctx, thread.ID, agent, selection)
 	if err != nil {
 		return err
 	}
@@ -40,7 +36,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 		Provider: selection.ProviderName, Model: selection.Model,
 	}
 	r.publish(events.MessageStart, thread.ID, events.MessageStartPayload{MessageID: message.ID, AgentID: agent.ID, AgentSlug: agent.Slug})
-	request := llm.Request{Model: selection.Model, Messages: buildPrompt(agent, soul, history)}
+	request := llm.Request{Model: selection.Model, Messages: prompt}
 	response, streamErr := selection.Provider.Stream(ctx, request, func(chunk string) {
 		r.publish(events.MessageDelta, thread.ID, events.MessageDeltaPayload{MessageID: message.ID, Chunk: chunk})
 	})
@@ -56,6 +52,26 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	r.logger.Info("resposta do modelo", "thread_id", thread.ID, "agent", agent.Slug, "model", selection.Model, "status", message.Status,
 		"tokens_in", message.Usage.TokensIn, "tokens_out", message.Usage.TokensOut, "cached_tokens", message.Usage.CachedTokens)
 	return errors.Join(streamErr, saveErr)
+}
+
+func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domain.Agent, selection models.Selection) ([]llm.Message, error) {
+	soul, err := r.identities.Read(agent.Slug, memory.SoulFile)
+	if err != nil {
+		return nil, err
+	}
+	learned, err := r.identities.Read(agent.Slug, memory.MemoryFile)
+	if err != nil {
+		return nil, err
+	}
+	team, err := r.store.Agents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	summary, history, err := r.loadHistory(ctx, threadID, selection)
+	if err != nil {
+		return nil, err
+	}
+	return buildPrompt(promptInput{Agent: agent, Team: team, Soul: soul, Memory: learned, Summary: summary, History: history}), nil
 }
 
 func statusOf(ctx context.Context, err error) domain.MessageStatus {
