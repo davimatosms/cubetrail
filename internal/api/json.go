@@ -1,0 +1,75 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+)
+
+const maxBodyBytes = 1 << 20
+
+// apiError is an error the interface can show. Any other error becomes a generic 500.
+type apiError struct {
+	Status  int    `json:"-"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Field   string `json:"field,omitempty"`
+}
+
+func (e *apiError) Error() string { return e.Message }
+
+type errorEnvelope struct {
+	Error *apiError `json:"error"`
+}
+
+func badRequest(message string) error {
+	return &apiError{Status: http.StatusBadRequest, Code: "invalid_request", Message: message}
+}
+
+// toAPIError translates domain errors. It returns nil for errors the user should not see.
+func toAPIError(err error) *apiError {
+	var known *apiError
+	var validation *domain.ValidationError
+	switch {
+	case errors.As(err, &known):
+		return known
+	case errors.As(err, &validation):
+		return &apiError{Status: http.StatusBadRequest, Code: "invalid_field", Message: validation.Message, Field: validation.Field}
+	case errors.Is(err, domain.ErrNotFound):
+		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: err.Error()}
+	case errors.Is(err, domain.ErrConflict):
+		return &apiError{Status: http.StatusConflict, Code: "conflict", Message: err.Error()}
+	}
+	return nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body) // The client is gone; there is no one left to tell.
+}
+
+// readJSON decodes exactly one JSON object and refuses unknown fields.
+func readJSON(w http.ResponseWriter, r *http.Request, target any) error {
+	if mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mediaType != "application/json" {
+		return &apiError{Status: http.StatusUnsupportedMediaType, Code: "unsupported_media_type", Message: "envie o corpo como application/json"}
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(target); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return &apiError{Status: http.StatusRequestEntityTooLarge, Code: "too_large", Message: "conteúdo grande demais"}
+		}
+		return badRequest("JSON inválido: " + err.Error())
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return badRequest("envie um único objeto JSON")
+	}
+	return nil
+}

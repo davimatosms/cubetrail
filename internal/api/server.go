@@ -1,0 +1,121 @@
+// Package api exposes CubeTrail to its interface through REST and WebSocket.
+package api
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"runtime/debug"
+	"time"
+)
+
+const shutdownTimeout = 10 * time.Second
+
+// Options configures the server.
+type Options struct {
+	Logger       *slog.Logger
+	SessionToken string
+	DevOrigin    string
+}
+
+// Server routes the requests of the interface.
+type Server struct {
+	logger *slog.Logger
+	guard  guard
+	mux    *http.ServeMux
+}
+
+// NewServer registers every route.
+func NewServer(options Options) *Server {
+	server := &Server{
+		logger: options.Logger,
+		guard:  guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
+		mux:    http.NewServeMux(),
+	}
+	server.handle("GET /api/health", func(w http.ResponseWriter, _ *http.Request) error {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		return nil
+	})
+	server.handle("GET /auth", server.guard.startSession)
+	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
+		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}
+	})
+	return server
+}
+
+// handlerFunc is an HTTP handler that may fail. It must not write a response when it does.
+type handlerFunc func(w http.ResponseWriter, r *http.Request) error
+
+func (s *Server) handle(pattern string, handler handlerFunc) {
+	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		if err := handler(w, r); err != nil {
+			s.writeError(w, r, err)
+		}
+	})
+}
+
+func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
+	known := toAPIError(err)
+	if known == nil {
+		s.logger.Error("falha interna", "method", r.Method, "path", r.URL.Path, "error", err)
+		known = &apiError{Status: http.StatusInternalServerError, Code: "internal", Message: "algo deu errado, veja o log do CubeTrail"}
+	}
+	writeJSON(w, known.Status, errorEnvelope{known})
+}
+
+// Handler returns the routes behind the security checks.
+func (s *Server) Handler() http.Handler {
+	return s.recoverPanics(s.guard.protect(s.mux, "/api/health", "/auth"))
+}
+
+func (s *Server) recoverPanics(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if reason := recover(); reason != nil {
+				if reason == http.ErrAbortHandler {
+					panic(reason)
+				}
+				s.writeError(w, r, fmt.Errorf("panic: %v\n%s", reason, debug.Stack()))
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Listen reserves a port that only this computer can reach.
+func Listen(port int) (net.Listener, error) {
+	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		return nil, fmt.Errorf("abrir porta local: %w", err)
+	}
+	return listener, nil
+}
+
+// Serve answers requests until ctx ends, then waits for the ones in progress.
+func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
+	httpServer := &http.Server{
+		Handler:           s.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		ErrorLog:          slog.NewLogLogger(s.logger.Handler(), slog.LevelWarn),
+	}
+	failed := make(chan error, 1)
+	go func() { failed <- httpServer.Serve(listener) }()
+
+	select {
+	case err := <-failed:
+		return fmt.Errorf("servidor HTTP: %w", err)
+	case <-ctx.Done():
+	}
+	// ctx is already over, so the shutdown needs its own deadline.
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancel()
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		return errors.Join(fmt.Errorf("encerrar servidor HTTP: %w", err), httpServer.Close())
+	}
+	return nil
+}

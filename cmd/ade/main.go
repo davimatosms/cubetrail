@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/davimatosms/cubetrail/internal/api"
 	"github.com/davimatosms/cubetrail/internal/config"
 	"github.com/davimatosms/cubetrail/internal/datadir"
 	"github.com/davimatosms/cubetrail/internal/logging"
@@ -51,8 +53,18 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
 
-	logger.Info("servidor iniciado", "data_dir", cfg.DataDir)
-	<-ctx.Done()
+	listener, err := api.Listen(cfg.Port)
+	if err != nil {
+		return err
+	}
+	sessionToken := rand.Text()
+	server := api.NewServer(api.Options{Logger: logger, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+
+	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
+	// Printed instead of logged: the address carries the session token.
+	fmt.Fprintf(output, "Abra o CubeTrail em http://%s/auth?token=%s\n", listener.Addr(), sessionToken)
+
+	err = server.Serve(ctx, listener)
 	logger.Info("servidor encerrado")
-	return nil
+	return err
 }

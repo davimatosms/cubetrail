@@ -24,6 +24,8 @@ type Config struct {
 	DataDir  string
 	Port     int
 	LogLevel slog.Level
+	// DevOrigin lets the Vite development server call the API, as in "http://localhost:5173".
+	DevOrigin string
 }
 
 // Load reads flags first and falls back to environment variables, then to defaults.
@@ -38,6 +40,7 @@ func Load(args []string, getenv func(string) string, usageOutput io.Writer) (Con
 	flags.SetOutput(usageOutput)
 	flags.StringVar(&cfg.DataDir, "data-dir", getenv(dataDirEnvVar), "pasta dos dados do CubeTrail")
 	flags.IntVar(&cfg.Port, "port", cfg.Port, "porta local do servidor (0 escolhe uma livre)")
+	flags.StringVar(&cfg.DevOrigin, "dev-origin", "", "origem extra permitida em desenvolvimento")
 	flags.TextVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "nível de log: debug, info, warn ou error")
 	if err := flags.Parse(args); err != nil {
 		return Config{}, err
