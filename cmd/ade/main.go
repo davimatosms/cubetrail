@@ -31,6 +31,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/worktree"
+	"github.com/davimatosms/cubetrail/web"
 )
 
 const ollamaURL = "http://127.0.0.1:11434"
@@ -114,7 +115,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
 	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

@@ -4,7 +4,8 @@ __pycache__/
 
 # Dependências e build
 node_modules/
-dist/
+**/dist/*
+!web/dist/.gitkeep
 coverage/
 
 # Dados locais e segredos

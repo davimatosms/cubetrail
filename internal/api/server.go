@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -42,6 +43,7 @@ type Options struct {
 	Apps         *apps.Manager
 	Downloads    *ollama.Downloads
 	SessionToken string
+	Interface    fs.FS // The built web interface.
 	DevOrigin    string
 }
 
@@ -115,6 +117,7 @@ func NewServer(options Options) *Server {
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}
 	})
+	server.handle("/", serveInterface(options.Interface))
 	return server
 }
 

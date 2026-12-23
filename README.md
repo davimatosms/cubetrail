@@ -6,11 +6,11 @@
 
 O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu computador. Você conversa com agentes especializados, eles dividem o trabalho entre si e pedem sua aprovação antes de alterar arquivos ou rodar comandos.
 
-> **Estado atual:** em desenvolvimento. O design está pronto. Na interface, a Conversa já funciona com dados de exemplo, e as outras telas vêm em seguida. Ainda não há agentes de verdade rodando.
+> **Estado atual:** em desenvolvimento. O design e o servidor estão prontos: agentes, ferramentas com aprovação, apps e tarefas agendadas já funcionam pela API. A interface ainda mostra dados de exemplo, e ligar as telas ao servidor é o próximo passo.
 
 ![Conversa com o agente Coder](design/telas/conversa-v2.png)
 
-## O que ele vai fazer
+## O que ele faz
 
 - **Conversar com vários agentes**, cada um com função, instruções, memória e permissões próprias.
 - **Mostrar o trabalho ao lado da conversa**, com as mudanças de código prontas para aprovar ou recusar.
@@ -56,15 +56,19 @@ O nome usa a fonte Nunito, e a interface usa Inter.
 
 ## Como rodar
 
-Precisa do Node.js 26 ou mais novo.
+Precisa do Go 1.27 e do Node.js 26, ou mais novos.
 
 ```bash
-cd web
-npm install
-npm run dev
+(cd web && npm install && npm run build)
+go build -o bin/ade ./cmd/ade
+./bin/ade
 ```
 
-`npm run check` roda lint, testes e build.
+O programa mostra um endereço com a senha da sessão: abra-o no navegador. O binário já inclui a interface e fica com cerca de 21 MB de memória em repouso.
+
+A interface ainda usa dados de exemplo. O servidor está completo, e o próximo passo é ligar as telas a ele.
+
+Para trabalhar só na interface, use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
 
 ## Organização
 
