@@ -1,0 +1,129 @@
+package memory
+
+import (
+	"embed"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"strings"
+	"sync"
+	"unicode/utf8"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+)
+
+//go:embed souls/*.md
+var defaultSouls embed.FS
+
+const maxIdentityBytes = 32 << 10
+
+// IdentityFile is one of the documents that shape an agent.
+type IdentityFile string
+
+const (
+	SoulFile   IdentityFile = "SOUL.md"   // Instructions written by the user.
+	MemoryFile IdentityFile = "MEMORY.md" // What the agent learned.
+)
+
+// IdentityStore keeps the identity files of each agent in <root>/<slug>/.
+// os.Root keeps every access inside the folder, even through symbolic links.
+type IdentityStore struct {
+	root *os.Root
+	mu   sync.Mutex // Serializes writes, so that updates do not overwrite each other.
+}
+
+// OpenIdentityStore creates the folder when needed.
+func OpenIdentityStore(path string) (*IdentityStore, error) {
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		return nil, fmt.Errorf("criar pasta dos agentes: %w", err)
+	}
+	root, err := os.OpenRoot(path)
+	if err != nil {
+		return nil, fmt.Errorf("abrir pasta dos agentes: %w", err)
+	}
+	return &IdentityStore{root: root}, nil
+}
+
+// Close releases the folder.
+func (s *IdentityStore) Close() error { return s.root.Close() }
+
+// Read returns the content of a file. A missing SOUL.md of the initial team falls back to
+// the text that ships with CubeTrail; any other missing file is empty.
+func (s *IdentityStore) Read(slug string, file IdentityFile) (string, error) {
+	if err := checkSlug(slug); err != nil {
+		return "", err
+	}
+	handle, err := s.root.Open(slug + "/" + string(file))
+	if errors.Is(err, fs.ErrNotExist) {
+		if file == SoulFile {
+			content, _ := defaultSouls.ReadFile("souls/" + slug + ".md") // Absent for custom agents.
+			return strings.TrimSpace(string(content)), nil
+		}
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("ler %s: %w", file, err)
+	}
+	defer handle.Close()
+	content, err := io.ReadAll(io.LimitReader(handle, maxIdentityBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("ler %s: %w", file, err)
+	}
+	// The user may also edit the file outside the app.
+	return string(content), validateIdentity(string(content))
+}
+
+// Write replaces the content of a file. Readers see either the old or the new text.
+func (s *IdentityStore) Write(slug string, file IdentityFile, content string) error {
+	if err := checkSlug(slug); err != nil {
+		return err
+	}
+	if err := validateIdentity(content); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.root.MkdirAll(slug, 0o700); err != nil {
+		return fmt.Errorf("salvar %s: %w", file, err)
+	}
+	path := slug + "/" + string(file)
+	temporary := path + ".tmp"
+	if err := s.root.WriteFile(temporary, []byte(content), 0o600); err != nil {
+		return fmt.Errorf("salvar %s: %w", file, err)
+	}
+	if err := s.root.Rename(temporary, path); err != nil {
+		return fmt.Errorf("salvar %s: %w", file, err)
+	}
+	return nil
+}
+
+// Remove deletes every identity file of an agent, so that a future agent with the same
+// name does not inherit its memory.
+func (s *IdentityStore) Remove(slug string) error {
+	if err := checkSlug(slug); err != nil {
+		return err
+	}
+	if err := s.root.RemoveAll(slug); err != nil {
+		return fmt.Errorf("remover arquivos do agente: %w", err)
+	}
+	return nil
+}
+
+func validateIdentity(content string) error {
+	if len(content) > maxIdentityBytes {
+		return &domain.ValidationError{Field: "content", Message: "o texto pode ter até 32 KB"}
+	}
+	if !utf8.ValidString(content) {
+		return &domain.ValidationError{Field: "content", Message: "o texto precisa estar em UTF-8"}
+	}
+	return nil
+}
+
+func checkSlug(slug string) error {
+	if slug == "" || domain.Slugify(slug) != slug {
+		return fmt.Errorf("identificador de agente inválido: %q", slug)
+	}
+	return nil
+}

@@ -48,8 +48,13 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	if err := store.CreateThread(t.Context(), thread); err != nil {
 		t.Fatal(err)
 	}
+	identities, err := memory.OpenIdentityStore(filepath.Join(t.TempDir(), "agents"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { identities.Close() })
 	hub := events.NewHub()
-	runner := NewRunner(store, hub, resolver, slog.New(slog.DiscardHandler))
+	runner := NewRunner(store, identities, hub, resolver, slog.New(slog.DiscardHandler))
 	t.Cleanup(func() {
 		runner.Close()
 		store.Close()

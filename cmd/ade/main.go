@@ -59,8 +59,14 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
 
+	identities, err := memory.OpenIdentityStore(dataDir.Join("agents"))
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, identities.Close()) }()
+
 	hub := events.NewHub()
-	runner := orchestrator.NewRunner(store, hub, models.NewResolver(ollamaURL, &http.Client{}), logger)
+	runner := orchestrator.NewRunner(store, identities, hub, models.NewResolver(ollamaURL, &http.Client{}), logger)
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 
 	listener, err := api.Listen(cfg.Port)
@@ -68,7 +74,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return err
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, Store: store, Hub: hub, Runner: runner, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, Store: store, Identities: identities, Hub: hub, Runner: runner, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
 
 	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

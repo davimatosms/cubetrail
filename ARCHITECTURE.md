@@ -77,7 +77,7 @@ ade/
 │   ├── memory/
 │   │   ├── db.go                # Conexão SQLite (WAL), migrations e queries
 │   │   ├── store.go             # Persistência de threads, mensagens e usage
-│   │   └── identity.go          # Leitura/escrita de SOUL.md e MEMORY.md por agente
+│   │   └── identity.go          # SOUL.md e MEMORY.md de cada agente, em `agents/<slug>/` na pasta de dados
 │   ├── tools/
 │   │   ├── registry.go          # Registry com suporte a lazy loading de schemas
 │   │   ├── fs.go                # Leitura/escrita de arquivos com geração de diff
@@ -91,13 +91,6 @@ ade/
 │   │   └── mcp_client.go        # Cliente MCP dos apps conectados (ver seção 12)
 │   └── domain/
 │       └── models.go            # Entidades centrais (Agent, Thread, Message, Event)
-├── agents/                      # Definições de personas em arquivo
-│   ├── arquiteto/
-│   │   ├── SOUL.md
-│   │   └── MEMORY.md
-│   └── coder/
-│       ├── SOUL.md
-│       └── MEMORY.md
 ├── web/                         # Frontend Vite + React + Tailwind
 ├── ARCHITECTURE.md
 └── go.mod

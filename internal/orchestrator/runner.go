@@ -29,10 +29,11 @@ type ModelResolver interface {
 
 // Runner runs at most one turn per thread. Different threads run at the same time.
 type Runner struct {
-	store  *memory.Store
-	hub    *events.Hub
-	models ModelResolver
-	logger *slog.Logger
+	store      *memory.Store
+	identities *memory.IdentityStore
+	hub        *events.Hub
+	models     ModelResolver
+	logger     *slog.Logger
 
 	mu     sync.Mutex
 	active map[string]*activeTurn // By thread ID.
@@ -46,8 +47,8 @@ type activeTurn struct {
 }
 
 // NewRunner returns a runner ready to receive messages.
-func NewRunner(store *memory.Store, hub *events.Hub, models ModelResolver, logger *slog.Logger) *Runner {
-	return &Runner{store: store, hub: hub, models: models, logger: logger, active: map[string]*activeTurn{}}
+func NewRunner(store *memory.Store, identities *memory.IdentityStore, hub *events.Hub, models ModelResolver, logger *slog.Logger) *Runner {
+	return &Runner{store: store, identities: identities, hub: hub, models: models, logger: logger, active: map[string]*activeTurn{}}
 }
 
 // Send saves the user's message and starts the turn that answers it. The answer arrives as events.

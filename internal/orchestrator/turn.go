@@ -8,6 +8,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/llm"
+	"github.com/davimatosms/cubetrail/internal/memory"
 )
 
 // runTurn makes the agent answer the latest messages of the thread.
@@ -29,12 +30,17 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 		return err
 	}
 
+	soul, err := r.identities.Read(agent.Slug, memory.SoulFile)
+	if err != nil {
+		return err
+	}
+
 	message := domain.Message{
 		ID: domain.NewID(), ThreadID: thread.ID, Role: domain.RoleAgent, AgentID: agent.ID,
 		Provider: selection.ProviderName, Model: selection.Model,
 	}
 	r.publish(events.MessageStart, thread.ID, events.MessageStartPayload{MessageID: message.ID, AgentID: agent.ID, AgentSlug: agent.Slug})
-	request := llm.Request{Model: selection.Model, Messages: buildPrompt(agent, history)}
+	request := llm.Request{Model: selection.Model, Messages: buildPrompt(agent, soul, history)}
 	response, streamErr := selection.Provider.Stream(ctx, request, func(chunk string) {
 		r.publish(events.MessageDelta, thread.ID, events.MessageDeltaPayload{MessageID: message.ID, Chunk: chunk})
 	})

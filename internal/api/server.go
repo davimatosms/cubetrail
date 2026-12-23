@@ -23,6 +23,7 @@ const shutdownTimeout = 10 * time.Second
 type Options struct {
 	Logger       *slog.Logger
 	Store        *memory.Store
+	Identities   *memory.IdentityStore
 	Hub          *events.Hub
 	Runner       *orchestrator.Runner
 	SessionToken string
@@ -31,12 +32,13 @@ type Options struct {
 
 // Server routes the requests of the interface.
 type Server struct {
-	logger *slog.Logger
-	store  *memory.Store
-	hub    *events.Hub
-	runner *orchestrator.Runner
-	guard  guard
-	mux    *http.ServeMux
+	logger     *slog.Logger
+	store      *memory.Store
+	identities *memory.IdentityStore
+	hub        *events.Hub
+	runner     *orchestrator.Runner
+	guard      guard
+	mux        *http.ServeMux
 
 	commands map[string]commandHandler
 	sockets  sync.WaitGroup
@@ -45,12 +47,13 @@ type Server struct {
 // NewServer registers every route.
 func NewServer(options Options) *Server {
 	server := &Server{
-		logger: options.Logger,
-		guard:  guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
-		mux:    http.NewServeMux(),
-		store:  options.Store,
-		hub:    options.Hub,
-		runner: options.Runner,
+		logger:     options.Logger,
+		guard:      guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
+		mux:        http.NewServeMux(),
+		store:      options.Store,
+		identities: options.Identities,
+		hub:        options.Hub,
+		runner:     options.Runner,
 	}
 	server.commands = map[string]commandHandler{
 		"user.message": server.sendUserMessage,

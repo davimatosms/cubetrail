@@ -8,8 +8,8 @@ import (
 )
 
 // buildPrompt converts the saved history into what the model reads.
-func buildPrompt(agent domain.Agent, history []domain.Message) []llm.Message {
-	prompt := []llm.Message{{Role: llm.RoleSystem, Content: systemPrompt(agent)}}
+func buildPrompt(agent domain.Agent, soul string, history []domain.Message) []llm.Message {
+	prompt := []llm.Message{{Role: llm.RoleSystem, Content: systemPrompt(agent, soul)}}
 	for _, message := range history {
 		switch {
 		case message.Role == domain.RoleUser:
@@ -21,6 +21,6 @@ func buildPrompt(agent domain.Agent, history []domain.Message) []llm.Message {
 	return prompt
 }
 
-func systemPrompt(agent domain.Agent) string {
-	return fmt.Sprintf("Você é %s, um agente do CubeTrail. Sua função: %s. Responda no idioma do usuário.", agent.Name, agent.Role)
+func systemPrompt(agent domain.Agent, soul string) string {
+	return fmt.Sprintf("Você é %s, um agente do CubeTrail. Sua função: %s. Responda no idioma do usuário.\n\n%s", agent.Name, agent.Role, soul)
 }

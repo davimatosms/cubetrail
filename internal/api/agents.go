@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/memory"
 )
 
 type agentResponse struct {
@@ -39,6 +40,10 @@ type agentRequest struct {
 	Permissions   domain.Permissions    `json:"permissions"`
 }
 
+type identityBody struct {
+	Content string `json:"content"`
+}
+
 func (request agentRequest) applyTo(agent *domain.Agent) {
 	setIfPresent(&agent.Name, request.Name)
 	setIfPresent(&agent.Role, request.Role)
@@ -67,6 +72,10 @@ func (s *Server) registerAgentRoutes() {
 	s.handle("GET /api/agents/{id}", s.getAgent)
 	s.handle("PATCH /api/agents/{id}", s.updateAgent)
 	s.handle("DELETE /api/agents/{id}", s.deleteAgent)
+	for path, file := range map[string]memory.IdentityFile{"soul": memory.SoulFile, "memory": memory.MemoryFile} {
+		s.handle("GET /api/agents/{id}/"+path, s.readIdentity(file))
+		s.handle("PUT /api/agents/{id}/"+path, s.writeIdentity(file))
+	}
 }
 
 func (s *Server) listAgents(w http.ResponseWriter, r *http.Request) error {
@@ -125,17 +134,57 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+func (s *Server) readIdentity(file memory.IdentityFile) handlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		agent, err := s.store.Agent(r.Context(), r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		content, err := s.identities.Read(agent.Slug, file)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, http.StatusOK, identityBody{Content: content})
+		return nil
+	}
+}
+
+func (s *Server) writeIdentity(file memory.IdentityFile) handlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		var body identityBody
+		if err := readJSON(w, r, &body); err != nil {
+			return err
+		}
+		agent, err := s.store.Agent(r.Context(), r.PathValue("id"))
+		if err != nil {
+			return err
+		}
+		if err := s.identities.Write(agent.Slug, file, body.Content); err != nil {
+			return err
+		}
+		writeJSON(w, http.StatusOK, body)
+		return nil
+	}
+}
+
 func (s *Server) deleteAgent(w http.ResponseWriter, r *http.Request) error {
+	agent, err := s.store.Agent(r.Context(), r.PathValue("id"))
+	if err != nil {
+		return err
+	}
 	threads, err := s.store.Threads(r.Context())
 	if err != nil {
 		return err
 	}
 	for _, thread := range threads {
-		if thread.AgentID == r.PathValue("id") {
+		if thread.AgentID == agent.ID {
 			s.runner.Stop(thread.ID)
 		}
 	}
-	if err := s.store.DeleteAgent(r.Context(), r.PathValue("id")); err != nil {
+	if err := s.store.DeleteAgent(r.Context(), agent.ID); err != nil {
+		return err
+	}
+	if err := s.identities.Remove(agent.Slug); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

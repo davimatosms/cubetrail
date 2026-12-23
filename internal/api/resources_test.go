@@ -25,8 +25,13 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 	}
 	t.Cleanup(func() { store.Close() })
 	hub, logger := events.NewHub(), slog.New(slog.DiscardHandler)
-	runner := orchestrator.NewRunner(store, hub, models.NewResolver("http://127.0.0.1:0", http.DefaultClient), logger)
-	return newTestServer(Options{Store: store, Hub: hub, Runner: runner}), store
+	identities, err := memory.OpenIdentityStore(filepath.Join(t.TempDir(), "agents"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { identities.Close() })
+	runner := orchestrator.NewRunner(store, identities, hub, models.NewResolver("http://127.0.0.1:0", http.DefaultClient), logger)
+	return newTestServer(Options{Store: store, Identities: identities, Hub: hub, Runner: runner}), store
 }
 
 // call sends a request, checks the status and decodes the answer.
@@ -62,6 +67,11 @@ func TestAgentLifecycle(t *testing.T) {
 		t.Fatalf("got field %v", field)
 	}
 	call(t, server, "PATCH", path, `{"slug":"outro"}`, 400)
+	call(t, server, "PUT", path+"/soul", `{"content":"Cite as fontes."}`, 200)
+	if soul := call(t, server, "GET", path+"/soul", "", 200); soul["content"] != "Cite as fontes." {
+		t.Fatalf("got %v", soul)
+	}
+	call(t, server, "PUT", "/api/agents/ninguem/memory", `{"content":"x"}`, 404)
 	if agents := call(t, server, "GET", "/api/agents", "", 200)["agents"].([]any); len(agents) != 5 {
 		t.Fatalf("got %d agents", len(agents))
 	}
