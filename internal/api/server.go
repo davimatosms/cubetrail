@@ -20,6 +20,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/worktree"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -36,6 +37,7 @@ type Options struct {
 	Ollama       *ollama.Client
 	ClaudeCode   *claudecode.Client
 	ChatGPT      *chatgpt.Client
+	Worktrees    *worktree.Manager
 	Downloads    *ollama.Downloads
 	SessionToken string
 	DevOrigin    string
@@ -52,6 +54,7 @@ type Server struct {
 	ollama      *ollama.Client
 	claudeCode  *claudecode.Client
 	chatGPT     *chatgpt.Client
+	worktrees   *worktree.Manager
 	downloads   *ollama.Downloads
 	openBrowser func(ctx context.Context, address string) error
 	guard       guard
@@ -76,6 +79,7 @@ func NewServer(options Options) *Server {
 		ollama:      options.Ollama,
 		claudeCode:  options.ClaudeCode,
 		chatGPT:     options.ChatGPT,
+		worktrees:   options.Worktrees,
 		downloads:   options.Downloads,
 		openBrowser: desktop.OpenBrowser,
 		dataDir:     options.DataDir,
@@ -92,6 +96,7 @@ func NewServer(options Options) *Server {
 	server.handle("GET /auth", server.guard.startSession)
 	server.registerAgentRoutes()
 	server.registerThreadRoutes()
+	server.registerWorktreeRoutes()
 	server.registerSettingsRoutes()
 	server.registerApprovalRoutes()
 	server.registerProviderRoutes()

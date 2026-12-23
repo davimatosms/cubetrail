@@ -68,7 +68,7 @@ func (f *Files) HoldsSecret(name string) bool {
 }
 
 var (
-	secretNames      = []string{".netrc", ".npmrc", ".pypirc", ".git-credentials", "credentials", "credentials.json", "secrets.json", "secrets.yml", "secrets.yaml"}
+	secretNames      = []string{".git", ".netrc", ".npmrc", ".pypirc", ".git-credentials", "credentials", "credentials.json", "secrets.json", "secrets.yml", "secrets.yaml"}
 	secretPatterns   = []string{".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.keystore", "*.jks", "id_rsa*", "id_ed25519*", "id_ecdsa*"}
 	harmlessPatterns = []string{".env.example", ".env.sample", ".env.template", "*.pub"}
 	secretFolders    = []string{".git", ".ssh", ".aws", ".gnupg"}

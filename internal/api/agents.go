@@ -181,8 +181,13 @@ func (s *Server) deleteAgent(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	for _, thread := range threads {
-		if thread.AgentID == agent.ID {
-			s.runner.Stop(thread.ID)
+		if thread.AgentID != agent.ID {
+			continue
+		}
+		s.runner.Stop(thread.ID)
+		err := s.runner.WhileIdle(thread.ID, func() error { return s.removeWorktreeIfAny(r.Context(), thread.ID, confirmsDiscard(r)) })
+		if err != nil {
+			return err
 		}
 	}
 	if err := s.store.DeleteAgent(r.Context(), agent.ID); err != nil {

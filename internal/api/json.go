@@ -11,6 +11,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/ollama"
+	"github.com/davimatosms/cubetrail/internal/worktree"
 )
 
 const maxBodyBytes = 1 << 20
@@ -48,6 +49,8 @@ func toAPIError(err error) *apiError {
 		return &apiError{Status: http.StatusConflict, Code: "claude_code_unavailable", Message: err.Error()}
 	case errors.Is(err, chatgpt.ErrSignedOut), errors.Is(err, chatgpt.ErrPlanDisabled), errors.Is(err, chatgpt.ErrLoginInProgress):
 		return &apiError{Status: http.StatusConflict, Code: "chatgpt_unavailable", Message: err.Error()}
+	case errors.Is(err, worktree.ErrUnsavedWork):
+		return &apiError{Status: http.StatusConflict, Code: "unsaved_work", Message: err.Error()}
 	case errors.Is(err, ollama.ErrUnavailable):
 		return &apiError{Status: http.StatusServiceUnavailable, Code: "ollama_unavailable", Message: ollama.ErrUnavailable.Error()}
 	case errors.Is(err, domain.ErrConflict):

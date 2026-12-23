@@ -71,7 +71,11 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: workingDir(agent, settings)}
+	dir, err := r.workingDir(ctx, thread, agent, settings)
+	if err != nil {
+		return "", err
+	}
+	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir}
 	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
 		return r.runAgentLoop(ctx, loop, scope, selection, settings, limits)
 	}
@@ -100,11 +104,16 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	}
 }
 
-func workingDir(agent domain.Agent, settings domain.Settings) string {
-	if agent.WorkspaceMode == domain.WorkspaceNone {
-		return ""
+// workingDir returns the folder the agent may touch, or "" when there is none.
+func (r *Runner) workingDir(ctx context.Context, thread domain.Thread, agent domain.Agent, settings domain.Settings) (string, error) {
+	switch {
+	case agent.WorkspaceMode == domain.WorkspaceNone || settings.ProjectDir == "":
+		return "", nil
+	case agent.WorkspaceMode == domain.WorkspaceWorktree:
+		return r.Worktrees.Dir(ctx, thread, settings.ProjectDir)
+	default:
+		return settings.ProjectDir, nil
 	}
-	return settings.ProjectDir
 }
 
 // callModel streams one response and saves it.

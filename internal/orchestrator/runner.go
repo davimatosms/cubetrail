@@ -28,6 +28,11 @@ type ModelResolver interface {
 	Resolve(ctx context.Context, agent domain.Agent, complexity models.Complexity) (models.Selection, error)
 }
 
+// WorktreeProvider finds the isolated copy of the project that belongs to a thread.
+type WorktreeProvider interface {
+	Dir(ctx context.Context, thread domain.Thread, projectDir string) (string, error)
+}
+
 // Runner runs at most one turn per thread. Different threads run at the same time.
 type Runner struct {
 	Options
@@ -46,6 +51,7 @@ type Options struct {
 	Hub        *events.Hub
 	Models     ModelResolver
 	Tools      []tools.Tool
+	Worktrees  WorktreeProvider
 	Logger     *slog.Logger
 }
 
@@ -105,6 +111,16 @@ func (r *Runner) Stop(threadID string) {
 		turn.cancel(errStopped)
 		<-turn.done
 	}
+}
+
+// WhileIdle runs work with the guarantee that no agent is using the thread.
+func (r *Runner) WhileIdle(threadID string, work func() error) error {
+	_, finish, err := r.reserve(threadID)
+	if err != nil {
+		return err
+	}
+	defer finish()
+	return work()
 }
 
 // Close interrupts every turn, waits for them and refuses new ones.

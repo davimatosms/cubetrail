@@ -26,6 +26,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/tools"
+	"github.com/davimatosms/cubetrail/internal/worktree"
 )
 
 const ollamaURL = "http://127.0.0.1:11434"
@@ -83,10 +84,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	downloads := ollama.NewDownloads(localModels, hub)
 	defer downloads.Close()
 	resolver := models.NewResolver(store, vault, claudeCode, chatGPT, ollamaURL)
+	worktrees := worktree.NewManager(store, dataDir.Join("worktrees"))
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
-		Models: resolver,
-		Tools:  tools.Builtin(identities),
+		Models: resolver, Worktrees: worktrees,
+		Tools: tools.Builtin(identities),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 
@@ -95,7 +97,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return err
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Downloads: downloads, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Downloads: downloads, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
 
 	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

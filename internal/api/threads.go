@@ -90,8 +90,15 @@ func (s *Server) renameThread(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) deleteThread(w http.ResponseWriter, r *http.Request) error {
-	s.runner.Stop(r.PathValue("id"))
-	if err := s.store.DeleteThread(r.Context(), r.PathValue("id")); err != nil {
+	threadID := r.PathValue("id")
+	s.runner.Stop(threadID)
+	err := s.runner.WhileIdle(threadID, func() error {
+		if err := s.removeWorktreeIfAny(r.Context(), threadID, confirmsDiscard(r)); err != nil {
+			return err
+		}
+		return s.store.DeleteThread(r.Context(), threadID)
+	})
+	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
