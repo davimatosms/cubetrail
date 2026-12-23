@@ -31,6 +31,7 @@ type ModelResolver interface {
 // Runner runs at most one turn per thread. Different threads run at the same time.
 type Runner struct {
 	Options
+	approvals *approvalGate
 
 	mu     sync.Mutex
 	active map[string]*activeTurn // By thread ID.
@@ -55,7 +56,7 @@ type activeTurn struct {
 
 // NewRunner returns a runner ready to receive messages.
 func NewRunner(options Options) *Runner {
-	return &Runner{Options: options, active: map[string]*activeTurn{}}
+	return &Runner{Options: options, approvals: newApprovalGate(options.Store, options.Hub), active: map[string]*activeTurn{}}
 }
 
 // Send saves the user's message and starts the turn that answers it. The answer arrives as events.

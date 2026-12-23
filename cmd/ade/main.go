@@ -60,6 +60,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
 
+	if err := store.ExpirePendingApprovals(ctx); err != nil {
+		return err
+	}
 	identities, err := memory.OpenIdentityStore(dataDir.Join("agents"))
 	if err != nil {
 		return err

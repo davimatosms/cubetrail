@@ -242,7 +242,8 @@ Todas as mensagens via WS usam o envelope JSON:
 * `message.end`: `{ "message_id", "status", "tokens_in", "tokens_out", "cached_tokens" }`
 * `tool.call`: `{ "tool_call_id", "agent_id", "tool_name", "args" }`
 * `tool.result`: `{ "tool_call_id", "status", "preview" }`
-* `approval.required`: `{ "approval_id", "agent_id", "tool_name", "args", "risk_level" }`
+* `approval.required`: `{ "id", "thread_id", "agent_id", "tool_call_id", "tool_name", "title", "details", "status", "created_at" }`, em que `details` depende da ferramenta (diff, comando)
+* `approval.resolved`: o mesmo formato, com `status` igual a `approved`, `rejected` ou `expired`
 * `command.error`: `{ "command", "message" }` (resposta a um comando recusado)
 * `agent.error`: `{ "agent_id", "reason" }`
 * `schedule.run`: `{ "task_id", "run_id", "status", "next_run_at" }`

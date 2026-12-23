@@ -59,8 +59,9 @@ func NewServer(options Options) *Server {
 		dataDir:    options.DataDir,
 	}
 	server.commands = map[string]commandHandler{
-		"user.message": server.sendUserMessage,
-		"thread.stop":  server.stopThread,
+		"user.message":      server.sendUserMessage,
+		"approval.decision": server.decideApprovalCommand,
+		"thread.stop":       server.stopThread,
 	}
 	server.handle("GET /api/health", func(w http.ResponseWriter, _ *http.Request) error {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -70,6 +71,7 @@ func NewServer(options Options) *Server {
 	server.registerAgentRoutes()
 	server.registerThreadRoutes()
 	server.registerSettingsRoutes()
+	server.registerApprovalRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}

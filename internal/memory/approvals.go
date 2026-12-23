@@ -1,0 +1,93 @@
+package memory
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+)
+
+const approvalColumns = "id, thread_id, agent_id, tool_call_id, tool_name, title, details, status, created_at"
+
+// CreateApproval saves a pending request.
+func (s *Store) CreateApproval(ctx context.Context, approval domain.Approval) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO approvals ("+approvalColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		approval.ID, approval.ThreadID, approval.AgentID, approval.ToolCallID, approval.ToolName, approval.Title,
+		string(approval.Details), approval.Status, approval.CreatedAt.UnixMilli())
+	if err != nil {
+		return fmt.Errorf("salvar pedido de aprovação: %w", err)
+	}
+	return nil
+}
+
+// ResolveApproval records the first decision. Later ones get domain.ErrConflict, which
+// guarantees that a request is never both approved and rejected.
+func (s *Store) ResolveApproval(ctx context.Context, id string, status domain.ApprovalStatus) (domain.Approval, error) {
+	row := s.db.QueryRowContext(ctx, "UPDATE approvals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending' RETURNING "+approvalColumns,
+		status, time.Now().UnixMilli(), id)
+	approval, err := scanApproval(row)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return approval, err
+	}
+	var exists bool
+	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM approvals WHERE id = ?)", id).Scan(&exists); err != nil {
+		return domain.Approval{}, fmt.Errorf("ler pedido de aprovação: %w", err)
+	}
+	if exists {
+		return domain.Approval{}, fmt.Errorf("este pedido já foi respondido: %w", domain.ErrConflict)
+	}
+	return domain.Approval{}, fmt.Errorf("pedido de aprovação: %w", domain.ErrNotFound)
+}
+
+// ExpirePendingApprovals closes the requests left by a previous run of the app. Their
+// turns no longer exist, so approving them would do nothing.
+func (s *Store) ExpirePendingApprovals(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE approvals SET status = 'expired', decided_at = ? WHERE status = 'pending'", time.Now().UnixMilli())
+	if err != nil {
+		return fmt.Errorf("expirar pedidos antigos: %w", err)
+	}
+	return nil
+}
+
+// PendingApprovals returns the requests waiting for the user, oldest first.
+func (s *Store) PendingApprovals(ctx context.Context) ([]domain.Approval, error) {
+	return s.queryApprovals(ctx, "WHERE status = 'pending'")
+}
+
+// ThreadApprovals returns every request of a conversation, oldest first.
+func (s *Store) ThreadApprovals(ctx context.Context, threadID string) ([]domain.Approval, error) {
+	return s.queryApprovals(ctx, "WHERE thread_id = ?", threadID)
+}
+
+func (s *Store) queryApprovals(ctx context.Context, where string, args ...any) ([]domain.Approval, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT "+approvalColumns+" FROM approvals "+where+" ORDER BY created_at, rowid", args...)
+	if err != nil {
+		return nil, fmt.Errorf("ler pedidos de aprovação: %w", err)
+	}
+	defer rows.Close()
+	approvals := []domain.Approval{}
+	for rows.Next() {
+		approval, err := scanApproval(rows)
+		if err != nil {
+			return nil, err
+		}
+		approvals = append(approvals, approval)
+	}
+	return approvals, rows.Err()
+}
+
+func scanApproval(row interface{ Scan(...any) error }) (domain.Approval, error) {
+	var approval domain.Approval
+	var details string
+	var createdAt int64
+	err := row.Scan(&approval.ID, &approval.ThreadID, &approval.AgentID, &approval.ToolCallID, &approval.ToolName, &approval.Title,
+		&details, &approval.Status, &createdAt)
+	if err != nil {
+		return domain.Approval{}, fmt.Errorf("ler pedido de aprovação: %w", err)
+	}
+	approval.Details, approval.CreatedAt = []byte(details), time.UnixMilli(createdAt).UTC()
+	return approval, nil
+}

@@ -2,7 +2,6 @@ package orchestrator
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -11,8 +10,6 @@ import (
 )
 
 const toolPreviewLimit = 300
-
-var errApprovalUnavailable = errors.New("esta ação precisa da aprovação do usuário")
 
 // useTool runs one call and saves its result. Failures go back to the model, which can
 // correct itself; only a cancellation or a storage problem ends the turn.
@@ -45,7 +42,9 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 		return "", err
 	}
 	if call.NeedsApproval(scope.Agent) {
-		return "", errApprovalUnavailable
+		if err := r.approvals.ask(ctx, scope, request, call); err != nil {
+			return "", err
+		}
 	}
 	return call.Run(ctx)
 }

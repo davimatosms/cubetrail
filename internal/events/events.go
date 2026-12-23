@@ -14,14 +14,16 @@ import (
 type Type string
 
 const (
-	MessageCreated Type = "message.created"
-	MessageStart   Type = "message.start"
-	MessageDelta   Type = "message.delta"
-	MessageEnd     Type = "message.end"
-	ToolCall       Type = "tool.call"
-	ToolResult     Type = "tool.result"
-	AgentError     Type = "agent.error"
-	CommandError   Type = "command.error"
+	MessageCreated   Type = "message.created"
+	MessageStart     Type = "message.start"
+	MessageDelta     Type = "message.delta"
+	MessageEnd       Type = "message.end"
+	ToolCall         Type = "tool.call"
+	ToolResult       Type = "tool.result"
+	ApprovalRequired Type = "approval.required"
+	ApprovalResolved Type = "approval.resolved"
+	AgentError       Type = "agent.error"
+	CommandError     Type = "command.error"
 )
 
 // Event is the envelope sent to the interface.
