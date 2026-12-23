@@ -18,21 +18,23 @@ const (
 
 // CreateThread saves a new conversation. The agent must exist.
 func (s *Store) CreateThread(ctx context.Context, thread domain.Thread) error {
-	return s.inTransaction(ctx, func(tx *sql.Tx) error {
-		var exists bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM agents WHERE id = ?)", thread.AgentID).Scan(&exists); err != nil {
-			return fmt.Errorf("criar conversa: %w", err)
-		}
-		if !exists {
-			return fmt.Errorf("agente da conversa: %w", domain.ErrNotFound)
-		}
-		_, err := tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
-			thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli())
-		if err != nil {
-			return fmt.Errorf("criar conversa: %w", err)
-		}
-		return nil
-	})
+	return s.inTransaction(ctx, func(tx *sql.Tx) error { return insertThread(ctx, tx, thread) })
+}
+
+func insertThread(ctx context.Context, tx *sql.Tx, thread domain.Thread) error {
+	var exists bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM agents WHERE id = ?)", thread.AgentID).Scan(&exists); err != nil {
+		return fmt.Errorf("criar conversa: %w", err)
+	}
+	if !exists {
+		return fmt.Errorf("agente da conversa: %w", domain.ErrNotFound)
+	}
+	_, err := tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
+		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli())
+	if err != nil {
+		return fmt.Errorf("criar conversa: %w", err)
+	}
+	return nil
 }
 
 // Thread returns one conversation by ID.

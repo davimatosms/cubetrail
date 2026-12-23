@@ -6,6 +6,7 @@ require (
 	github.com/coder/websocket v1.8.17
 	github.com/google/uuid v1.6.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
+	github.com/robfig/cron/v3 v3.0.1
 	github.com/zalando/go-keyring v0.2.9
 	golang.org/x/oauth2 v0.35.0
 	golang.org/x/text v0.45.0

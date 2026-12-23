@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	_ "time/tzdata" // Time zones for computers that do not have them.
 
 	"github.com/davimatosms/cubetrail/internal/api"
 	"github.com/davimatosms/cubetrail/internal/apps"
