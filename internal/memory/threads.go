@@ -1,0 +1,163 @@
+package memory
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+)
+
+const (
+	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at"
+	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at"
+)
+
+// CreateThread saves a new conversation. The agent must exist.
+func (s *Store) CreateThread(ctx context.Context, thread domain.Thread) error {
+	return s.inTransaction(ctx, func(tx *sql.Tx) error {
+		var exists bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM agents WHERE id = ?)", thread.AgentID).Scan(&exists); err != nil {
+			return fmt.Errorf("criar conversa: %w", err)
+		}
+		if !exists {
+			return fmt.Errorf("agente da conversa: %w", domain.ErrNotFound)
+		}
+		_, err := tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
+			thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli())
+		if err != nil {
+			return fmt.Errorf("criar conversa: %w", err)
+		}
+		return nil
+	})
+}
+
+// Thread returns one conversation by ID.
+func (s *Store) Thread(ctx context.Context, id string) (domain.Thread, error) {
+	threads, err := s.queryThreads(ctx, "WHERE id = ?", id)
+	if err != nil {
+		return domain.Thread{}, err
+	}
+	if len(threads) == 0 {
+		return domain.Thread{}, fmt.Errorf("conversa: %w", domain.ErrNotFound)
+	}
+	return threads[0], nil
+}
+
+// Threads returns every conversation, most recently active first.
+func (s *Store) Threads(ctx context.Context) ([]domain.Thread, error) { return s.queryThreads(ctx, "") }
+
+func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]domain.Thread, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT "+threadColumns+" FROM threads "+where+" ORDER BY updated_at DESC, rowid DESC", args...)
+	if err != nil {
+		return nil, fmt.Errorf("ler conversas: %w", err)
+	}
+	defer rows.Close()
+
+	threads := []domain.Thread{}
+	for rows.Next() {
+		var thread domain.Thread
+		var createdAt, updatedAt int64
+		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt); err != nil {
+			return nil, fmt.Errorf("ler conversas: %w", err)
+		}
+		thread.CreatedAt, thread.UpdatedAt = time.UnixMilli(createdAt).UTC(), time.UnixMilli(updatedAt).UTC()
+		threads = append(threads, thread)
+	}
+	return threads, rows.Err()
+}
+
+// RenameThread changes the title.
+func (s *Store) RenameThread(ctx context.Context, id, title string) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE threads SET title = ? WHERE id = ?", title, id)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("renomear conversa: %w", err)
+	}
+	return nil
+}
+
+// SaveSummary records that the summary now covers every message up to the given position.
+func (s *Store) SaveSummary(ctx context.Context, threadID, summary string, until int64) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE threads SET summary = ?, summarized_until = ? WHERE id = ?", summary, until, threadID)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("salvar resumo: %w", err)
+	}
+	return nil
+}
+
+// DeleteThread removes the conversation and its messages.
+func (s *Store) DeleteThread(ctx context.Context, id string) error {
+	result, err := s.db.ExecContext(ctx, "DELETE FROM threads WHERE id = ?", id)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("remover conversa: %w", err)
+	}
+	return nil
+}
+
+// AppendMessage saves a message at the end of its thread and returns it with its position.
+func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (domain.Message, error) {
+	if message.ToolCalls == nil {
+		message.ToolCalls = []domain.ToolCall{}
+	}
+	toolCalls, err := json.Marshal(message.ToolCalls)
+	if err != nil {
+		return domain.Message{}, fmt.Errorf("salvar mensagem: %w", err)
+	}
+	err = s.inTransaction(ctx, func(tx *sql.Tx) error {
+		// Updating first also checks that the thread still exists.
+		result, err := tx.ExecContext(ctx, "UPDATE threads SET updated_at = ? WHERE id = ?", message.CreatedAt.UnixMilli(), message.ThreadID)
+		if err := requireAffectedRow(result, err); err != nil {
+			return err
+		}
+		return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
+			message.ID, message.ThreadID, message.Role, message.AgentID, message.Content, string(toolCalls), message.ToolCallID,
+			message.Status, message.Provider, message.Model, message.Usage.TokensIn, message.Usage.TokensOut, message.Usage.CachedTokens,
+			message.CreatedAt.UnixMilli()).Scan(&message.Position)
+	})
+	if err != nil {
+		return domain.Message{}, fmt.Errorf("salvar mensagem: %w", err)
+	}
+	return message, nil
+}
+
+// MessagesAfter returns, in order, every message after a position. Use 0 for the whole thread.
+func (s *Store) MessagesAfter(ctx context.Context, threadID string, position int64) ([]domain.Message, error) {
+	return s.queryMessages(ctx, "WHERE thread_id = ? AND position > ? ORDER BY position", threadID, position)
+}
+
+// MessagesBefore returns, in order, the last messages before a position. Use 0 to start from the end.
+func (s *Store) MessagesBefore(ctx context.Context, threadID string, position int64, limit int) ([]domain.Message, error) {
+	messages, err := s.queryMessages(ctx, "WHERE thread_id = ?1 AND (?2 = 0 OR position < ?2) ORDER BY position DESC LIMIT ?3", threadID, position, limit)
+	slices.Reverse(messages)
+	return messages, err
+}
+
+func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) ([]domain.Message, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT "+messageColumns+" FROM messages "+clauses, args...)
+	if err != nil {
+		return nil, fmt.Errorf("ler mensagens: %w", err)
+	}
+	defer rows.Close()
+
+	messages := []domain.Message{}
+	for rows.Next() {
+		var message domain.Message
+		var toolCalls string
+		var createdAt int64
+		err := rows.Scan(&message.Position, &message.ID, &message.ThreadID, &message.Role, &message.AgentID, &message.Content, &toolCalls,
+			&message.ToolCallID, &message.Status, &message.Provider, &message.Model, &message.Usage.TokensIn, &message.Usage.TokensOut,
+			&message.Usage.CachedTokens, &createdAt)
+		if err != nil {
+			return nil, fmt.Errorf("ler mensagens: %w", err)
+		}
+		if err := json.Unmarshal([]byte(toolCalls), &message.ToolCalls); err != nil {
+			return nil, fmt.Errorf("ler ferramentas da mensagem %s: %w", message.ID, err)
+		}
+		message.CreatedAt = time.UnixMilli(createdAt).UTC()
+		messages = append(messages, message)
+	}
+	return messages, rows.Err()
+}

@@ -1,0 +1,96 @@
+package domain
+
+import (
+	"encoding/json"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+const maxTitleLength = 120
+
+// Thread is a conversation that belongs to one agent. Other agents may join it.
+type Thread struct {
+	ID      string
+	AgentID string
+	Title   string
+	// Summary replaces, in the prompt, every message up to position SummarizedUntil.
+	Summary         string
+	SummarizedUntil int64
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+// NewThread starts an empty conversation.
+func NewThread(agentID, title string, now time.Time) (Thread, error) {
+	title, err := ValidateThreadTitle(title)
+	return Thread{ID: NewID(), AgentID: agentID, Title: title, CreatedAt: now, UpdatedAt: now}, err
+}
+
+// ValidateThreadTitle returns the trimmed title.
+func ValidateThreadTitle(title string) (string, error) {
+	title = strings.TrimSpace(title)
+	if title == "" || utf8.RuneCountInString(title) > maxTitleLength {
+		return "", invalid("title", "informe um título com até 120 caracteres")
+	}
+	return title, nil
+}
+
+// MessageRole says who produced a message.
+type MessageRole string
+
+const (
+	RoleUser  MessageRole = "user"
+	RoleAgent MessageRole = "agent"
+	RoleTool  MessageRole = "tool"  // Result of a tool call.
+	RoleEvent MessageRole = "event" // Something that happened, such as a delegation.
+)
+
+// MessageStatus says how the production of a message ended.
+type MessageStatus string
+
+const (
+	StatusComplete MessageStatus = "complete"
+	StatusStopped  MessageStatus = "stopped" // Interrupted by the user; the text is partial.
+	StatusFailed   MessageStatus = "failed"
+)
+
+// ToolCall is a request of the model to run a tool.
+type ToolCall struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments"`
+}
+
+// Usage counts tokens. CachedTokens is the part of TokensIn served from the provider's cache.
+type Usage struct {
+	TokensIn     int
+	TokensOut    int
+	CachedTokens int
+}
+
+// Add returns the sum of both usages.
+func (u Usage) Add(other Usage) Usage {
+	return Usage{u.TokensIn + other.TokensIn, u.TokensOut + other.TokensOut, u.CachedTokens + other.CachedTokens}
+}
+
+// Total is what counts against a token budget.
+func (u Usage) Total() int { return u.TokensIn + u.TokensOut }
+
+// Message is one entry of a conversation.
+type Message struct {
+	ID string
+	// Position orders messages. The database assigns it.
+	Position   int64
+	ThreadID   string
+	Role       MessageRole
+	AgentID    string
+	Content    string
+	ToolCalls  []ToolCall
+	ToolCallID string // On RoleTool, the call this message answers.
+	Status     MessageStatus
+	Provider   string
+	Model      string
+	Usage      Usage
+	CreatedAt  time.Time
+}
