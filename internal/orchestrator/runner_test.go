@@ -57,7 +57,7 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	hub := events.NewHub()
 	runner := NewRunner(Options{
 		Store: store, Identities: identities, Hub: hub, Models: resolver, Logger: slog.New(slog.DiscardHandler),
-		Tools: []tools.Tool{tools.SaveMemory{Store: identities}},
+		Tools: tools.Builtin(identities),
 	})
 	t.Cleanup(func() {
 		runner.Close()

@@ -70,7 +70,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: models.NewResolver(store, ollamaURL, &http.Client{}),
-		Tools:  []tools.Tool{tools.SaveMemory{Store: identities}},
+		Tools:  tools.Builtin(identities),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 
