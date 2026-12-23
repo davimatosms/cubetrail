@@ -173,7 +173,7 @@ func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domai
 	if err != nil {
 		return nil, err
 	}
-	summary, history, err := r.loadHistory(ctx, threadID, selection)
+	summary, history, err := r.loadHistory(ctx, threadID, agent, selection)
 	if err != nil {
 		return nil, err
 	}
