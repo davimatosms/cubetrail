@@ -22,6 +22,7 @@
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <header class="topbar page">
       <a class="logo" href="#conteudo"><img src="/imagens/logo.svg" alt="CubeTrail" width="197" height="44" /></a>
+      <a class="section-link" href="#como-funciona">Como funciona</a>
       <a class="button" href="https://github.com/davimatosms/cubetrail">GitHub</a>
     </header>
     <main id="conteudo">
@@ -45,6 +46,66 @@
             <img class="screen" src="/imagens/tela.webp" alt="Conversa com o Coder, que pergunta se pode alterar um arquivo e mostra a mudança ao lado" width="2448" height="1530" fetchpriority="high" />
           </picture>
         </div>
+      </section>
+      <section class="section page" id="como-funciona">
+        <h2>Siga uma tarefa</h2>
+        <p class="lead muted">Do pedido ao commit, você vê quem está com o trabalho.</p>
+        <ol class="trail">
+          <li class="step" style="--from: var(--ink); --to: var(--violet)">
+            <span class="node node-person" aria-hidden="true"></span>
+            <div class="step-text">
+              <h3>Você pede</h3>
+              <p class="muted">Uma frase basta. Chame um agente pelo nome ou fale com o Arquiteto.</p>
+            </div>
+            <div class="scene bubble bubble-person">Limite os passos de cada agente.</div>
+          </li>
+          <li class="step" style="--from: var(--violet); --to: var(--blue)">
+            <img class="node" src="/imagens/arquiteto.svg" alt="" width="98" height="98" loading="lazy" />
+            <div class="step-text">
+              <h3>O Arquiteto divide</h3>
+              <p class="muted">Ele lê o projeto, decide o caminho e passa cada parte a quem sabe fazer.</p>
+            </div>
+            <div class="scene card handoff"><img src="/imagens/arquiteto.svg" alt="" width="36" height="36" loading="lazy" />Tarefa passada ao Coder</div>
+          </li>
+          <li class="step" style="--from: var(--blue); --to: var(--attention)">
+            <img class="node" src="/imagens/coder.svg" alt="" width="98" height="98" loading="lazy" />
+            <div class="step-text">
+              <h3>O Coder escreve</h3>
+              <p class="muted">A mudança aparece pronta ao lado da conversa, linha por linha.</p>
+            </div>
+            <div class="scene card diff">
+              <p>internal/guard.go</p>
+              <pre><del>- const maxSteps = 0</del><ins>+ const maxSteps = 8</ins><ins>+ if step &gt;= maxSteps {</ins></pre>
+            </div>
+          </li>
+          <li class="step" style="--from: var(--attention); --to: var(--teal)">
+            <span class="node node-person node-decision" aria-hidden="true"></span>
+            <div class="step-text">
+              <h3>Você decide</h3>
+              <p class="muted">De início, nada é gravado sem a sua resposta. Recusou? O agente tenta outro caminho.</p>
+            </div>
+            <div class="scene card approval" role="img" aria-label="Pergunta do Coder: posso alterar o guard.go? As opções são Aprovar e Recusar.">
+              <p>Posso alterar o guard.go?</p>
+              <span class="choice choice-primary">Aprovar</span><span class="choice">Recusar</span>
+            </div>
+          </li>
+          <li class="step" style="--from: var(--teal); --to: var(--pink)">
+            <img class="node" src="/imagens/revisor.svg" alt="" width="98" height="98" loading="lazy" />
+            <div class="step-text">
+              <h3>O Revisor confere</h3>
+              <p class="muted">Relê o que mudou e procura erros antes de você seguir em frente.</p>
+            </div>
+            <div class="scene bubble">Nada para corrigir.</div>
+          </li>
+          <li class="step">
+            <img class="node" src="/imagens/devops.svg" alt="" width="98" height="98" loading="lazy" />
+            <div class="step-text">
+              <h3>O DevOps fecha</h3>
+              <p class="muted">Roda os testes e prepara o commit, só com os arquivos aprovados.</p>
+            </div>
+            <div class="scene bubble">Todos os testes passaram.</div>
+          </li>
+        </ol>
       </section>
     </main>
   </body>
