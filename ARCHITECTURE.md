@@ -140,7 +140,6 @@ CREATE TABLE IF NOT EXISTS agents (
     model TEXT NOT NULL,                -- ex: "qwen2.5-coder:7b", "grok-3"
     workspace_mode TEXT DEFAULT 'none', -- "none" | "shared" | "worktree"
     max_steps INTEGER DEFAULT 8,
-    role TEXT NOT NULL DEFAULT '',      -- ex: "Pesquisa e documentação"
     color TEXT NOT NULL,                -- "violet" | "blue" | "teal" | "pink" | "lime" | "red"
     accessory TEXT NOT NULL,            -- "beret" | "headphones" | "glasses" | "hardhat" | "gradcap"
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
