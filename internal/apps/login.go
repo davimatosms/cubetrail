@@ -23,7 +23,7 @@ import (
 const (
 	callbackPath     = "/callback"
 	maxMetadataBytes = 1 << 20
-	// probe is refused by any app that needs a login, and the refusal says where to sign in.
+	// probe is refused by most apps that need a login, and the refusal says where to sign in.
 	probe = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"CubeTrail","version":"1"}}}`
 )
 
@@ -143,6 +143,7 @@ func (m *Manager) login(ctx context.Context, connection domain.Connection, clien
 	var token string
 	config := &auth.AuthorizationCodeHandlerConfig{
 		RedirectURL: attempt.RedirectURI, RequestRefreshToken: true, AcceptUnadvertisedIss: true, Client: transport.client(),
+		ScopeFilter: func(suggested []string) []string { return loginScopes(connection.URL, suggested) },
 		DynamicClientRegistrationConfig: &auth.DynamicClientRegistrationConfig{Metadata: &oauthex.ClientRegistrationMetadata{
 			ClientName: "CubeTrail", RedirectURIs: []string{attempt.RedirectURI}, TokenEndpointAuthMethod: "none",
 			GrantTypes: []string{"authorization_code", "refresh_token"}, ResponseTypes: []string{"code"},
@@ -185,11 +186,13 @@ func (m *Manager) login(ctx context.Context, connection domain.Connection, clien
 	if err != nil {
 		return credential{}, "", loginFailure(ctx, connection, err)
 	}
-	if response.StatusCode != http.StatusUnauthorized {
-		response.Body.Close()
-		return credential{}, "", nil // No login needed. Listing the tools tells whether it works.
-	}
+	// Google accepts the first message from anyone and only refuses later, so an accepted
+	// probe is not proof that the app needs no login.
+	accepted := response.StatusCode == http.StatusOK
 	if err := handler.Authorize(ctx, request, response); err != nil {
+		if accepted && transport.server.Issuer == "" && ctx.Err() == nil {
+			return credential{}, "", nil // The app has no login server.
+		}
 		if transport.server.Issuer != "" && transport.server.RegistrationEndpoint == "" && client.ID == "" {
 			return credential{}, "", errNeedsClient
 		}
@@ -215,6 +218,11 @@ func (m *Manager) askInBrowser(ctx context.Context, attempt *oauth.Attempt, addr
 	query := page.Query()
 	expected := query.Get("state")
 	query.Set("state", attempt.State)
+	if page.Host == "accounts.google.com" {
+		// Google only gives a refresh token when asked this way.
+		query.Set("access_type", "offline")
+		query.Set("prompt", "consent")
+	}
 	page.RawQuery = query.Encode()
 	if err := m.openBrowser(ctx, page.String()); err != nil {
 		return nil, err

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -22,6 +23,7 @@ type loginApp struct {
 	*httptest.Server
 	mu           sync.Mutex
 	registers    bool
+	acceptsProbe bool
 	lifetime     int
 	generation   int
 	challenge    string
@@ -39,6 +41,10 @@ func newLoginApp(t *testing.T, registers bool) *loginApp {
 	protected := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
+		if app.acceptsProbe && r.Header.Get("Authorization") == "" {
+			answerJSON(w, 200, map[string]any{"jsonrpc": "2.0", "id": 1, "result": map[string]any{}})
+			return
+		}
 		if r.Header.Get("Authorization") != "Bearer "+app.current("access") {
 			w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+app.URL+`/.well-known/oauth-protected-resource/mcp"`)
 			w.WriteHeader(http.StatusUnauthorized)
@@ -262,5 +268,32 @@ func TestLoginServerMustUseHTTPS(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:1/x", nil)
 	if _, err := (&loginTransport{}).RoundTrip(request); err == nil || !strings.Contains(err.Error(), "https") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestAppWithoutLoginServerConnectsWithoutAccess(t *testing.T) {
+	manager, _ := newManager(t)
+	server := mcp.NewServer(&mcp.Implementation{Name: "app", Version: "1"}, nil)
+	app := httptest.NewServer(mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil))
+	defer app.Close()
+	manager.openBrowser = func(context.Context, string) error { return errors.New("the browser should not open") }
+	if err := manager.StartLogin(t.Context(), "App", app.URL, false, OAuthClient{}); err != nil {
+		t.Fatal(err)
+	}
+	if status := waitLogin(t, manager); status.Error != "" || status.ConnectionID == "" {
+		t.Fatalf("got %+v", status)
+	}
+}
+
+func TestLoginWhenTheAppAcceptsTheFirstMessage(t *testing.T) {
+	manager, vault := newManager(t)
+	app := newLoginApp(t, true)
+	app.acceptsProbe = true
+	manager.openBrowser = app.browser(t, func(url.Values) {})
+	if err := manager.StartLogin(t.Context(), "App", app.URL+"/mcp", false, OAuthClient{}); err != nil {
+		t.Fatal(err)
+	}
+	if status := waitLogin(t, manager); status.Error != "" || !strings.Contains(vault[vaultName(status.ConnectionID)], "refresh-1") {
+		t.Fatalf("got %+v", status)
 	}
 }

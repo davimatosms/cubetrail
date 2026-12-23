@@ -40,6 +40,7 @@ func (s *Server) registerConnectionRoutes() {
 	s.handle("POST /api/connections/{id}/refresh", s.refreshConnection)
 	s.handle("PUT /api/connections/{id}/agents", s.setConnectionAgents)
 	s.handle("DELETE /api/connections/{id}", s.deleteConnection)
+	s.handle("GET /api/connections/catalog", s.listCatalog)
 	s.handle("GET /api/connections/login", s.getConnectionLogin)
 	s.handle("POST /api/connections/login", s.startConnectionLogin)
 	s.handle("POST /api/connections/login/cancel", s.cancelConnectionLogin)
@@ -112,6 +113,12 @@ func (s *Server) deleteConnection(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"revoked": revoked})
+	return nil
+}
+
+// listCatalog has the known apps. Any other server is connected by its address.
+func (s *Server) listCatalog(w http.ResponseWriter, _ *http.Request) error {
+	writeJSON(w, http.StatusOK, map[string]any{"apps": apps.Catalog()})
 	return nil
 }
 

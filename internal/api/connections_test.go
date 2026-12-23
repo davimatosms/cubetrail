@@ -19,6 +19,9 @@ func TestConnectionRoutes(t *testing.T) {
 	if err := store.CreateConnection(t.Context(), connection); err != nil {
 		t.Fatal(err)
 	}
+	if got := call(t, server, "GET", "/api/connections/catalog", "", 200)["apps"].([]any); len(got) != 10 {
+		t.Fatalf("got %d apps", len(got))
+	}
 	path := "/api/connections/" + connection.ID
 	if got := call(t, server, "PUT", path+"/agents", `{"agent_ids":["coder"]}`, 200); fmt.Sprint(got["agent_ids"]) != "[coder]" {
 		t.Fatalf("got %v", got)
