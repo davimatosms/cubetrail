@@ -166,3 +166,51 @@ p {
   margin-top: 28px;
   font-size: clamp(17px, 1.6vw, 20px);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.actions .button {
+  padding-block: 13px;
+}
+
+.note {
+  margin-top: 24px;
+  font-size: 14px;
+}
+
+.product {
+  margin-top: clamp(56px, 6vw, 80px);
+}
+
+.team {
+  display: flex;
+  justify-content: flex-end;
+  gap: clamp(4px, 0.7vw, 8px);
+  padding-right: clamp(4px, 3vw, 36px);
+}
+
+.team img {
+  width: clamp(56px, 8.4vw, 104px);
+  height: auto;
+  margin-bottom: clamp(-14px, -1vw, -8px);
+}
+
+/* Cobre a base dos mascotes, que parecem olhar por cima da janela. */
+.screen {
+  position: relative;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: clamp(12px, 1.5vw, 18px);
+}
+
+@media (max-width: 480px) {
+  .actions .button {
+    width: 100%;
+  }
+}
