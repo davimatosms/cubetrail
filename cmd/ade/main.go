@@ -24,6 +24,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/logging"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/notify"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 	"github.com/davimatosms/cubetrail/internal/scheduler"
@@ -78,6 +79,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	defer func() { err = errors.Join(err, identities.Close()) }()
 
 	hub := events.NewHub()
+	notifier := notify.Start(store, hub, desktop.ShowNotification, logger)
+	defer notifier.Close()
 	claudeCode := claudecode.NewClient()
 	defer claudeCode.Close()
 	vault := secrets.NewVault("CubeTrail")
