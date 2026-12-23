@@ -133,11 +133,17 @@ func TestAnswerIsStreamedAndSaved(t *testing.T) {
 		return llm.Response{Text: "Olá", Usage: domain.Usage{TokensIn: 9, TokensOut: 2, CachedTokens: 4}}, nil
 	}))
 	f.send(t, "  oi ")
+	if status := f.waitFor(t, events.ThreadStatus); status["busy"] != true {
+		t.Fatalf("the start was not announced: %v", status)
+	}
 	start := f.waitFor(t, events.MessageStart)
 	delta := f.waitFor(t, events.MessageDelta)
 	end := f.waitFor(t, events.MessageEnd)
 	if start["message_id"] != delta["message_id"] || delta["chunk"] != "Olá" || end["cached_tokens"] != 4.0 || end["status"] != "complete" {
 		t.Fatalf("start=%v delta=%v end=%v", start, delta, end)
+	}
+	if status := f.waitFor(t, events.ThreadStatus); status["busy"] != false || f.runner.IsBusy(f.thread.ID) {
+		t.Fatalf("the end was not announced: %v", status)
 	}
 	messages := f.messages(t)
 	if len(messages) != 2 || messages[1].Content != "Olá" || messages[1].Model != "fake-1" || messages[1].Usage.TokensIn != 9 {

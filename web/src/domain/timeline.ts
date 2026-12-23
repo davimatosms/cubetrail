@@ -1,0 +1,75 @@
+import type { Approval } from "./approval";
+import type { Draft, Message } from "./conversation";
+import { describeToolCall, isVisibleTool } from "./toolActivity";
+
+export type ToolActivityStatus = "running" | "complete" | "failed" | "interrupted";
+
+export type TimelineItem =
+  | { type: "day"; id: string; date: Date }
+  | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; isInterrupted?: boolean; isWriting?: boolean }
+  | { type: "event"; id: string; text: string; isFailure: boolean }
+  | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string }
+  | { type: "approval"; id: string; approval: Approval };
+
+export interface TimelineSource {
+  messages: Message[];
+  approvals: Approval[];
+  draft: Draft | null;
+  isBusy: boolean;
+}
+
+/** Junta mensagens, ferramentas e aprovações na ordem em que a pessoa deve ler. */
+export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSource): TimelineItem[] {
+  const items: TimelineItem[] = [];
+  const remainingApprovals = [...approvals];
+  let lastDay = "";
+
+  for (const message of messages) {
+    const date = new Date(message.created_at);
+    if (date.toDateString() !== lastDay) {
+      lastDay = date.toDateString();
+      items.push({ type: "day", id: `day-${message.id}`, date });
+    }
+    if (message.role === "tool") {
+      finishToolActivity(items, message);
+      continue;
+    }
+    if (message.role === "event") {
+      items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed" });
+      continue;
+    }
+    if (message.content) {
+      items.push({
+        type: "message",
+        id: message.id,
+        author: message.role,
+        agentId: message.agent_id,
+        text: message.content,
+        isInterrupted: message.status !== "complete",
+      });
+    }
+    for (const call of message.tool_calls ?? []) {
+      const approvalIndex = remainingApprovals.findIndex((approval) => approval.tool_call_id === call.id);
+      const [approval] = approvalIndex >= 0 ? remainingApprovals.splice(approvalIndex, 1) : [];
+      if (approval) items.push({ type: "approval", id: approval.id, approval });
+      else if (isVisibleTool(call)) {
+        items.push({ type: "toolActivity", id: `tool-${call.id}`, text: describeToolCall(call), status: isBusy ? "running" : "interrupted" });
+      }
+    }
+  }
+  // O pedido pode chegar antes da mensagem que o originou.
+  for (const approval of remainingApprovals) {
+    if (approval.status === "pending") items.push({ type: "approval", id: approval.id, approval });
+  }
+  if (draft?.text) items.push({ type: "message", id: draft.messageId, author: "agent", agentId: draft.agentId, text: draft.text, isWriting: true });
+  return items;
+}
+
+/** Os modelos podem repetir o id de uma chamada, então o resultado pertence à última. */
+function finishToolActivity(items: TimelineItem[], result: Message) {
+  const activity = items.findLast((item) => item.type === "toolActivity" && item.id === `tool-${result.tool_call_id}`);
+  if (activity?.type !== "toolActivity") return;
+  activity.id = result.id;
+  activity.status = result.status === "complete" ? "complete" : "failed";
+  activity.output = result.content;
+}

@@ -1,0 +1,85 @@
+import type { FileChange } from "./fileChange";
+
+export type ApprovalDecision = "approved" | "rejected";
+export type ApprovalStatus = "pending" | "expired" | ApprovalDecision;
+
+export interface Approval {
+  id: string;
+  thread_id: string;
+  agent_id: string;
+  tool_call_id: string;
+  tool_name: string;
+  title: string;
+  /** Depende da ferramenta. Leia com describeApproval. */
+  details: unknown;
+  status: ApprovalStatus;
+  created_at: string;
+}
+
+export interface ApprovalFact {
+  label: string;
+  value: string;
+  /** Texto que precisa ser lido como código: comandos, argumentos, caminhos. */
+  isCode?: boolean;
+}
+
+export interface ApprovalDescription {
+  question: string;
+  facts: ApprovalFact[];
+  files: FileChange[];
+}
+
+/** Transforma o pedido em uma pergunta e no que a pessoa precisa conferir antes de responder. */
+export function describeApproval(approval: Approval): ApprovalDescription {
+  const details = isRecord(approval.details) ? approval.details : {};
+  const question = `Posso ${lowerFirst(approval.title)}?`;
+
+  if (isFileChange(details)) return { question, facts: [], files: [details] };
+  if (Array.isArray(details.files)) return describeCommit(question, details);
+
+  const facts = Object.entries(details)
+    .filter(([, value]) => value !== "" && value !== null && value !== false)
+    .map(([key, value]) => ({ label: FACT_LABELS[key] ?? key, value: formatValue(value), isCode: true }));
+  return { question, facts, files: [] };
+}
+
+const FACT_LABELS: Record<string, string> = {
+  command: "Comando",
+  dir: "Pasta",
+  path: "Arquivo",
+  app: "App",
+  tool: "Ferramenta",
+  arguments: "Dados enviados",
+  remote: "Repositório remoto",
+  url: "Endereço",
+  branch: "Branch",
+  commits: "Commits",
+  more: "Há mais commits além destes",
+};
+
+function describeCommit(question: string, details: Record<string, unknown>): ApprovalDescription {
+  const files = (details.files as unknown[]).filter(isRecord);
+  const withoutDiff = files.filter((file) => !isFileChange(file)).map((file) => String(file.path));
+  const facts: ApprovalFact[] = [{ label: "Mensagem", value: String(details.message ?? "") }];
+  if (withoutDiff.length > 0) facts.push({ label: "Sem comparação disponível", value: withoutDiff.join("\n"), isCode: true });
+  return { question, facts, files: files.filter(isFileChange) };
+}
+
+function formatValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value === true) return "sim";
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join("\n");
+  return JSON.stringify(value, null, 2);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFileChange(value: Record<string, unknown>): value is Record<string, unknown> & FileChange {
+  return typeof value.path === "string" && isRecord(value.diff) && Array.isArray(value.diff.lines);
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}

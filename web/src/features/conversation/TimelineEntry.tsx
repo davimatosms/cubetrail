@@ -1,30 +1,29 @@
-import { Check } from "lucide-react";
-import type { AgentColor } from "../../domain/agent";
-import type { ApprovalDecision, TimelineItem } from "../../domain/conversation";
-import { ApprovalCard } from "./ApprovalCard";
+import type { Agent } from "../../domain/agent";
+import type { TimelineItem } from "../../domain/timeline";
+import { formatDay } from "../../shared/time/formatActivityTime";
 import { MessageBubble } from "./MessageBubble";
+import { ToolActivityLine } from "./ToolActivityLine";
 
 interface TimelineEntryProps {
   item: TimelineItem;
-  agentColor: AgentColor;
-  onDecideApproval: (approvalId: string, decision: ApprovalDecision) => void;
-  onOpenFileChange: () => void;
+  owner: Agent;
+  agents: Agent[];
 }
 
-export function TimelineEntry({ item, agentColor, onDecideApproval, onOpenFileChange }: TimelineEntryProps) {
+export function TimelineEntry({ item, owner, agents }: TimelineEntryProps) {
   switch (item.type) {
-    case "message":
-      return <MessageBubble message={item} agentColor={agentColor} />;
+    case "day":
+      return <p className="self-center text-xs text-ink-muted">{formatDay(item.date, new Date())}</p>;
+    case "message": {
+      const isGuest = item.author === "agent" && item.agentId !== owner.id;
+      const authorName = isGuest ? (agents.find(({ id }) => id === item.agentId)?.name ?? "Outro agente") : undefined;
+      return <MessageBubble author={item.author} text={item.text} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} />;
+    }
     case "event":
-      return <p className="py-1 text-center text-xs text-ink-muted">{item.text}</p>;
+      return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;
     case "toolActivity":
-      return (
-        <p className="flex items-center gap-2 px-4 text-[13px] text-ink-muted">
-          <Check size={16} aria-hidden="true" className="text-success" />
-          {item.text}
-        </p>
-      );
+      return <ToolActivityLine text={item.text} status={item.status} output={item.output} />;
     case "approval":
-      return <ApprovalCard approval={item} onDecide={(decision) => onDecideApproval(item.id, decision)} onOpenFileChange={onOpenFileChange} />;
+      return null;
   }
 }

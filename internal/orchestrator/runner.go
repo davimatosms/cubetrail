@@ -103,6 +103,8 @@ func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error
 	if err != nil {
 		return nil, err
 	}
+	r.publish(events.ThreadStatus, threadID, events.ThreadStatusPayload{Busy: true})
+	finish = r.announceEnd(threadID, finish)
 	message := domain.Message{ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete}
 	if err := r.appendMessage(ctx, message); err != nil {
 		finish()
@@ -114,6 +116,21 @@ func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error
 		outcome <- r.runTurn(turnCtx, thread, recipients(text, team, owner), models.ClassifyRequest(text))
 	}()
 	return outcome, nil
+}
+
+// announceEnd makes finish also tell the interface, once the thread can receive messages again.
+func (r *Runner) announceEnd(threadID string, finish func()) func() {
+	return func() {
+		finish()
+		r.publish(events.ThreadStatus, threadID, events.ThreadStatusPayload{Busy: false})
+	}
+}
+
+// IsBusy tells whether agents are working on the thread.
+func (r *Runner) IsBusy(threadID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.active[threadID] != nil
 }
 
 // Stop interrupts the turn of a thread and waits for it to end. It does nothing when idle.

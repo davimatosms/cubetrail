@@ -1,0 +1,46 @@
+/** Erro com uma mensagem que pode ser mostrada à pessoa. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly field?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("O CubeTrail não respondeu. Veja se ele está aberto.", "offline");
+  }
+  const text = await response.text();
+  if (!response.ok) throw readError(text);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+function readError(text: string): ApiError {
+  try {
+    const { error } = JSON.parse(text) as { error: { message: string; code: string; field?: string } };
+    return new ApiError(error.message, error.code, error.field);
+  } catch {
+    return new ApiError("O CubeTrail respondeu algo inesperado.", "unexpected");
+  }
+}
+
+export function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Algo deu errado.";
+}
+
+export function hasErrorCode(error: unknown, code: string): boolean {
+  return error instanceof ApiError && error.code === code;
+}

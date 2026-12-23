@@ -1,0 +1,79 @@
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { Approval } from "../domain/approval";
+import type { Draft, Message, Thread } from "../domain/conversation";
+import { queryKeys } from "./queryKeys";
+
+export interface MessagePage {
+  messages: Message[];
+  has_more: boolean;
+}
+
+interface LiveEvent {
+  type: string;
+  thread_id?: string;
+  payload: unknown;
+}
+
+/** Leva um evento do servidor para os dados que as telas já estão mostrando. */
+export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId = "", payload }: LiveEvent): void {
+  switch (type) {
+    case "thread.status": {
+      const { busy } = payload as { busy: boolean };
+      client.setQueryData<Thread[]>(queryKeys.threads, (threads) => threads?.map((thread) => (thread.id === threadId ? { ...thread, busy } : thread)));
+      if (!busy) {
+        client.setQueryData(queryKeys.draft(threadId), null);
+        // Corrige qualquer evento que tenha se cruzado com uma leitura.
+        void client.invalidateQueries({ queryKey: queryKeys.messages(threadId) });
+      }
+      void client.invalidateQueries({ queryKey: queryKeys.threads });
+      return;
+    }
+    case "message.created": {
+      const message = payload as Message;
+      client.setQueryData<InfiniteData<MessagePage>>(queryKeys.messages(threadId), (data) => appendMessage(data, message));
+      client.setQueryData<Draft | null>(queryKeys.draft(threadId), (draft) => (draft?.messageId === message.id ? null : draft));
+      void client.invalidateQueries({ queryKey: queryKeys.threads });
+      return;
+    }
+    case "message.start": {
+      const { message_id, agent_id } = payload as { message_id: string; agent_id: string };
+      client.setQueryData<Draft>(queryKeys.draft(threadId), { messageId: message_id, agentId: agent_id, text: "" });
+      return;
+    }
+    case "message.delta": {
+      const { message_id, chunk } = payload as { message_id: string; chunk: string };
+      client.setQueryData<Draft | null>(queryKeys.draft(threadId), (draft) => (draft?.messageId === message_id ? { ...draft, text: draft.text + chunk } : draft));
+      return;
+    }
+    case "approval.required":
+    case "approval.resolved": {
+      const approval = payload as Approval;
+      client.setQueryData<Approval[]>(queryKeys.threadApprovals(threadId), (approvals) => approvals && replaceById(approvals, approval));
+      client.setQueryData<Approval[]>(queryKeys.pendingApprovals, (approvals) =>
+        approvals && (approval.status === "pending" ? replaceById(approvals, approval) : approvals.filter(({ id }) => id !== approval.id)),
+      );
+      void client.invalidateQueries({ queryKey: queryKeys.activity });
+      void client.invalidateQueries({ queryKey: queryKeys.schedules });
+      return;
+    }
+    case "schedule.run":
+      void client.invalidateQueries({ queryKey: queryKeys.schedules });
+      void client.invalidateQueries({ queryKey: queryKeys.activity });
+      return;
+    case "ollama.download":
+      void client.invalidateQueries({ queryKey: queryKeys.downloads });
+      if ((payload as { status: string }).status === "completed") void client.invalidateQueries({ queryKey: queryKeys.ollamaModels });
+      return;
+  }
+}
+
+/** A primeira página é a mais recente. */
+function appendMessage(data: InfiniteData<MessagePage> | undefined, message: Message): InfiniteData<MessagePage> | undefined {
+  const [newest, ...older] = data?.pages ?? [];
+  if (!data || !newest || newest.messages.some(({ id }) => id === message.id)) return data;
+  return { ...data, pages: [{ ...newest, messages: [...newest.messages, message] }, ...older] };
+}
+
+function replaceById<T extends { id: string }>(items: T[], item: T): T[] {
+  return items.some(({ id }) => id === item.id) ? items.map((current) => (current.id === item.id ? item : current)) : [...items, item];
+}

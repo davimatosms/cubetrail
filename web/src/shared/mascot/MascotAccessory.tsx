@@ -4,6 +4,17 @@ const DARK = "#17171B";
 
 export function MascotAccessory({ accessory }: { accessory: AgentAccessory }) {
   switch (accessory) {
+    case "none":
+      return null;
+    case "gradcap":
+      return (
+        <>
+          <path d="M300 210V300C400 350 624 350 724 300V210Z" fill={DARK} />
+          <path d="M512 40L880 180L512 320L144 180Z" fill={DARK} stroke={DARK} strokeWidth="24" strokeLinejoin="round" />
+          <path d="M820 190V350" stroke="#FFC64A" strokeWidth="22" strokeLinecap="round" />
+          <circle cx="820" cy="366" r="28" fill="#FFC64A" />
+        </>
+      );
     case "beret":
       return (
         <>

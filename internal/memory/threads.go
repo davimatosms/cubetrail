@@ -166,3 +166,32 @@ func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) 
 	}
 	return messages, rows.Err()
 }
+
+// ThreadPreview is the beginning of the last thing said in a thread.
+type ThreadPreview struct {
+	Role domain.MessageRole
+	Text string
+}
+
+const previewLength = 120
+
+// ThreadPreviews returns the last message with text of every thread, by thread. The output
+// of tools does not count, because it means nothing out of the conversation.
+func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT m.thread_id, m.role, substr(m.content, 1, ?) FROM messages m
+		WHERE m.position = (SELECT max(position) FROM messages WHERE thread_id = m.thread_id AND role <> 'tool' AND content <> '')`, previewLength)
+	if err != nil {
+		return nil, fmt.Errorf("ler as últimas mensagens: %w", err)
+	}
+	defer rows.Close()
+	previews := map[string]ThreadPreview{}
+	for rows.Next() {
+		var threadID string
+		var preview ThreadPreview
+		if err := rows.Scan(&threadID, &preview.Role, &preview.Text); err != nil {
+			return nil, fmt.Errorf("ler a última mensagem: %w", err)
+		}
+		previews[threadID] = preview
+	}
+	return previews, rows.Err()
+}

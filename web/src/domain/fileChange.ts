@@ -1,26 +1,24 @@
-export type DiffLineKind = "added" | "removed" | "unchanged";
+/** "skipped" representa um trecho igual que ficou de fora. */
+export type DiffLineKind = "added" | "removed" | "unchanged" | "skipped";
 
 export interface DiffLine {
   kind: DiffLineKind;
-  lineNumber: number;
+  number?: number;
   text: string;
 }
 
 export interface FileChange {
   path: string;
-  lines: DiffLine[];
+  diff: { added: number; removed: number; lines: DiffLine[]; truncated: boolean };
 }
 
-export function countLinesOfKind(change: FileChange, kind: DiffLineKind): number {
-  return change.lines.filter((line) => line.kind === kind).length;
+export function getFileName(path: string): string {
+  return path.split("/").at(-1) || path;
 }
 
-export function getFileName(change: FileChange): string {
-  return change.path.split("/").at(-1) ?? change.path;
-}
-
-export function describeFileChange(change: FileChange): string {
-  const added = countLinesOfKind(change, "added");
-  const removed = countLinesOfKind(change, "removed");
-  return `${added} ${added === 1 ? "linha nova" : "linhas novas"}, ${removed} ${removed === 1 ? "removida" : "removidas"}`;
+export function describeFileChanges(changes: FileChange[]): string {
+  const added = changes.reduce((sum, change) => sum + change.diff.added, 0);
+  const removed = changes.reduce((sum, change) => sum + change.diff.removed, 0);
+  const files = changes.length > 1 ? `${changes.length} arquivos, ` : "";
+  return `${files}${added} ${added === 1 ? "linha nova" : "linhas novas"}, ${removed} ${removed === 1 ? "removida" : "removidas"}`;
 }

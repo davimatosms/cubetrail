@@ -8,6 +8,12 @@ export function formatActivityTime(date: Date, now: Date): string {
   return isSameDay(date, yesterday) ? "Ontem" : dateFormatter.format(date);
 }
 
+/** Separador de dia na conversa: "Hoje, 14:28". */
+export function formatDay(date: Date, now: Date): string {
+  const day = isSameDay(date, now) ? "Hoje" : formatActivityTime(date, now);
+  return `${day}, ${timeFormatter.format(date)}`;
+}
+
 function isSameDay(first: Date, second: Date): boolean {
   return first.toDateString() === second.toDateString();
 }

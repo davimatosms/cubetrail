@@ -59,7 +59,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/threads` | Lista, a mais recente primeiro |
+| `GET /api/threads` | Lista, a mais recente primeiro. `busy` diz se há agentes trabalhando, e `preview` e `preview_role` trazem o começo da última mensagem |
 | `POST /api/threads` | Cria com `{agent_id, title}` |
 | `GET /api/threads/{id}` | Uma conversa |
 | `PATCH /api/threads/{id}` | Renomeia com `{title}` |
@@ -172,7 +172,8 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 
 | Tipo | `payload` |
 |---|---|
-| `message.created` | Uma mensagem completa, do usuário ou de um acontecimento |
+| `thread.status` | `busy`: os agentes da conversa começaram ou terminaram |
+| `message.created` | Uma mensagem já salva, de qualquer `role` |
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |

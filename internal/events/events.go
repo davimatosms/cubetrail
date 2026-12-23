@@ -19,6 +19,7 @@ const (
 	MessageStart     Type = "message.start"
 	MessageDelta     Type = "message.delta"
 	MessageEnd       Type = "message.end"
+	ThreadStatus     Type = "thread.status"
 	ToolCall         Type = "tool.call"
 	ToolResult       Type = "tool.result"
 	ApprovalRequired Type = "approval.required"
@@ -56,6 +57,11 @@ type MessageEndPayload struct {
 	TokensIn     int                  `json:"tokens_in"`
 	TokensOut    int                  `json:"tokens_out"`
 	CachedTokens int                  `json:"cached_tokens"`
+}
+
+// ThreadStatusPayload announces that the agents of a thread started or finished working.
+type ThreadStatusPayload struct {
+	Busy bool `json:"busy"`
 }
 
 // ToolCallPayload announces that an agent is about to use a tool.

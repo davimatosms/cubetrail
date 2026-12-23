@@ -130,3 +130,19 @@ func TestThreadErrorsAreRecognizable(t *testing.T) {
 		t.Errorf("summary of unknown thread: %v", err)
 	}
 }
+
+func TestThreadPreviewsIgnoreTools(t *testing.T) {
+	store := openTestStore(t)
+	thread, empty := createTestThread(t, store, "coder"), createTestThread(t, store, "revisor")
+	appendText(t, store, thread.ID, "Pode revisar?", time.Now())
+	if _, err := store.AppendMessage(t.Context(), domain.Message{ID: "tool", ThreadID: thread.ID, Role: domain.RoleTool, AgentID: "coder", Content: "saída", Status: domain.StatusComplete, CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	previews, err := store.ThreadPreviews(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, found := previews[empty.ID]; found || previews[thread.ID].Text != "Pode revisar?" {
+		t.Fatalf("got %+v", previews)
+	}
+}

@@ -41,3 +41,55 @@
     outline-offset: 2px;
   }
 }
+
+/* Texto escrito pelos modelos, em Markdown. */
+@layer components {
+  .markdown {
+    overflow-wrap: anywhere;
+  }
+  .markdown > * + * {
+    margin-top: 0.625rem;
+  }
+  .markdown :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+  }
+  .markdown :is(ul, ol) {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .markdown ol {
+    list-style: decimal;
+  }
+  .markdown code {
+    border-radius: 0.375rem;
+    background: var(--color-canvas);
+    padding: 0.125rem 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+  .markdown pre {
+    overflow-x: auto;
+    border-radius: 0.75rem;
+    background: var(--color-canvas);
+    padding: 0.75rem;
+  }
+  .markdown pre code {
+    padding: 0;
+    overflow-wrap: normal;
+  }
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+  .markdown :is(th, td) {
+    border: 1px solid var(--color-line);
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+    overflow-wrap: normal;
+  }
+  .markdown blockquote {
+    border-left: 2px solid var(--color-line);
+    padding-left: 0.75rem;
+    color: var(--color-ink-muted);
+  }
+}

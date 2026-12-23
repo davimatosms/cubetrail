@@ -20,10 +20,20 @@ type threadResponse struct {
 	Title     string    `json:"title"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	Busy      bool      `json:"busy"` // Agents are working on it.
+	// Preview is the beginning of the last message. Only in the list.
+	Preview     string             `json:"preview,omitempty"`
+	PreviewRole domain.MessageRole `json:"preview_role,omitempty"`
 }
 
 func newThreadResponse(thread domain.Thread) threadResponse {
 	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt}
+}
+
+func (s *Server) describeThread(thread domain.Thread) threadResponse {
+	response := newThreadResponse(thread)
+	response.Busy = s.runner.IsBusy(thread.ID)
+	return response
 }
 
 func (s *Server) registerThreadRoutes() {
@@ -40,7 +50,15 @@ func (s *Server) listThreads(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"threads": mapSlice(threads, newThreadResponse)})
+	previews, err := s.store.ThreadPreviews(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"threads": mapSlice(threads, func(thread domain.Thread) threadResponse {
+		response := s.describeThread(thread)
+		response.Preview, response.PreviewRole = previews[thread.ID].Text, previews[thread.ID].Role
+		return response
+	})})
 	return nil
 }
 
@@ -49,7 +67,7 @@ func (s *Server) getThread(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, newThreadResponse(thread))
+	writeJSON(w, http.StatusOK, s.describeThread(thread))
 	return nil
 }
 
@@ -68,7 +86,7 @@ func (s *Server) createThread(w http.ResponseWriter, r *http.Request) error {
 	if err := s.store.CreateThread(r.Context(), thread); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusCreated, newThreadResponse(thread))
+	writeJSON(w, http.StatusCreated, s.describeThread(thread))
 	return nil
 }
 

@@ -1,5 +1,5 @@
 import type { AgentColor } from "../../domain/agent";
-import type { MessageItem } from "../../domain/conversation";
+import { MarkdownText } from "./MarkdownText";
 
 /** O balão do usuário usa a cor do agente, em um tom que mantém o texto branco legível. */
 const USER_BUBBLE_CLASSES: Record<AgentColor, string> = {
@@ -7,21 +7,36 @@ const USER_BUBBLE_CLASSES: Record<AgentColor, string> = {
   blue: "bg-[#1c66ee]",
   teal: "bg-[#0b766f]",
   pink: "bg-[#b8326f]",
+  lime: "bg-[#44720c]",
+  red: "bg-[#b92f2f]",
 };
 
 interface MessageBubbleProps {
-  message: MessageItem;
+  author: "user" | "agent";
+  text: string;
+  /** Nome de quem escreveu, quando não é o dono da conversa. */
+  authorName?: string;
   agentColor: AgentColor;
+  isInterrupted?: boolean;
 }
 
-export function MessageBubble({ message, agentColor }: MessageBubbleProps) {
-  const isFromUser = message.author === "user";
-  const alignment = isFromUser ? `self-end text-white ${USER_BUBBLE_CLASSES[agentColor]}` : "self-start bg-bubble";
-
+export function MessageBubble({ author, text, authorName, agentColor, isInterrupted }: MessageBubbleProps) {
+  if (author === "user") {
+    return (
+      <p className={`max-w-[min(85%,36rem)] self-end rounded-[20px] px-4 py-2.5 leading-[22px] wrap-anywhere whitespace-pre-wrap text-white ${USER_BUBBLE_CLASSES[agentColor]}`}>
+        <span className="sr-only">Você: </span>
+        {text}
+      </p>
+    );
+  }
   return (
-    <p className={`max-w-[min(85%,24rem)] rounded-[20px] px-4 py-2.5 leading-[22px] break-words whitespace-pre-wrap ${alignment}`}>
-      <span className="sr-only">{isFromUser ? "Você: " : "Agente: "}</span>
-      {message.text}
-    </p>
+    <div className="flex max-w-[min(92%,44rem)] flex-col items-start self-start">
+      {authorName && <p className="mb-1 ml-4 text-xs text-ink-muted">{authorName}</p>}
+      <div className="max-w-full rounded-[20px] bg-bubble px-4 py-2.5 leading-[22px]">
+        <span className="sr-only">Agente: </span>
+        <MarkdownText text={text} />
+      </div>
+      {isInterrupted && <p className="mt-1 ml-4 text-xs text-ink-muted">Resposta interrompida</p>}
+    </div>
   );
 }

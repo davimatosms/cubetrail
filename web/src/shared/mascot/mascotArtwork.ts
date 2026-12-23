@@ -10,5 +10,7 @@ export const MASCOT_COLORS: Record<AgentColor, { light: string; dark: string; ho
   violet: { light: "#8B7BFF", dark: "#4A3BE0", hood: "#2A1F8F" },
   blue: { light: "#4DB5FF", dark: "#1C66EE", hood: "#0C2F86" },
   teal: { light: "#4FE0C0", dark: "#0E9C94", hood: "#075550" },
+  lime: { light: "#C2EE62", dark: "#5E9E10", hood: "#2C4D06" },
+  red: { light: "#FF8A80", dark: "#C93434", hood: "#6E1717" },
   pink: { light: "#FF9CC2", dark: "#D8488C", hood: "#7E1F4E" },
 };

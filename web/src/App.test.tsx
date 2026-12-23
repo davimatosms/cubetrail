@@ -1,48 +1,37 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
-import { App } from "./App";
-import { createSampleWorkspace } from "./data/createSampleWorkspace";
-import { WorkspaceProvider } from "./state/WorkspaceProvider";
+import { screen, within } from "@testing-library/react";
+import { buildApproval, buildMessage, buildThread, FakeError, FakeServer } from "./test/fakeServer";
+import { renderApp } from "./test/renderApp";
 
-afterEach(cleanup);
-
-function renderAppAt(path: string) {
-  render(
-    <WorkspaceProvider initialWorkspace={createSampleWorkspace(new Date())}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </WorkspaceProvider>,
-  );
-  return userEvent.setup();
-}
-
-it("aprova a mudança e tira o aviso de espera de toda a tela", async () => {
-  const user = renderAppAt("/agentes/coder");
-  expect(screen.getAllByText("Esperando sua resposta")).toHaveLength(2);
-  await user.click(screen.getByRole("button", { name: "Aprovar" }));
-  expect(screen.getByText("Você aprovou")).toBeInTheDocument();
-  expect(screen.queryByText("Esperando sua resposta")).not.toBeInTheDocument();
+it("abre direto no primeiro agente e mostra a última mensagem de cada um", async () => {
+  const server = new FakeServer()
+    .on("GET /api/threads", { threads: [buildThread("t1", "coder", { preview: "Rode os testes", preview_role: "user" })] })
+    .on("GET /api/approvals", { approvals: [buildApproval()] });
+  renderApp(server, "/");
+  expect(await screen.findByRole("heading", { level: 1, name: "Arquiteto" })).toBeInTheDocument();
+  const coder = await screen.findByRole("link", { name: /Coder/ });
+  expect(within(coder).getByText("Você: Rode os testes")).toBeInTheDocument();
+  expect(within(coder).getByText("Esperando sua resposta")).toBeInTheDocument();
 });
 
-it("fecha e reabre a mudança de código", async () => {
-  const user = renderAppAt("/agentes/coder");
-  await user.click(screen.getByRole("button", { name: "Fechar mudança" }));
-  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /Ver mudança/ }));
-  expect(screen.getByRole("complementary", { name: "Mudança em guard.go" })).toBeInTheDocument();
+it("mostra o histórico salvo", async () => {
+  const server = new FakeServer()
+    .on("GET /api/threads", { threads: [buildThread("t1", "coder")] })
+    .on("GET /api/threads/t1/approvals", { approvals: [] })
+    .on("GET /api/threads/t1/messages", { messages: [buildMessage({ role: "user", content: "Oi" }), buildMessage({ content: "Olá, **tudo** certo" })], has_more: false });
+  renderApp(server, "/agentes/coder");
+  expect(await screen.findByText("Oi")).toBeInTheDocument();
+  expect(screen.getByText("tudo").tagName).toBe("STRONG");
 });
 
-it("envia com Enter e quebra linha com Shift+Enter", async () => {
-  const user = renderAppAt("/agentes/devops");
-  const composer = screen.getByRole("textbox", { name: "Mensagem para DevOps" });
-  await user.type(composer, "Rode{Shift>}{Enter}{/Shift}os testes{Enter}");
-  expect(within(screen.getByRole("log")).getByText(/Rode\s+os testes/)).toBeInTheDocument();
-  expect(composer).toHaveValue("");
+it("explica quando a sessão terminou", async () => {
+  renderApp(new FakeServer().on("GET /api/agents", new FakeError(401, "unauthenticated", "abra pelo endereço")), "/");
+  expect(await screen.findByRole("heading", { name: "Esta sessão terminou" })).toBeInTheDocument();
 });
 
-it("abre direto no primeiro agente", () => {
-  renderAppAt("/");
-  expect(screen.getByRole("heading", { level: 1, name: "Arquiteto" })).toBeInTheDocument();
+it("avisa quando perde a conexão", async () => {
+  const server = new FakeServer();
+  renderApp(server, "/agentes/coder");
+  await screen.findByRole("heading", { level: 1, name: "Coder" });
+  server.disconnect();
+  expect(screen.getByText(/Sem conexão com o CubeTrail/)).toBeInTheDocument();
 });

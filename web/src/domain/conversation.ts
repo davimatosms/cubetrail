@@ -1,65 +1,57 @@
-import type { FileChange } from "./fileChange";
+export type MessageRole = "user" | "agent" | "tool" | "event";
+export type MessageStatus = "complete" | "stopped" | "failed";
 
-export type ApprovalDecision = "approved" | "rejected";
-export type ApprovalStatus = "pending" | ApprovalDecision;
-
-interface TimelineItemBase {
+export interface Thread {
   id: string;
-  createdAt: Date;
+  agent_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  busy: boolean;
+  preview?: string;
+  preview_role?: MessageRole;
 }
 
-export interface MessageItem extends TimelineItemBase {
-  type: "message";
-  author: "user" | "agent";
-  text: string;
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: unknown;
 }
 
-/** Algo que aconteceu na conversa, como a passagem de uma tarefa entre agentes. */
-export interface EventItem extends TimelineItemBase {
-  type: "event";
-  text: string;
+export interface Message {
+  id: string;
+  position: number;
+  thread_id: string;
+  role: MessageRole;
+  agent_id?: string;
+  content: string;
+  tool_calls?: ToolCall[];
+  tool_call_id?: string;
+  status: MessageStatus;
+  created_at: string;
 }
 
-export interface ToolActivityItem extends TimelineItemBase {
-  type: "toolActivity";
-  text: string;
-}
-
-export interface ApprovalItem extends TimelineItemBase {
-  type: "approval";
-  question: string;
-  status: ApprovalStatus;
-  fileChange: FileChange;
-}
-
-export type TimelineItem = MessageItem | EventItem | ToolActivityItem | ApprovalItem;
-
-export interface Conversation {
+/** Resposta que ainda está sendo escrita. */
+export interface Draft {
+  messageId: string;
   agentId: string;
-  timeline: TimelineItem[];
+  text: string;
 }
 
-export interface ConversationSummary {
-  preview: string;
-  lastActivityAt: Date;
+const TITLE_LENGTH = 60;
+
+/** A conversa ganha o nome da primeira mensagem, até a pessoa escolher outro. */
+export function buildThreadTitle(firstMessage: string): string {
+  const line = firstMessage.trim().replace(/\s+/g, " ");
+  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1).trimEnd()}…` : line;
 }
 
-export function findPendingApproval(conversation: Conversation): ApprovalItem | undefined {
-  return conversation.timeline.find((item): item is ApprovalItem => item.type === "approval" && item.status === "pending");
+export function describePreview(thread: Thread): string {
+  if (!thread.preview) return thread.title;
+  return thread.preview_role === "user" ? `Você: ${thread.preview}` : thread.preview;
 }
 
-export function findLatestApproval(conversation: Conversation): ApprovalItem | undefined {
-  return conversation.timeline.findLast((item): item is ApprovalItem => item.type === "approval");
-}
-
-export function summarizeConversation(conversation: Conversation): ConversationSummary | undefined {
-  const lastItem = conversation.timeline.at(-1);
-  if (!lastItem) return undefined;
-  return { preview: getPreviewText(lastItem), lastActivityAt: lastItem.createdAt };
-}
-
-function getPreviewText(item: TimelineItem): string {
-  if (item.type === "approval") return item.question;
-  if (item.type === "message" && item.author === "user") return `Você: ${item.text}`;
-  return item.text;
+/** As conversas chegam ordenadas, então a primeira de cada agente é a mais recente. */
+export function findThreadsOfAgent(threads: Thread[], agentId: string): Thread[] {
+  return threads.filter((thread) => thread.agent_id === agentId);
 }

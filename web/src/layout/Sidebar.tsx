@@ -1,8 +1,9 @@
 import { Activity, Clock, Plus, Puzzle, Settings2, type LucideIcon } from "lucide-react";
 import { NavLink } from "react-router";
-import { findConversation } from "../domain/workspace";
+import { usePendingApprovals, useThreads } from "../api/conversations";
+import type { Agent } from "../domain/agent";
+import { findThreadsOfAgent } from "../domain/conversation";
 import { ROUTES } from "../routes";
-import { useWorkspace } from "../state/workspaceContext";
 import { AgentLink } from "./AgentLink";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
@@ -12,8 +13,9 @@ const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
   { label: "Configurações", path: ROUTES.settings, Icon: Settings2 },
 ];
 
-export function Sidebar() {
-  const { workspace } = useWorkspace();
+export function Sidebar({ agents }: { agents: Agent[] }) {
+  const { data: threads = [] } = useThreads();
+  const { data: approvals = [] } = usePendingApprovals();
 
   return (
     <nav aria-label="Principal" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
@@ -25,11 +27,15 @@ export function Sidebar() {
       </div>
 
       <ul className="flex flex-col gap-1">
-        {workspace.agents.map((agent) => (
-          <li key={agent.id}>
-            <AgentLink agent={agent} conversation={findConversation(workspace, agent.id)} />
-          </li>
-        ))}
+        {agents.map((agent) => {
+          const agentThreads = findThreadsOfAgent(threads, agent.id);
+          const isWaitingForUser = approvals.some((approval) => agentThreads.some((thread) => thread.id === approval.thread_id));
+          return (
+            <li key={agent.id}>
+              <AgentLink agent={agent} latestThread={agentThreads[0]} isWaitingForUser={isWaitingForUser} />
+            </li>
+          );
+        })}
       </ul>
 
       <ul className="mt-auto flex flex-col gap-0.5 pt-4">
