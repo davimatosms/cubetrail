@@ -135,6 +135,7 @@ p {
 }
 
 .topbar .section-link {
+  padding-block: 8px;
   color: var(--muted);
   font-size: 15px;
   text-decoration: none;
