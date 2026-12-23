@@ -74,6 +74,7 @@ Para trabalhar só na interface, use `npm run dev` em `web/`. `npm run check` ro
 
 ```text
 ARCHITECTURE.md   Decisões técnicas, banco de dados, eventos e fases
+docs/API.md       Rotas, comandos e eventos do servidor
 cmd/ade/          Entrada do servidor em Go
 internal/         Módulos do servidor
 web/              Interface (Vite, React, TypeScript e Tailwind)

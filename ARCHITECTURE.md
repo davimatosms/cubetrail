@@ -54,46 +54,35 @@ Construir uma **ADE (Agent Development Environment) Chat-First**, inspirada na e
 
 ---
 
-## 4. Estrutura de Pastas Sugerida
+## 4. Estrutura de Pastas
 
 ```text
-ade/
-├── cmd/
-│   └── ade/
-│       └── main.go              # Entrypoint, flags, bootstrap do DB, HTTP/WS server
-├── internal/
-│   ├── api/
-│   │   ├── http.go              # Rotas REST (threads, agentes, config, worktrees)
-│   │   └── ws.go                # Hub WebSocket, broadcast e despacho de comandos
-│   ├── orchestrator/
-│   │   ├── router.go            # Parser de @mencoes e roteamento entre agentes
-│   │   ├── runner.go            # Agent Loop principal (Prompt -> LLM -> Tool -> Reply)
-│   │   ├── hitl.go              # Gate de aprovação humana via Go channels
-│   │   └── guard.go             # Limite de tokens, max iterations e anti-loop
-│   ├── llm/
-│   │   ├── provider.go          # Interface LLMProvider + structs de Message/ToolCall
-│   │   ├── openai_compat.go     # Adapter para Ollama, Grok/xAI, OpenAI, etc.
-│   │   └── router.go            # Roteamento multi-modelo (tier barato vs frontier)
-│   ├── memory/
-│   │   ├── db.go                # Conexão SQLite (WAL), migrations e queries
-│   │   ├── store.go             # Persistência de threads, mensagens e usage
-│   │   └── identity.go          # SOUL.md e MEMORY.md de cada agente, em `agents/<slug>/` na pasta de dados
-│   ├── tools/
-│   │   ├── registry.go          # Registry com suporte a lazy loading de schemas
-│   │   ├── fs.go                # Leitura/escrita de arquivos com geração de diff
-│   │   ├── shell.go             # Execução de comandos com timeout e truncamento
-│   │   └── git_worktree.go      # Gerenciamento isolado de git worktrees por tarefa
-│   ├── scheduler/
-│   │   └── scheduler.go         # Disparo de tarefas agendadas (ver seção 11)
-│   ├── connections/
-│   │   ├── oauth.go             # Login nos apps (OAuth com PKCE) e renovação de tokens
-│   │   ├── keychain.go          # Credenciais no cofre do sistema operacional
-│   │   └── mcp_client.go        # Cliente MCP dos apps conectados (ver seção 12)
-│   └── domain/
-│       └── models.go            # Entidades centrais (Agent, Thread, Message, Event)
-├── web/                         # Frontend Vite + React + Tailwind
-├── ARCHITECTURE.md
-└── go.mod
+cmd/ade/            Entrada: opções, montagem dos módulos e encerramento
+internal/
+├── api/            Rotas REST, WebSocket, segurança da sessão e entrega da interface
+├── orchestrator/   Turno dos agentes: @menções, limites, aprovação, resumo do histórico
+├── scheduler/      Disparo das tarefas agendadas (seção 11)
+├── llm/            Protocolos dos provedores (OpenAI, Anthropic, Gemini)
+├── models/         Escolha do provedor e do modelo de cada pedido
+├── claudecode/     Uso do plano Claude pelo Claude Code (seção 14)
+├── chatgpt/        Uso do plano ChatGPT
+├── ollama/         Estado, modelos e downloads do Ollama
+├── tools/          Ferramentas dos agentes: arquivos, comandos, git e memória
+├── apps/           Apps por MCP: catálogo, login, permissão e chamadas (seção 12)
+├── oauth/          Partes do OAuth comuns ao ChatGPT e aos apps
+├── secrets/        Cofre do sistema
+├── workspace/      Quais pastas e arquivos os agentes podem tocar
+├── git/            Execução segura do git
+├── worktree/       Cópia isolada do projeto por conversa
+├── diff/           Comparação de textos
+├── memory/         SQLite, migrations e os arquivos SOUL.md e MEMORY.md
+├── events/         Eventos e sua distribuição
+├── notify/         Quais eventos viram notificação
+├── desktop/        Navegador e notificações do sistema
+├── domain/         Entidades e suas regras
+└── config/, datadir/, logging/
+web/                Interface, incluída no binário pelo embed.go
+docs/API.md         Contrato entre o servidor e a interface
 ```
 
 ---
@@ -120,146 +109,36 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
 
 ---
 
-## 6. Esquema de Banco de Dados (SQLite)
+## 6. Banco de Dados (SQLite)
 
-```sql
-CREATE TABLE IF NOT EXISTS agents (
-    id TEXT PRIMARY KEY,
-    slug TEXT UNIQUE NOT NULL,          -- ex: "arquiteto", "coder"
-    name TEXT NOT NULL,
-    role TEXT NOT NULL,
-    provider TEXT NOT NULL,             -- ex: "ollama", "claude-code", "chatgpt", "openai", "xai"
-    model TEXT NOT NULL,                -- ex: "qwen2.5-coder:7b", "grok-3"
-    workspace_mode TEXT DEFAULT 'none', -- "none" | "shared" | "worktree"
-    max_steps INTEGER DEFAULT 8,
-    color TEXT NOT NULL,                -- "violet" | "blue" | "teal" | "pink" | "lime" | "red"
-    accessory TEXT NOT NULL,            -- "beret" | "headphones" | "glasses" | "hardhat" | "gradcap"
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
+O esquema está em `internal/memory/migrations/`, a única fonte. Cada arquivo roda uma vez, na ordem, e um arquivo já publicado não muda: uma alteração é sempre um arquivo novo. As datas são milissegundos em UTC.
 
-CREATE TABLE IF NOT EXISTS agent_permissions (
-    agent_id TEXT NOT NULL,
-    action TEXT NOT NULL,               -- "read_files" | "write_files" | "run_commands"
-    policy TEXT NOT NULL,               -- "allow" | "ask"
-    PRIMARY KEY (agent_id, action),
-    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS threads (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    summary TEXT DEFAULT '',            -- Histórico antigo compactado
-    worktree_path TEXT DEFAULT '',      -- Caminho da git worktree se aplicável
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS messages (
-    id TEXT PRIMARY KEY,
-    thread_id TEXT NOT NULL,
-    sender_type TEXT NOT NULL,          -- "user" | "agent" | "system" | "tool"
-    sender_id TEXT,                     -- agent_id ou "user"
-    content TEXT NOT NULL,
-    tool_calls_json TEXT,               -- Chamadas executadas pelo agente
-    tokens_in INTEGER DEFAULT 0,
-    tokens_out INTEGER DEFAULT 0,
-    cached_tokens INTEGER DEFAULT 0,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (thread_id) REFERENCES threads(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS approval_requests (
-    id TEXT PRIMARY KEY,
-    thread_id TEXT NOT NULL,
-    agent_id TEXT NOT NULL,
-    tool_name TEXT NOT NULL,
-    args_json TEXT NOT NULL,
-    status TEXT DEFAULT 'pending',      -- "pending" | "approved" | "rejected" | "expired"
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS scheduled_tasks (
-    id TEXT PRIMARY KEY,
-    agent_id TEXT NOT NULL,
-    thread_id TEXT NOT NULL,            -- Thread onde o resultado aparece
-    title TEXT NOT NULL,
-    prompt TEXT NOT NULL,
-    cron TEXT NOT NULL,                 -- ex: "0 9 * * 1-5"
-    timezone TEXT NOT NULL,             -- ex: "America/Sao_Paulo"
-    enabled INTEGER NOT NULL DEFAULT 1,
-    next_run_at DATETIME,               -- UTC
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
-    FOREIGN KEY (thread_id) REFERENCES threads(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS scheduled_runs (
-    id TEXT PRIMARY KEY,
-    task_id TEXT NOT NULL,
-    scheduled_for DATETIME NOT NULL,    -- UTC
-    status TEXT NOT NULL,               -- "running" | "waiting_approval" | "done" | "failed" | "interrupted"
-    error TEXT DEFAULT '',
-    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    finished_at DATETIME,
-    UNIQUE (task_id, scheduled_for),    -- Impede rodar o mesmo horário duas vezes
-    FOREIGN KEY (task_id) REFERENCES scheduled_tasks(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS connections (
-    id TEXT PRIMARY KEY,
-    app TEXT NOT NULL,                  -- ex: "github", "slack", "custom"
-    display_name TEXT NOT NULL,
-    server_url TEXT NOT NULL,           -- Endereço do servidor MCP
-    status TEXT NOT NULL,               -- "connected" | "needs_login" | "error"
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);                                      -- Sem tokens aqui: eles ficam no cofre do sistema
-
-CREATE TABLE IF NOT EXISTS agent_connections (
-    agent_id TEXT NOT NULL,
-    connection_id TEXT NOT NULL,
-    PRIMARY KEY (agent_id, connection_id),
-    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
-    FOREIGN KEY (connection_id) REFERENCES connections(id) ON DELETE CASCADE
-);
-```
+| Tabela | Guarda |
+|---|---|
+| `agents` | Identidade, modelo, permissões, limites e aparência. `SOUL.md` e `MEMORY.md` ficam em `agents/<slug>/`, na pasta de dados |
+| `threads` e `messages` | Conversas, resumo do histórico antigo e o estado que o provedor pede de volta (`provider_state`) |
+| `approvals` | Pedidos de aprovação e a decisão |
+| `settings` | Uma linha com as preferências |
+| `worktrees` | Cópias isoladas. Não somem junto com a conversa, para que nenhuma pasta fique esquecida no disco |
+| `connections` e `agent_connections` | Apps e quais agentes podem usá-los. **Sem credenciais** |
+| `scheduled_tasks` e `scheduled_runs` | Tarefas agendadas e execuções |
+| `usage` | Consumo de tokens. Continua contando depois que a conversa é apagada |
 
 ---
 
-## 7. Protocolo de Eventos WebSocket (Contrato Backend ↔ Frontend)
+## 7. Contrato entre Servidor e Interface
 
-Todas as mensagens via WS usam o envelope JSON:
-```json
-{
-  "type": "string",
-  "thread_id": "string",
-  "payload": {}
-}
-```
+Rotas, comandos e eventos estão em [`docs/API.md`](docs/API.md), e um teste acusa o que faltar lá.
 
-### Eventos do Servidor -> Cliente
-* `message.created`: a mensagem salva completa, no mesmo formato do REST (mensagens do usuário, dos agentes, de ferramentas e eventos)
-* `message.start`: `{ "message_id", "agent_id", "agent_slug" }`
-* `message.delta`: `{ "message_id", "chunk" }` (streaming de tokens)
-* `message.end`: `{ "message_id", "status", "tokens_in", "tokens_out", "cached_tokens" }`
-* `tool.call`: `{ "tool_call_id", "agent_id", "tool_name", "args" }`
-* `tool.result`: `{ "tool_call_id", "status", "preview" }`
-* `approval.required`: `{ "id", "thread_id", "agent_id", "tool_call_id", "tool_name", "title", "details", "status", "created_at" }`, em que `details` depende da ferramenta (diff, comando)
-* `approval.resolved`: o mesmo formato, com `status` igual a `approved`, `rejected` ou `expired`
-* `command.error`: `{ "command", "message" }` (resposta a um comando recusado)
-* `agent.error`: `{ "agent_id", "reason" }`
-* `schedule.run`: `{ "task_id", "run_id", "status", "next_run_at" }`
-* `connection.status`: `{ "connection_id", "app", "status" }`
-
-### Comandos do Cliente -> Servidor
-* `user.message`: `{ "content": "texto com @arquiteto..." }`
-* `approval.decision`: `{ "approval_id": "...", "decision": "approved" | "rejected" }`
-* `thread.stop`: `{}` (cancela o `context.Context` das goroutines ativas da thread)
+* **REST** lê e configura. **WebSocket** conversa: a interface manda comandos e recebe eventos com o envelope `{type, thread_id, payload}`.
+* Um cliente lento é desconectado e deve ler a conversa de novo, em vez de perder eventos sem saber.
 
 ---
 
 ## 8. Fluxo de Aprovação Humana (Human-in-the-Loop)
 
 Quando um agente solicita uma ferramenta classificada como sensível (ex.: `shell_exec`, `fs_write`, `git_push`):
-1. O `runner.go` cria um registro em `approval_requests` e registra um `chan ApprovalDecision` em memória indexado por `approval_id`.
+1. O `runner.go` cria um registro em `approvals` e registra um `chan ApprovalDecision` em memória indexado por `approval_id`.
 2. O backend envia `approval.required` via WebSocket.
 3. A goroutine do agente bloqueia no `select` aguardando decisão do canal, timeout ou cancelamento de contexto (`<-ctx.Done()`).
 4. Ao receber `approval.decision` do frontend, o canal é desbloqueado e o loop continua ou informa ao LLM que o usuário recusou a ação.
@@ -282,7 +161,7 @@ Ao iniciar o desenvolvimento, siga esta sequência incremental para manter o pro
    * Criar `internal/tools/registry.go` com `fs_read`, `fs_write` (com diff) e `shell_exec` (com truncamento).
    * Implementar `internal/orchestrator/hitl.go` com aprovação em tempo real via WebSocket.
 4. **Fase 4 — Isolamento Git & UI Completa:**
-   * Adicionar `internal/tools/git_worktree.go` para que agentes com `workspace_mode = 'worktree'` trabalhem em branches isoladas.
+   * Adicionar `internal/worktree` para que agentes com `workspace_mode = 'worktree'` trabalhem em branches isoladas.
    * Finalizar interface `web/` (Vite + React + Tailwind) com cards colapsáveis de tool call, indicador de tokens cacheados e botões de Aprovar/Recusar.
 5. **Fase 5 — Plugins (apps via MCP):**
    * Implementar `internal/connections` (login, cofre do sistema e cliente MCP) e a permissão por agente.
@@ -297,15 +176,15 @@ Ao iniciar o desenvolvimento, siga esta sequência incremental para manter o pro
 * Mantenha o código Go idiomático, simples e explícito (sem over-engineering de abstrações).
 * Toda goroutine lançada para um agente **deve** aceitar e respeitar `context.Context` para evitar leaks e permitir cancelamento imediato pelo usuário.
 * Sempre logue e persista `tokens_in`, `tokens_out` e `cached_tokens` quando retornados pelo provedor.
-* Nunca execute comandos de shell do LLM sem passar pelo timeout configurado e pelo gate de `approval_requests` (a menos que explicitamente marcado como modo *auto-approve* pelo usuário).
+* Nunca execute comandos de shell do LLM sem passar pelo timeout configurado e pelo gate de `approvals` (a menos que explicitamente marcado como modo *auto-approve* pelo usuário).
 
 ---
 
 ## 11. Tarefas Agendadas
 
 * **Onde roda:** no próprio processo Go, sem serviço externo. As tarefas só rodam com o CubeTrail aberto e o computador ligado, e a interface deve dizer isso.
-* **Disparo:** uma goroutine espera o menor `next_run_at`, grava a execução em `scheduled_runs` e chama o `runner.go` normal. Os limites do `guard.go` valem igual.
-* **Horários:** guardar o cron e o fuso do usuário; calcular `next_run_at` em UTC. Para interpretar o cron, usar uma biblioteca leve (ex.: `robfig/cron/v3`).
+* **Disparo:** uma goroutine confere os horários a cada 10 segundos (um timer longo pararia com o computador suspenso), grava a execução em `scheduled_runs` e chama o `runner.go` normal. Os limites do `guard.go` valem igual.
+* **Horários:** guardar o cron e o fuso do usuário; calcular `next_run_at` em UTC. No início do horário de verão, um horário que não existe roda quando o relógio salta; no fim, um horário que se repete roda uma vez.
 * **Horário perdido:** ao abrir o app, uma tarefa atrasada roda **uma única vez**, mesmo que tenha perdido vários horários.
 * **Sem sobreposição:** se a execução anterior ainda estiver ativa ou aguardando aprovação, o novo horário é pulado.
 * **Aprovação humana:** agendar **não** dispensa a aprovação. Uma ferramenta sensível deixa a execução em `waiting_approval` até o usuário responder.
@@ -315,11 +194,11 @@ Ao iniciar o desenvolvimento, siga esta sequência incremental para manter o pro
 
 ## 12. Plugins: Apps Conectados via MCP
 
-* **Apps iniciais:** GitHub, Google Calendar, Slack, Notion, Trello, Google Drive, Gmail, Figma, Jira e Linear, além de "Outro app" (endereço de um servidor MCP próprio). Confirmar, app por app, se existe servidor MCP oficial antes de implementar.
+* **Apps iniciais:** GitHub, Google Calendar, Slack, Notion, Trello, Google Drive, Gmail, Figma, Jira e Linear, além de "Outro app" (endereço de um servidor MCP próprio). Os endereços em `internal/apps/catalog.go` vieram dos fabricantes e foram conferidos em 23/12/2026. O servidor online do Figma só aceita programas aprovados, então o catálogo usa o do aplicativo no computador. GitHub, Slack e os do Google não registram o CubeTrail sozinhos: o usuário cola um token (GitHub) ou cria um cliente OAuth.
 * **Login:** OAuth com PKCE no navegador do usuário, com retorno em `127.0.0.1` numa porta temporária e validação do `state`. Para servidores sem OAuth, aceitar um token colado pelo usuário.
 * **Credenciais:** guardar somente no cofre do sistema (Keychain no macOS, Secret Service no Linux). **Nunca** gravar tokens no SQLite, em logs, em eventos WebSocket ou no contexto enviado ao LLM.
 * **Permissão por agente:** um agente só enxerga e chama ferramentas das conexões listadas para ele em `agent_connections`. A checagem é feita no backend a cada chamada, não no prompt.
-* **Aprovação humana:** ferramentas que enviam, alteram ou apagam algo no app externo seguem a seção 8. Ferramenta sem classificação conhecida é tratada como sensível.
+* **Aprovação humana:** ferramentas que enviam, alteram ou apagam algo no app externo seguem a seção 8. Ferramenta sem classificação conhecida é tratada como sensível. A marca de "somente leitura" vem do próprio app, então só dispensa a aprovação se o usuário disser que confia nele.
 * **Conteúdo externo não é instrução:** textos vindos dos apps (e-mails, mensagens, issues) entram no histórico como dados e não podem liberar ferramentas nem aprovar ações.
 * **Tokens do LLM:** os schemas dos apps seguem o lazy loading da seção 5.
 * **Desconectar:** apagar a credencial do cofre, revogar no provedor quando houver suporte e remover as permissões dos agentes.

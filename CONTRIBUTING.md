@@ -35,4 +35,4 @@ Uma tela não importa arquivos de outra. O que as duas precisam vai para `shared
 - Cada OS do [quadro](https://github.com/users/davimatosms/projects/3) tem uma issue, e o commit a fecha com `Closes #N`.
 - Um commit por mudança lógica. O corpo explica o porquê quando não for óbvio.
 - `npm run check` precisa passar antes do push.
-- Mudança de banco, evento ou regra de segurança atualiza o `ARCHITECTURE.md` no mesmo commit.
+- Mudança de banco, evento ou regra de segurança atualiza o `ARCHITECTURE.md` no mesmo commit. Mudança de rota ou evento atualiza o `docs/API.md`.

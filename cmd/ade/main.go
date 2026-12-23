@@ -34,8 +34,6 @@ import (
 	"github.com/davimatosms/cubetrail/web"
 )
 
-const ollamaURL = "http://127.0.0.1:11434"
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -87,10 +85,10 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	vault := secrets.NewVault("CubeTrail")
 	chatGPT := chatgpt.NewClient(vault, desktop.OpenBrowser)
 	defer chatGPT.Close()
-	localModels := ollama.NewClient(ollamaURL)
+	localModels := ollama.NewClient(cfg.OllamaURL)
 	downloads := ollama.NewDownloads(localModels, hub)
 	defer downloads.Close()
-	resolver := models.NewResolver(store, vault, claudeCode, chatGPT, ollamaURL)
+	resolver := models.NewResolver(store, vault, claudeCode, chatGPT, cfg.OllamaURL)
 	worktrees := worktree.NewManager(store, dataDir.Join("worktrees"))
 	connectedApps := apps.NewManager(store, vault, desktop.OpenBrowser)
 	defer connectedApps.Close()

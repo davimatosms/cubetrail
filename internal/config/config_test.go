@@ -15,7 +15,7 @@ func TestLoadPrefersFlagsOverEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Config{DataDir: "/from-env", Port: 6000, LogLevel: slog.LevelDebug}); cfg != want {
+	if want := (Config{DataDir: "/from-env", Port: 6000, LogLevel: slog.LevelDebug, OllamaURL: defaultOllamaURL}); cfg != want {
 		t.Fatalf("got %+v, want %+v", cfg, want)
 	}
 }
@@ -36,6 +36,7 @@ func TestLoadRejectsInvalidInput(t *testing.T) {
 		args   []string
 		getenv func(string) string
 	}{
+		"ollama address":    {nil, func(name string) string { return map[string]string{ollamaEnvVar: "localhost:1"}[name] }},
 		"port out of range": {[]string{"-port", "70000"}, noEnv},
 		"extra argument":    {[]string{"serve"}, noEnv},
 		"unknown log level": {[]string{"-log-level", "loud"}, noEnv},

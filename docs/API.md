@@ -1,0 +1,186 @@
+# API do servidor
+
+O servidor atende só em `127.0.0.1`, na porta 4823 por padrão. A interface usa REST para ler e configurar, e WebSocket para conversar.
+
+Um teste confere se todas as rotas, eventos e comandos do código aparecem aqui.
+
+## Acesso
+
+Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o cookie da sessão. Fora do navegador, envie `Authorization: Bearer <token>`. O token muda a cada início. Só `GET /api/health` responde sem ele.
+
+| Opção | Variável | Para quê |
+|---|---|---|
+| `-port` | `CUBETRAIL_PORT` | Porta. `0` escolhe uma livre |
+| `-data-dir` | `CUBETRAIL_DATA_DIR` | Pasta dos dados |
+| `-dev-origin` | | Origem extra em desenvolvimento, como `http://localhost:5173` |
+| `-log-level` | | `debug`, `info`, `warn` ou `error` |
+| | `CUBETRAIL_OLLAMA_URL` | Endereço do Ollama, se não for o padrão |
+
+## Convenções
+
+- Corpos em JSON, com `Content-Type: application/json`. Campo desconhecido é recusado.
+- Datas em RFC 3339.
+- `PATCH` muda só os campos enviados.
+- Erros: `{"error": {"code": "…", "message": "…", "field": "…"}}`. `message` pode ser mostrada ao usuário, e `field` só vem quando um campo é inválido.
+
+| Status | Códigos |
+|---|---|
+| 400 | `invalid_request`, `invalid_field` |
+| 401 e 403 | `unauthenticated`, `forbidden_host`, `forbidden_origin` |
+| 404 | `not_found`, `interface_not_built` |
+| 409 | `conflict`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete` |
+| 413 e 415 | `too_large`, `unsupported_media_type` |
+| 500 | `internal`. O detalhe fica só no log |
+| 502 e 503 | `app_unavailable`, `ollama_unavailable` |
+
+## Primeiro uso
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/onboarding` | `done`, `project`, `ready_providers` e `missing`, com `project`, `ai` ou `model` |
+| `POST /api/onboarding/project` | Confere `{dir}` sem escolher a pasta: `valid`, `reason`, `git` e `branch` |
+| `POST /api/onboarding/complete` | Conclui, ou responde `onboarding_incomplete` |
+
+## Agentes
+
+Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `workspace_mode` (`none`, `shared` ou `worktree`), `max_steps`, `color` (`violet`, `blue`, `teal`, `pink`, `lime` ou `red`), `accessory` (`none`, `beret`, `headphones`, `glasses`, `hardhat` ou `gradcap`) e `permissions`, que associa `read_files`, `write_files` e `run_commands` a `allow` ou `ask`.
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/agents` | Lista |
+| `POST /api/agents` | Cria |
+| `GET /api/agents/{id}` | Um agente |
+| `PATCH /api/agents/{id}` | Edita |
+| `DELETE /api/agents/{id}` | Apaga o agente e suas conversas. Ver "Trabalho não salvo" |
+| `GET /api/agents/{id}/soul` e `PUT /api/agents/{id}/soul` | Instruções, em `{content}` |
+| `GET /api/agents/{id}/memory` e `PUT /api/agents/{id}/memory` | Memória, em `{content}` |
+
+## Conversas
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/threads` | Lista, a mais recente primeiro |
+| `POST /api/threads` | Cria com `{agent_id, title}` |
+| `GET /api/threads/{id}` | Uma conversa |
+| `PATCH /api/threads/{id}` | Renomeia com `{title}` |
+| `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
+| `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
+| `GET /api/worktrees` | Cópias isoladas do projeto, com `branch`, `path` e `unsaved_work` |
+| `DELETE /api/threads/{id}/worktree` | Remove a cópia e mantém a branch |
+
+**Trabalho não salvo:** apagar agente, conversa ou cópia com mudanças fora de um commit responde `unsaved_work`. Para descartar, repita com `?discard_work=true`.
+
+Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` ou `event`), `agent_id`, `content`, `tool_calls`, `tool_call_id`, `status` (`complete`, `stopped` ou `failed`), `provider`, `model`, `tokens_in`, `tokens_out`, `cached_tokens` e `created_at`.
+
+## Aprovações
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/approvals` | As que esperam resposta |
+| `GET /api/threads/{id}/approvals` | Todas de uma conversa |
+| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected` |
+
+Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`) e `created_at`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps.
+
+## Inteligência artificial
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/claude-code` | `installed`, `signed_in` e `plan` |
+| `GET /api/claude-code/models` | Modelos |
+| `POST /api/claude-code/login` | Abre o login oficial |
+| `POST /api/claude-code/install` | Abre a página de instalação |
+| `GET /api/chatgpt` | `signed_in`, `plan_allowed`, `email`, `signing_in`, `login_error` e `usage_page` |
+| `GET /api/chatgpt/models` | Modelos do plano |
+| `POST /api/chatgpt/login` | Abre o login. `{other_account: true}` troca de conta |
+| `POST /api/chatgpt/login/cancel` | Desiste do login |
+| `POST /api/chatgpt/logout` | Sai. `revoked` diz se a OpenAI confirmou |
+| `GET /api/ollama` | `state` (`not_installed`, `stopped` ou `ready`) e `version` |
+| `POST /api/ollama/install` | Abre a página de instalação |
+| `GET /api/ollama/models` | Modelos instalados |
+| `POST /api/ollama/models/delete` | Apaga `{model}` |
+| `GET /api/ollama/downloads` | Downloads em andamento |
+| `POST /api/ollama/downloads` | Baixa `{model}`. O progresso chega por `ollama.download` |
+| `POST /api/ollama/downloads/cancel` | Cancela `{model}` |
+| `GET /api/providers` | Provedores por chave: `connected` e `key_hint` |
+| `PUT /api/providers/{id}/key` | Confere e guarda `{key}` no cofre do sistema |
+| `DELETE /api/providers/{id}/key` | Esquece a chave |
+| `GET /api/providers/{id}/models` | Modelos do provedor |
+
+## Apps
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/connections/catalog` | Apps conhecidos, com `url`, `access` (`login`, `own_client`, `token` ou `none`), `note` e `docs` |
+| `GET /api/connections` | Conectados, com `tools` e `agent_ids` |
+| `POST /api/connections` | Conecta com token ou sem login: `{name, url, token, trusts_read_only}` |
+| `POST /api/connections/login` | Conecta pelo navegador: `{name, url, trusts_read_only, client_id, client_secret}` |
+| `GET /api/connections/login` | `in_progress`, `error` e, ao terminar, `connection_id` |
+| `POST /api/connections/login/cancel` | Desiste do login |
+| `POST /api/connections/{id}/login` | Entra de novo em um app conectado |
+| `POST /api/connections/{id}/refresh` | Lê de novo as ferramentas |
+| `PUT /api/connections/{id}/agents` | Troca a lista de quem pode usar: `{agent_ids}` |
+| `DELETE /api/connections/{id}` | Desconecta. `revoked` diz se o app confirmou |
+
+Um app recém-conectado não é visto por nenhum agente. Com `trusts_read_only`, as ferramentas que o app declara como somente leitura rodam sem aprovação. As outras sempre pedem.
+
+## Tarefas agendadas
+
+Campos: `title`, `prompt`, `cron` (cinco campos), `timezone` (como `America/Sao_Paulo`) e `enabled`.
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/schedules` | Lista, com `next_run_at` e `last_run` |
+| `POST /api/schedules` | Cria, com `agent_id`. As respostas vão para uma conversa nova |
+| `GET /api/schedules/{id}` | Uma tarefa |
+| `PUT /api/schedules/{id}` | Substitui todos os campos. `enabled: false` pausa |
+| `DELETE /api/schedules/{id}` | Apaga a tarefa e mantém a conversa |
+| `GET /api/schedules/{id}/runs` | Últimas 50 execuções |
+
+Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `interrupted`.
+
+## Atividade e consumo
+
+`since`, `until` (não incluído) e `agent_id` são filtros opcionais.
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/activity` | Histórico com `kind` (`answer`, `event`, `approval` ou `schedule`). Envie `next_cursor` em `cursor` para continuar |
+| `GET /api/usage` | `total`, `agents`, `models` e `origins`, com `local`, `plan` e `key`. `cached_tokens` faz parte de `tokens_in` |
+
+## Configurações
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/settings` | Lê |
+| `PATCH /api/settings` | Muda `project_dir`, `simple_model` e `complex_model` (`{provider, model}`), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
+| `GET /api/health` | Diz se o servidor está no ar |
+
+## WebSocket
+
+`GET /api/ws`. Os dois lados enviam `{type, thread_id, payload}`. Se a conexão cair, reconecte e leia a conversa de novo: eventos perdidos não são repetidos.
+
+### Comandos
+
+| Tipo | `payload` |
+|---|---|
+| `user.message` | `{content}`. `@coder` no texto chama outro agente |
+| `approval.decision` | `{approval_id, decision}` |
+| `thread.stop` | `{}` |
+
+### Eventos
+
+| Tipo | `payload` |
+|---|---|
+| `message.created` | Uma mensagem completa, do usuário ou de um acontecimento |
+| `message.start` | `message_id`, `agent_id`, `agent_slug` |
+| `message.delta` | `message_id`, `chunk` |
+| `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |
+| `tool.call` | `tool_call_id`, `agent_id`, `tool_name`, `args` |
+| `tool.result` | `tool_call_id`, `status`, `preview` |
+| `approval.required` | A aprovação |
+| `approval.resolved` | A aprovação, com o novo `status` |
+| `schedule.run` | `task_id`, `run_id`, `status`, `next_run_at` |
+| `ollama.download` | `model`, `status`, `completed_bytes`, `total_bytes`, `error` |
+| `agent.error` | `agent_id`, `reason` |
+| `command.error` | `command`, `message`. Só para quem enviou o comando |

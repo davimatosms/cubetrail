@@ -2,20 +2,26 @@
 package config
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 )
 
 const (
 	defaultPort   = 4823
 	dataDirEnvVar = "CUBETRAIL_DATA_DIR"
 	portEnvVar    = "CUBETRAIL_PORT"
+	ollamaEnvVar  = "CUBETRAIL_OLLAMA_URL"
+
+	defaultOllamaURL = "http://127.0.0.1:11434"
 )
 
 // Config holds what must be known before the database is open.
@@ -26,6 +32,8 @@ type Config struct {
 	LogLevel slog.Level
 	// DevOrigin lets the Vite development server call the API, as in "http://localhost:5173".
 	DevOrigin string
+	// OllamaURL is for who runs Ollama on another port.
+	OllamaURL string
 }
 
 // Load reads flags first and falls back to environment variables, then to defaults.
@@ -35,7 +43,10 @@ func Load(args []string, getenv func(string) string, usageOutput io.Writer) (Con
 		return Config{}, err
 	}
 
-	cfg := Config{Port: port, LogLevel: slog.LevelInfo}
+	cfg := Config{Port: port, LogLevel: slog.LevelInfo, OllamaURL: strings.TrimRight(cmp.Or(getenv(ollamaEnvVar), defaultOllamaURL), "/")}
+	if address, err := url.Parse(cfg.OllamaURL); err != nil || address.Host == "" || address.Scheme != "http" && address.Scheme != "https" {
+		return Config{}, fmt.Errorf("%s inválida: use um endereço como %s", ollamaEnvVar, defaultOllamaURL)
+	}
 	flags := flag.NewFlagSet("ade", flag.ContinueOnError)
 	flags.SetOutput(usageOutput)
 	flags.StringVar(&cfg.DataDir, "data-dir", getenv(dataDirEnvVar), "pasta dos dados do CubeTrail")
