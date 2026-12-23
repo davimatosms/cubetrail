@@ -33,7 +33,7 @@
         <p class="lead muted">O CubeTrail põe agentes para planejar, escrever e revisar o código do seu projeto, no seu computador. Antes de mudar um arquivo, eles pedem sua aprovação.</p>
         <div class="actions">
           <a class="button button-primary" href="https://github.com/davimatosms/cubetrail">Ver no GitHub</a>
-          <a class="button" href="https://github.com/davimatosms/cubetrail#readme">Como instalar</a>
+          <a class="button" href="#instalar">Como instalar</a>
         </div>
         <p class="note muted">Gratuito e de código aberto. Ainda sem instalador: por enquanto, é preciso compilar.</p>
         <div class="product">
@@ -185,6 +185,24 @@
           </div>
         </dl>
       </section>
+      <section class="page install" id="instalar">
+        <img src="/imagens/icone.svg" alt="" width="230" height="230" loading="lazy" />
+        <div class="install-text">
+          <h2>Experimente agora</h2>
+          <p class="muted">Precisa do Git, do Go 1.27 e do Node.js 26, ou mais novos.</p>
+          <div class="commands">
+            <pre tabindex="0" role="region" aria-label="Comandos de instalação"><code>git clone https://github.com/davimatosms/cubetrail.git
+cd cubetrail
+(cd web &amp;&amp; npm install &amp;&amp; npm run build)
+go build -o bin/ade ./cmd/ade
+./bin/ade</code></pre>
+          </div>
+        </div>
+      </section>
     </main>
+    <footer class="page muted">
+      <p>CubeTrail, <a href="https://github.com/davimatosms/cubetrail/blob/main/LICENSE">licença MIT</a></p>
+      <p>As marcas citadas pertencem aos seus donos, sem vínculo com o CubeTrail.</p>
+    </footer>
   </body>
 </html>

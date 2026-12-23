@@ -36,3 +36,10 @@ test("os títulos seguem a ordem", () => {
   assert.equal(levels.filter((level) => level === 1).length, 1);
   levels.reduce((previous, level) => (assert.ok(level <= previous + 1, `h${previous} seguido de h${level}`), level), 0);
 });
+
+test("os comandos de instalação são os mesmos do README", () => {
+  const code = html.match(/<code>([\s\S]*?)<\/code>/)?.[1]?.replaceAll("&amp;", "&") ?? "";
+  const readme = read("../../README.md");
+  assert.ok(code.split("\n").length >= 4);
+  for (const command of code.split("\n")) assert.ok(readme.includes(command), `fora do README: ${command}`);
+});

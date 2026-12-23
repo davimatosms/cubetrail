@@ -58,9 +58,11 @@ O nome usa a fonte Nunito, e a interface usa Inter.
 
 ## Como rodar
 
-Precisa do Go 1.27 e do Node.js 26, ou mais novos.
+Precisa do Git, do Go 1.27 e do Node.js 26, ou mais novos.
 
 ```bash
+git clone https://github.com/davimatosms/cubetrail.git
+cd cubetrail
 (cd web && npm install && npm run build)
 go build -o bin/ade ./cmd/ade
 ./bin/ade
@@ -78,6 +80,7 @@ docs/API.md       Rotas, comandos e eventos do servidor
 cmd/ade/          Entrada do servidor em Go
 internal/         Módulos do servidor
 web/              Interface (Vite, React, TypeScript e Tailwind)
+site/             Landing page estática
 CONTRIBUTING.md   Convenções de código e de commits
 design/marca/     Logo e ícone oficiais
 design/telas/     Telas em SVG e PNG, com os scripts que as geram
