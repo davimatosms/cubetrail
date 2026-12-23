@@ -1,4 +1,5 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { OllamaDownload } from "./aiProviders";
 import type { Approval } from "../domain/approval";
 import type { Draft, Message, Thread } from "../domain/conversation";
 import { queryKeys } from "./queryKeys";
@@ -62,10 +63,19 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       void client.invalidateQueries({ queryKey: queryKeys.schedules });
       void client.invalidateQueries({ queryKey: queryKeys.activity });
       return;
-    case "ollama.download":
-      void client.invalidateQueries({ queryKey: queryKeys.downloads });
-      if ((payload as { status: string }).status === "completed") void client.invalidateQueries({ queryKey: queryKeys.ollamaModels });
+    case "ollama.download": {
+      const download = payload as OllamaDownload;
+      const isVisible = download.status === "downloading" || download.status === "failed";
+      client.setQueryData<OllamaDownload[]>(queryKeys.downloads, (downloads = []) => {
+        const others = downloads.filter(({ model }) => model !== download.model);
+        return isVisible ? [...others, download] : others;
+      });
+      if (download.status === "completed") {
+        void client.invalidateQueries({ queryKey: queryKeys.ollamaModels });
+        void client.invalidateQueries({ queryKey: queryKeys.onboarding });
+      }
       return;
+    }
   }
 }
 

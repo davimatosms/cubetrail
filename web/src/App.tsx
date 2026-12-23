@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { useAgents } from "./api/conversations";
 import { ComingSoonPage } from "./features/comingSoon/ComingSoonPage";
 import { ConversationPage } from "./features/conversation/ConversationPage";
+import { SettingsPage } from "./features/settings/SettingsPage";
 import { AppLayout } from "./layout/AppLayout";
 import { buildAgentPath, ROUTES } from "./routes";
 
@@ -16,7 +17,7 @@ export function App() {
         <Route path={ROUTES.schedules} element={<ComingSoonPage title="Agendadas" />} />
         <Route path={ROUTES.plugins} element={<ComingSoonPage title="Plugins" />} />
         <Route path={ROUTES.activity} element={<ComingSoonPage title="Atividade" />} />
-        <Route path={ROUTES.settings} element={<ComingSoonPage title="Configurações" />} />
+        <Route path={ROUTES.settings} element={<SettingsPage />} />
         <Route path="*" element={<OpenFirstAgent />} />
       </Route>
     </Routes>

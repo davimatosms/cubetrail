@@ -27,6 +27,16 @@ export class FakeServer {
     this.on("GET /api/threads", { threads: [] });
     this.on("GET /api/approvals", { approvals: [] });
     this.on("GET /api/onboarding", { done: true, project: { dir: "/projeto", valid: true, git: true }, ready_providers: ["ollama"], missing: [] });
+    this.on("GET /api/claude-code", { installed: false, signed_in: false });
+    this.on("GET /api/chatgpt", { signed_in: false, plan_allowed: false, signing_in: false, usage_page: "https://chatgpt.com" });
+    this.on("GET /api/ollama", { state: "ready", version: "1" });
+    this.on("GET /api/ollama/models", { models: [{ name: "qwen2.5-coder:7b", size_bytes: 4_700_000_000 }] });
+    this.on("GET /api/ollama/downloads", { downloads: [] });
+    this.on("GET /api/providers", { providers: [{ id: "gemini", name: "Google Gemini", connected: false }] });
+    this.on("GET /api/settings", {
+      project_dir: "/projeto", simple_model: { provider: "", model: "" }, complex_model: { provider: "", model: "" }, max_steps: 8, turn_token_budget: 20_000, tool_output_limit: 4000,
+      notifications: { needs_approval: true, failure: true, schedule_done: false }, onboarding_done: true,
+    });
   }
 
   on(route: string, response: unknown): this {
