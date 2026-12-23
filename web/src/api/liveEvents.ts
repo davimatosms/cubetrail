@@ -32,6 +32,8 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       const message = payload as Message;
       client.setQueryData<InfiniteData<MessagePage>>(queryKeys.messages(threadId), (data) => appendMessage(data, message));
       client.setQueryData<Draft | null>(queryKeys.draft(threadId), (draft) => (draft?.messageId === message.id ? null : draft));
+      // Uma leitura que começou antes deste evento chegaria sem a mensagem.
+      if (client.isFetching({ queryKey: queryKeys.messages(threadId) })) void client.invalidateQueries({ queryKey: queryKeys.messages(threadId) });
       void client.invalidateQueries({ queryKey: queryKeys.threads });
       return;
     }

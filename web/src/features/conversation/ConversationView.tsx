@@ -1,10 +1,13 @@
 import { useMemo } from "react";
 import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
+import { useLive } from "../../api/liveContext";
+import { useSendMessage } from "../../api/useSendMessage";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
 import { buildTimeline } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { ConversationHeader } from "./ConversationHeader";
+import { MessageComposer } from "./MessageComposer";
 import { Timeline } from "./Timeline";
 import { TimelineEntry } from "./TimelineEntry";
 
@@ -15,10 +18,33 @@ interface ConversationViewProps {
 }
 
 export function ConversationView({ agent, agents, thread }: ConversationViewProps) {
+  const { sendCommand } = useLive();
+  const { sendMessage, error } = useSendMessage(agent.id, thread);
+
   return (
     <main className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel">
-      {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} /> : <ConversationHeader agent={agent} isWaitingForUser={false} isBusy={false} />}
+      {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} /> : <NewConversation agent={agent} />}
+      {error !== null && (
+        <div className="px-4 pt-2">
+          <ErrorNotice error={error} />
+        </div>
+      )}
+      <MessageComposer
+        agentName={agent.name}
+        isBusy={thread?.busy ?? false}
+        onSend={sendMessage}
+        onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
+      />
     </main>
+  );
+}
+
+function NewConversation({ agent }: { agent: Agent }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center">
+      <ConversationHeader agent={agent} isWaitingForUser={false} isBusy={false} />
+      <p className="px-4 text-center text-ink-muted">O que vamos fazer?</p>
+    </div>
   );
 }
 
