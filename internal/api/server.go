@@ -105,6 +105,7 @@ func NewServer(options Options) *Server {
 	server.registerScheduleRoutes()
 	server.registerActivityRoutes()
 	server.registerSettingsRoutes()
+	server.registerOnboardingRoutes()
 	server.registerApprovalRoutes()
 	server.registerProviderRoutes()
 	server.registerOllamaRoutes()
