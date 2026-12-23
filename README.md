@@ -80,3 +80,7 @@ design/CubeTrail.figcraft   Arquivo editável do design
 ## Créditos
 
 Ícones da interface: [Lucide](https://lucide.dev) (ISC). Ícones dos apps: [Simple Icons](https://simpleicons.org) (CC0). As marcas citadas pertencem aos seus donos, e o CubeTrail não tem vínculo com elas.
+
+## Licença
+
+[MIT](LICENSE)
