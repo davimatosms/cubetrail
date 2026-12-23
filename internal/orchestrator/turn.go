@@ -12,23 +12,61 @@ import (
 	"github.com/davimatosms/cubetrail/internal/models"
 )
 
-// runTurn makes the agent answer the latest messages of the thread.
-func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, agent domain.Agent) {
-	err := r.answer(ctx, thread, agent)
-	if err == nil || errors.Is(context.Cause(ctx), errStopped) {
-		return
+var errTooManyHandoffs = errors.New("os agentes passaram a tarefa entre si vezes demais, diga como quer continuar")
+
+// runTurn makes each agent answer in order, following the tasks they pass to each other.
+func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent) {
+	for handoffCount := 0; len(queue) > 0; {
+		agent := queue[0]
+		queue = queue[1:]
+		reply, err := r.answer(ctx, thread, agent)
+		if errors.Is(context.Cause(ctx), errStopped) {
+			return
+		}
+		if err == nil {
+			var next []domain.Agent
+			next, err = r.announceHandoffs(ctx, thread, agent, reply)
+			queue = append(queue, next...)
+			handoffCount += len(next)
+		}
+		if err == nil && handoffCount > maxHandoffs {
+			err = errTooManyHandoffs
+		}
+		if err != nil {
+			r.reportFailure(ctx, thread, agent, err)
+			return
+		}
 	}
-	r.reportFailure(ctx, thread, agent, err)
 }
 
-func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent) error {
+// announceHandoffs records in the conversation who received the next tasks.
+func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, author domain.Agent, reply string) ([]domain.Agent, error) {
+	team, err := r.store.Agents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	targets := handoffs(reply, team, author)
+	for _, target := range targets {
+		err := r.appendMessage(ctx, domain.Message{
+			ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: author.ID, Status: domain.StatusComplete,
+			Content: fmt.Sprintf("%s passou uma tarefa para %s", author.Name, target.Name),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return targets, nil
+}
+
+// answer runs the model once and returns the text it wrote.
+func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent) (string, error) {
 	selection, err := r.models.Resolve(ctx, agent)
 	if err != nil {
-		return err
+		return "", err
 	}
 	prompt, err := r.preparePrompt(ctx, thread.ID, agent, selection)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	message := domain.Message{
@@ -51,7 +89,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	})
 	r.logger.Info("resposta do modelo", "thread_id", thread.ID, "agent", agent.Slug, "model", selection.Model, "status", message.Status,
 		"tokens_in", message.Usage.TokensIn, "tokens_out", message.Usage.TokensOut, "cached_tokens", message.Usage.CachedTokens)
-	return errors.Join(streamErr, saveErr)
+	return response.Text, errors.Join(streamErr, saveErr)
 }
 
 func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domain.Agent, selection models.Selection) ([]llm.Message, error) {

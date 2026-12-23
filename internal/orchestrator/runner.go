@@ -61,7 +61,12 @@ func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 	if err != nil {
 		return err
 	}
-	agent, err := r.store.Agent(ctx, thread.AgentID)
+	owner, err := r.store.Agent(ctx, thread.AgentID)
+	if err != nil {
+		return err
+	}
+
+	team, err := r.store.Agents(ctx)
 	if err != nil {
 		return err
 	}
@@ -78,7 +83,7 @@ func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 	}
 	go func() {
 		defer finish()
-		r.runTurn(turnCtx, thread, agent)
+		r.runTurn(turnCtx, thread, recipients(text, team, owner))
 	}()
 	return nil
 }
