@@ -17,4 +17,7 @@ export const queryKeys = {
   downloads: ["ollama", "downloads"],
   ollamaModels: ["ollama", "models"],
   activity: ["activity"],
+  connections: ["connections"],
+  soul: (agentId: string) => ["soul", agentId],
+  memory: (agentId: string) => ["memory", agentId],
 } as const;
