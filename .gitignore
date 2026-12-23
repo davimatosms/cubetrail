@@ -15,3 +15,7 @@ coverage/
 
 # Capturas de produtos de terceiros, só para consulta local
 /design/referencias/
+
+# Binários do backend
+/ade
+/bin/

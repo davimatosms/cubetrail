@@ -16,11 +16,11 @@ Construir uma **ADE (Agent Development Environment) Chat-First**, inspirada na e
 
 ## 2. Stack Tecnológica
 
-* **Backend / Orquestrador:** **Go (Golang)** 1.22+
+* **Backend / Orquestrador:** **Go (Golang)** 1.27+
   * HTTP/Router: `net/http` padrão (ou `go-chi/chi`)
   * Real-time: WebSockets (`coder/websocket` ou `gorilla/websocket`) para streaming de tokens, eventos de tool calling e pedidos de aprovação humana.
   * Concorrência: **Goroutines + Channels** (cada agente/execução de tarefa roda em goroutine isolada com `context.Context` cancelável).
-* **Banco de Dados:** **SQLite** em modo `WAL` (zero containers externos, arquivo local `data/ade.db`).
+* **Banco de Dados:** **SQLite** em modo `WAL` (zero containers externos, arquivo `ade.db` na pasta de dados do usuário, por padrão `~/Library/Application Support/CubeTrail` no macOS).
   * Driver recomendado: `modernc.org/sqlite` (pure Go, sem CGO para facilitar cross-compilation) ou `mattn/go-sqlite3`.
 * **Frontend:** **Vite + React + TypeScript + Tailwind CSS** (leve, SPA servida pelo próprio binário Go em produção via `embed`, ou dev server em desenvolvimento). *Opcional futuro:* empacotamento desktop com **Tauri**.
 * **Provedores de LLM (Agnóstico):** Interface única compatível com:
@@ -99,7 +99,6 @@ ade/
 │       ├── SOUL.md
 │       └── MEMORY.md
 ├── web/                         # Frontend Vite + React + Tailwind
-├── data/                        # Criado em runtime (ade.db, worktrees temporárias)
 ├── ARCHITECTURE.md
 └── go.mod
 ```

@@ -70,6 +70,8 @@ npm run dev
 
 ```text
 ARCHITECTURE.md   Decisões técnicas, banco de dados, eventos e fases
+cmd/ade/          Entrada do servidor em Go
+internal/         Módulos do servidor
 web/              Interface (Vite, React, TypeScript e Tailwind)
 CONTRIBUTING.md   Convenções de código e de commits
 design/marca/     Logo e ícone oficiais

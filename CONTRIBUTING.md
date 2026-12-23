@@ -21,9 +21,18 @@ Uma tela não importa arquivos de outra. O que as duas precisam vai para `shared
 - Toda mudança de estado passa por uma ação nomeada em `state/workspaceReducer.ts`.
 - Laranja (`attention`) só aparece quando algo espera pelo usuário.
 
+## Servidor em Go
+
+- Cada pacote em `internal/` tem uma responsabilidade, descrita no comentário do pacote.
+- Interfaces ficam em quem as usa, e só quando há mais de uma implementação ou para isolar um teste.
+- Toda goroutine recebe `context.Context` e tem quem espere por ela terminar.
+- Erros sobem com contexto (`fmt.Errorf("abrir banco: %w", err)`). Segredos nunca entram em erro, log ou evento.
+- Antes do push: `gofmt -l cmd internal`, `go vet ./...` e `go test -race ./...`.
+
 ## Commits e revisão
 
 - Formato [Conventional Commits](https://www.conventionalcommits.org/pt-br), em português: `feat(web): adiciona tela de plugins`.
+- Cada OS do [quadro](https://github.com/users/davimatosms/projects/3) tem uma issue, e o commit a fecha com `Closes #N`.
 - Um commit por mudança lógica. O corpo explica o porquê quando não for óbvio.
 - `npm run check` precisa passar antes do push.
 - Mudança de banco, evento ou regra de segurança atualiza o `ARCHITECTURE.md` no mesmo commit.
