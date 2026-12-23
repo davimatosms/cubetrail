@@ -77,12 +77,12 @@ func TestKeyIsCheckedBeforeBeingSaved(t *testing.T) {
 func TestAgentUsesItsProviderOrTheDefault(t *testing.T) {
 	settings := domain.Settings{ComplexModel: domain.ModelChoice{Provider: "openai", Model: "padrao"}}
 	resolver, vault := newTestResolver(newCloud(t).URL, settings)
-	if _, err := resolver.Resolve(t.Context(), domain.Agent{}); err == nil || !strings.Contains(err.Error(), "chave de API de OpenAI") {
+	if _, err := resolver.Resolve(t.Context(), domain.Agent{}, Complex); err == nil || !strings.Contains(err.Error(), "chave de API de OpenAI") {
 		t.Fatalf("missing key: %v", err)
 	}
 	vault[keyName("openai")] = validKey
 	for want, agent := range map[string]domain.Agent{"padrao": {}, "proprio": {Provider: "openai", Model: "proprio"}} {
-		selection, err := resolver.Resolve(t.Context(), agent)
+		selection, err := resolver.Resolve(t.Context(), agent, Complex)
 		if err != nil || selection.Model != want {
 			t.Fatalf("got %+v, %v", selection, err)
 		}
@@ -90,7 +90,7 @@ func TestAgentUsesItsProviderOrTheDefault(t *testing.T) {
 			t.Fatalf("got %+v, %v", response, err)
 		}
 	}
-	if _, err := resolver.Resolve(t.Context(), domain.Agent{Provider: "nada", Model: "x"}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := resolver.Resolve(t.Context(), domain.Agent{Provider: "nada", Model: "x"}, Complex); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}
 }

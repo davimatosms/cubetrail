@@ -53,16 +53,23 @@ func NewResolver(settings SettingsReader, vault Vault, claudeCode, chatGPT llm.P
 	return &Resolver{settings: settings, vault: vault, claudeCode: claudeCode, chatGPT: chatGPT, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
 }
 
-// Resolve returns the agent's model. An agent without one uses the default of the
-// settings, or the first model installed in Ollama when there is no default.
-func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, error) {
+// Resolve returns the agent's model. An agent without one uses the default of the settings
+// for that complexity, or the first model installed in Ollama when there is no default.
+func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity Complexity) (Selection, error) {
 	provider, model := agent.Provider, agent.Model
 	if provider == "" {
 		settings, err := r.settings.Settings(ctx)
 		if err != nil {
 			return Selection{}, err
 		}
-		provider, model = settings.ComplexModel.Provider, settings.ComplexModel.Model
+		preferred, other := settings.ComplexModel, settings.SimpleModel
+		if complexity == Simple {
+			preferred, other = other, preferred
+		}
+		if preferred.IsZero() {
+			preferred = other
+		}
+		provider, model = preferred.Provider, preferred.Model
 	}
 	if provider == "" {
 		installed, err := r.firstInstalledModel(ctx)

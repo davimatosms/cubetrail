@@ -17,7 +17,7 @@ type scriptedLoop struct {
 	repeat  bool
 }
 
-func (s scriptedLoop) Resolve(context.Context, domain.Agent) (models.Selection, error) {
+func (s scriptedLoop) Resolve(context.Context, domain.Agent, models.Complexity) (models.Selection, error) {
 	return models.Selection{Provider: s, ProviderName: "fake", Model: "fake-1"}, nil
 }
 

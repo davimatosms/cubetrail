@@ -25,7 +25,7 @@ var errStopped = errors.New("interrompido")
 
 // ModelResolver finds the model that answers for an agent.
 type ModelResolver interface {
-	Resolve(ctx context.Context, agent domain.Agent) (models.Selection, error)
+	Resolve(ctx context.Context, agent domain.Agent, complexity models.Complexity) (models.Selection, error)
 }
 
 // Runner runs at most one turn per thread. Different threads run at the same time.
@@ -91,7 +91,7 @@ func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 	}
 	go func() {
 		defer finish()
-		r.runTurn(turnCtx, thread, recipients(text, team, owner))
+		r.runTurn(turnCtx, thread, recipients(text, team, owner), models.ClassifyRequest(text))
 	}()
 	return nil
 }

@@ -21,7 +21,7 @@ import (
 // scriptedModel plays the role of both the resolver and the provider.
 type scriptedModel func(ctx context.Context, request llm.Request, onText func(string)) (llm.Response, error)
 
-func (m scriptedModel) Resolve(context.Context, domain.Agent) (models.Selection, error) {
+func (m scriptedModel) Resolve(context.Context, domain.Agent, models.Complexity) (models.Selection, error) {
 	return models.Selection{Provider: m, ProviderName: "fake", Model: "fake-1"}, nil
 }
 

@@ -16,7 +16,7 @@ import (
 var errTooManyHandoffs = errors.New("os agentes passaram a tarefa entre si vezes demais, diga como quer continuar")
 
 // runTurn makes each agent answer in order, following the tasks they pass to each other.
-func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent) {
+func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity) {
 	settings, err := r.Store.Settings(ctx)
 	if err != nil {
 		r.reportFailure(ctx, thread, queue[0], err)
@@ -26,12 +26,15 @@ func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []doma
 	for handoffCount := 0; len(queue) > 0; {
 		agent := queue[0]
 		queue = queue[1:]
-		reply, err := r.answer(ctx, thread, agent, settings, limits)
+		reply, err := r.answer(ctx, thread, agent, complexity, settings, limits)
 		if err == nil {
 			var next []domain.Agent
 			next, err = r.announceHandoffs(ctx, thread, agent, reply)
 			queue = append(queue, next...)
 			handoffCount += len(next)
+			if len(next) > 0 {
+				complexity = models.Complex // A task worth delegating is not simple.
+			}
 		}
 		if err == nil && handoffCount > maxHandoffs {
 			err = errTooManyHandoffs
@@ -63,8 +66,8 @@ func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, aut
 }
 
 // answer runs the model until it stops asking for tools, and returns its last text.
-func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, settings domain.Settings, limits *guard) (string, error) {
-	selection, err := r.Models.Resolve(ctx, agent)
+func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, complexity models.Complexity, settings domain.Settings, limits *guard) (string, error) {
+	selection, err := r.Models.Resolve(ctx, agent, complexity)
 	if err != nil {
 		return "", err
 	}
