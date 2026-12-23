@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/memory"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -20,6 +21,7 @@ const shutdownTimeout = 10 * time.Second
 // Options configures the server.
 type Options struct {
 	Logger       *slog.Logger
+	Store        *memory.Store
 	Hub          *events.Hub
 	SessionToken string
 	DevOrigin    string
@@ -28,6 +30,7 @@ type Options struct {
 // Server routes the requests of the interface.
 type Server struct {
 	logger *slog.Logger
+	store  *memory.Store
 	hub    *events.Hub
 	guard  guard
 	mux    *http.ServeMux
@@ -42,6 +45,7 @@ func NewServer(options Options) *Server {
 		logger: options.Logger,
 		guard:  guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
 		mux:    http.NewServeMux(),
+		store:  options.Store,
 		hub:    options.Hub,
 
 		commands: map[string]commandHandler{},
@@ -51,6 +55,8 @@ func NewServer(options Options) *Server {
 		return nil
 	})
 	server.handle("GET /auth", server.guard.startSession)
+	server.registerAgentRoutes()
+	server.registerThreadRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}

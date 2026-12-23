@@ -1,0 +1,106 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/memory"
+)
+
+func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
+	t.Helper()
+	store, err := memory.Open(t.Context(), filepath.Join(t.TempDir(), "ade.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	return newTestServer(Options{Store: store}), store
+}
+
+// call sends a request, checks the status and decodes the answer.
+func call(t *testing.T, server *Server, method, path, body string, wantStatus int) map[string]any {
+	t.Helper()
+	response := respond(server, newRequest(method, path, body))
+	if response.Code != wantStatus {
+		t.Fatalf("%s %s: got %d, want %d: %s", method, path, response.Code, wantStatus, response.Body)
+	}
+	var decoded map[string]any
+	if response.Body.Len() > 0 {
+		if err := json.Unmarshal(response.Body.Bytes(), &decoded); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return decoded
+}
+
+func TestAgentLifecycle(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	const draft = `{"name":"Pesquisador","color":"lime","accessory":"gradcap","permissions":{"read_files":"ask"}}`
+	created := call(t, server, "POST", "/api/agents", draft, 201)
+	path := "/api/agents/" + created["id"].(string)
+
+	call(t, server, "POST", "/api/agents", draft, 409)
+	updated := call(t, server, "PATCH", path, `{"role":"Lê documentação","permissions":{"write_files":"allow"}}`, 200)
+	permissions := fmt.Sprint(updated["permissions"])
+	if updated["name"] != "Pesquisador" || updated["slug"] != "pesquisador" || permissions != "map[read_files:ask run_commands:ask write_files:allow]" {
+		t.Fatalf("partial update changed other fields: %v", updated)
+	}
+	refused := call(t, server, "PATCH", path, `{"max_steps":0}`, 400)
+	if field := refused["error"].(map[string]any)["field"]; field != "max_steps" {
+		t.Fatalf("got field %v", field)
+	}
+	call(t, server, "PATCH", path, `{"slug":"outro"}`, 400)
+	if agents := call(t, server, "GET", "/api/agents", "", 200)["agents"].([]any); len(agents) != 5 {
+		t.Fatalf("got %d agents", len(agents))
+	}
+	call(t, server, "DELETE", path, "", 204)
+	call(t, server, "GET", path, "", 404)
+	call(t, server, "PATCH", path, `{"role":"x"}`, 404)
+}
+
+func TestThreadLifecycleAndMessagePages(t *testing.T) {
+	server, store := newServerWithStore(t)
+	call(t, server, "POST", "/api/threads", `{"agent_id":"ninguem","title":"x"}`, 404)
+	call(t, server, "POST", "/api/threads", `{"agent_id":"coder","title":" "}`, 400)
+	id := call(t, server, "POST", "/api/threads", `{"agent_id":"coder","title":"Loop"}`, 201)["id"].(string)
+	for index := range 3 {
+		_, err := store.AppendMessage(t.Context(), domain.Message{
+			ID: domain.NewID(), ThreadID: id, Role: domain.RoleUser, Content: fmt.Sprint(index), Status: domain.StatusComplete, CreatedAt: time.Now(),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	path := "/api/threads/" + id
+	latest := call(t, server, "GET", path+"/messages?limit=2", "", 200)
+	first := latest["messages"].([]any)[0].(map[string]any)
+	if first["content"] != "1" || latest["has_more"] != true {
+		t.Fatalf("unexpected page: %v", latest)
+	}
+	older := call(t, server, "GET", fmt.Sprintf("%s/messages?before=%.0f", path, first["position"]), "", 200)
+	if len(older["messages"].([]any)) != 1 || older["has_more"] != false {
+		t.Fatalf("unexpected page: %v", older)
+	}
+	for _, query := range []string{"limit=0", "limit=201", "before=-1", "before=x"} {
+		call(t, server, "GET", path+"/messages?"+query, "", 400)
+	}
+	if renamed := call(t, server, "PATCH", path, `{"title":"Outro"}`, 200); renamed["title"] != "Outro" {
+		t.Fatalf("got %v", renamed)
+	}
+	call(t, server, "DELETE", path, "", 204)
+	call(t, server, "GET", path+"/messages", "", 404)
+}
+
+func TestErrorsFollowOneFormat(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	body := respond(server, newRequest("GET", "/api/threads/x", "")).Body.String()
+	if strings.TrimSpace(body) != `{"error":{"code":"not_found","message":"conversa: não encontrado"}}` {
+		t.Fatalf("got %s", body)
+	}
+}
