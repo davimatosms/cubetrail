@@ -4,6 +4,7 @@ import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ComingSoonPage } from "./features/comingSoon/ComingSoonPage";
 import { ConversationPage } from "./features/conversation/ConversationPage";
 import { PluginsPage } from "./features/plugins/PluginsPage";
+import { SchedulesPage } from "./features/schedules/SchedulesPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { AppLayout } from "./layout/AppLayout";
 import { buildAgentPath, ROUTES } from "./routes";
@@ -17,7 +18,7 @@ export function App() {
         <Route path={ROUTES.newThread} element={<ConversationPage isNew />} />
         <Route path={ROUTES.newAgent} element={<NewAgentPage />} />
         <Route path={ROUTES.editAgent} element={<EditAgentPage />} />
-        <Route path={ROUTES.schedules} element={<ComingSoonPage title="Agendadas" />} />
+        <Route path={ROUTES.schedules} element={<SchedulesPage />} />
         <Route path={ROUTES.plugins} element={<PluginsPage />} />
         <Route path={ROUTES.activity} element={<ComingSoonPage title="Atividade" />} />
         <Route path={ROUTES.settings} element={<SettingsPage />} />
