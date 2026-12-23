@@ -21,6 +21,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
 const ollamaURL = "http://127.0.0.1:11434"
@@ -66,7 +67,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	defer func() { err = errors.Join(err, identities.Close()) }()
 
 	hub := events.NewHub()
-	runner := orchestrator.NewRunner(store, identities, hub, models.NewResolver(store, ollamaURL, &http.Client{}), logger)
+	runner := orchestrator.NewRunner(orchestrator.Options{
+		Store: store, Identities: identities, Hub: hub, Logger: logger,
+		Models: models.NewResolver(store, ollamaURL, &http.Client{}),
+		Tools:  []tools.Tool{tools.SaveMemory{Store: identities}},
+	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 
 	listener, err := api.Listen(cfg.Port)

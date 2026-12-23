@@ -15,6 +15,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
 // scriptedModel plays the role of both the resolver and the provider.
@@ -54,7 +55,10 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	}
 	t.Cleanup(func() { identities.Close() })
 	hub := events.NewHub()
-	runner := NewRunner(store, identities, hub, resolver, slog.New(slog.DiscardHandler))
+	runner := NewRunner(Options{
+		Store: store, Identities: identities, Hub: hub, Models: resolver, Logger: slog.New(slog.DiscardHandler),
+		Tools: []tools.Tool{tools.SaveMemory{Store: identities}},
+	})
 	t.Cleanup(func() {
 		runner.Close()
 		store.Close()

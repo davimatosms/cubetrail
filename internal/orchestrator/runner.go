@@ -14,6 +14,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
 // ErrThreadBusy means an agent is still working in the thread.
@@ -29,16 +30,22 @@ type ModelResolver interface {
 
 // Runner runs at most one turn per thread. Different threads run at the same time.
 type Runner struct {
-	store      *memory.Store
-	identities *memory.IdentityStore
-	hub        *events.Hub
-	models     ModelResolver
-	logger     *slog.Logger
+	Options
 
 	mu     sync.Mutex
 	active map[string]*activeTurn // By thread ID.
 	closed bool
 	turns  sync.WaitGroup
+}
+
+// Options are the parts the runner depends on.
+type Options struct {
+	Store      *memory.Store
+	Identities *memory.IdentityStore
+	Hub        *events.Hub
+	Models     ModelResolver
+	Tools      []tools.Tool
+	Logger     *slog.Logger
 }
 
 type activeTurn struct {
@@ -47,8 +54,8 @@ type activeTurn struct {
 }
 
 // NewRunner returns a runner ready to receive messages.
-func NewRunner(store *memory.Store, identities *memory.IdentityStore, hub *events.Hub, models ModelResolver, logger *slog.Logger) *Runner {
-	return &Runner{store: store, identities: identities, hub: hub, models: models, logger: logger, active: map[string]*activeTurn{}}
+func NewRunner(options Options) *Runner {
+	return &Runner{Options: options, active: map[string]*activeTurn{}}
 }
 
 // Send saves the user's message and starts the turn that answers it. The answer arrives as events.
@@ -57,16 +64,16 @@ func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 	if text == "" {
 		return &domain.ValidationError{Field: "content", Message: "escreva uma mensagem"}
 	}
-	thread, err := r.store.Thread(ctx, threadID)
+	thread, err := r.Store.Thread(ctx, threadID)
 	if err != nil {
 		return err
 	}
-	owner, err := r.store.Agent(ctx, thread.AgentID)
+	owner, err := r.Store.Agent(ctx, thread.AgentID)
 	if err != nil {
 		return err
 	}
 
-	team, err := r.store.Agents(ctx)
+	team, err := r.Store.Agents(ctx)
 	if err != nil {
 		return err
 	}
@@ -141,10 +148,10 @@ func (r *Runner) appendMessage(ctx context.Context, message domain.Message) erro
 		message.ID = domain.NewID()
 	}
 	message.CreatedAt = time.Now().UTC()
-	saved, err := r.store.AppendMessage(ctx, message)
+	saved, err := r.Store.AppendMessage(ctx, message)
 	if err != nil {
 		return err
 	}
-	r.hub.Publish(events.Event{Type: events.MessageCreated, ThreadID: saved.ThreadID, Payload: events.NewMessagePayload(saved)})
+	r.Hub.Publish(events.Event{Type: events.MessageCreated, ThreadID: saved.ThreadID, Payload: events.NewMessagePayload(saved)})
 	return nil
 }

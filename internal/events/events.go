@@ -18,6 +18,8 @@ const (
 	MessageStart   Type = "message.start"
 	MessageDelta   Type = "message.delta"
 	MessageEnd     Type = "message.end"
+	ToolCall       Type = "tool.call"
+	ToolResult     Type = "tool.result"
 	AgentError     Type = "agent.error"
 	CommandError   Type = "command.error"
 )
@@ -49,6 +51,21 @@ type MessageEndPayload struct {
 	TokensIn     int                  `json:"tokens_in"`
 	TokensOut    int                  `json:"tokens_out"`
 	CachedTokens int                  `json:"cached_tokens"`
+}
+
+// ToolCallPayload announces that an agent is about to use a tool.
+type ToolCallPayload struct {
+	ToolCallID string          `json:"tool_call_id"`
+	AgentID    string          `json:"agent_id"`
+	ToolName   string          `json:"tool_name"`
+	Arguments  json.RawMessage `json:"args"`
+}
+
+// ToolResultPayload carries the beginning and the end of what a tool returned.
+type ToolResultPayload struct {
+	ToolCallID string               `json:"tool_call_id"`
+	Status     domain.MessageStatus `json:"status"`
+	Preview    string               `json:"preview"`
 }
 
 // AgentErrorPayload explains why an agent could not finish.

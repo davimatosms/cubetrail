@@ -10,6 +10,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
 var errTooManyHandoffs = errors.New("os agentes passaram a tarefa entre si vezes demais, diga como quer continuar")
@@ -41,7 +42,7 @@ func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []doma
 
 // announceHandoffs records in the conversation who received the next tasks.
 func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, author domain.Agent, reply string) ([]domain.Agent, error) {
-	team, err := r.store.Agents(ctx)
+	team, err := r.Store.Agents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -58,50 +59,83 @@ func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, aut
 	return targets, nil
 }
 
-// answer runs the model once and returns the text it wrote.
+// answer runs the model until it stops asking for tools, and returns its last text.
 func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent) (string, error) {
-	selection, err := r.models.Resolve(ctx, agent)
+	selection, err := r.Models.Resolve(ctx, agent)
 	if err != nil {
 		return "", err
 	}
-	prompt, err := r.preparePrompt(ctx, thread.ID, agent, selection)
+	settings, err := r.Store.Settings(ctx)
 	if err != nil {
 		return "", err
 	}
+	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: workingDir(agent, settings)}
+	toolbox := tools.NewToolbox(r.Tools)
 
+	for range agent.MaxSteps {
+		response, err := r.callModel(ctx, scope, selection, toolbox)
+		if err != nil {
+			return "", err
+		}
+		if len(response.ToolCalls) == 0 {
+			return response.Text, nil
+		}
+		for _, call := range response.ToolCalls {
+			if err := r.useTool(ctx, scope, toolbox, call, settings.ToolOutputLimit); err != nil {
+				return "", err
+			}
+		}
+	}
+	return "", fmt.Errorf("%s chegou ao limite de %d passos, diga se deve continuar", agent.Name, agent.MaxSteps)
+}
+
+func workingDir(agent domain.Agent, settings domain.Settings) string {
+	if agent.WorkspaceMode == domain.WorkspaceNone {
+		return ""
+	}
+	return settings.ProjectDir
+}
+
+// callModel streams one response and saves it.
+func (r *Runner) callModel(ctx context.Context, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox) (llm.Response, error) {
+	threadID, agent := scope.ThreadID, scope.Agent
+	prompt, err := r.preparePrompt(ctx, threadID, agent, selection, toolbox.Catalog())
+	if err != nil {
+		return llm.Response{}, err
+	}
 	message := domain.Message{
-		ID: domain.NewID(), ThreadID: thread.ID, Role: domain.RoleAgent, AgentID: agent.ID,
+		ID: domain.NewID(), ThreadID: threadID, Role: domain.RoleAgent, AgentID: agent.ID,
 		Provider: selection.ProviderName, Model: selection.Model,
 	}
-	r.publish(events.MessageStart, thread.ID, events.MessageStartPayload{MessageID: message.ID, AgentID: agent.ID, AgentSlug: agent.Slug})
-	request := llm.Request{Model: selection.Model, Messages: prompt}
+	r.publish(events.MessageStart, threadID, events.MessageStartPayload{MessageID: message.ID, AgentID: agent.ID, AgentSlug: agent.Slug})
+	request := llm.Request{Model: selection.Model, Messages: prompt, Tools: toolbox.Specs()}
 	response, streamErr := selection.Provider.Stream(ctx, request, func(chunk string) {
-		r.publish(events.MessageDelta, thread.ID, events.MessageDeltaPayload{MessageID: message.ID, Chunk: chunk})
+		r.publish(events.MessageDelta, threadID, events.MessageDeltaPayload{MessageID: message.ID, Chunk: chunk})
 	})
 
-	message.Content, message.Usage = response.Text, response.Usage
+	message.Content, message.ToolCalls, message.Usage = response.Text, response.ToolCalls, response.Usage
 	message.Status = statusOf(ctx, streamErr)
 	// What was produced is saved even when the turn was interrupted.
 	saveErr := r.appendMessage(context.WithoutCancel(ctx), message)
-	r.publish(events.MessageEnd, thread.ID, events.MessageEndPayload{
+	r.publish(events.MessageEnd, threadID, events.MessageEndPayload{
 		MessageID: message.ID, Status: message.Status,
 		TokensIn: message.Usage.TokensIn, TokensOut: message.Usage.TokensOut, CachedTokens: message.Usage.CachedTokens,
 	})
-	r.logger.Info("resposta do modelo", "thread_id", thread.ID, "agent", agent.Slug, "model", selection.Model, "status", message.Status,
+	r.Logger.Info("resposta do modelo", "thread_id", threadID, "agent", agent.Slug, "model", selection.Model, "status", message.Status,
 		"tokens_in", message.Usage.TokensIn, "tokens_out", message.Usage.TokensOut, "cached_tokens", message.Usage.CachedTokens)
-	return response.Text, errors.Join(streamErr, saveErr)
+	return response, errors.Join(streamErr, saveErr)
 }
 
-func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domain.Agent, selection models.Selection) ([]llm.Message, error) {
-	soul, err := r.identities.Read(agent.Slug, memory.SoulFile)
+func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domain.Agent, selection models.Selection, catalog string) ([]llm.Message, error) {
+	soul, err := r.Identities.Read(agent.Slug, memory.SoulFile)
 	if err != nil {
 		return nil, err
 	}
-	learned, err := r.identities.Read(agent.Slug, memory.MemoryFile)
+	learned, err := r.Identities.Read(agent.Slug, memory.MemoryFile)
 	if err != nil {
 		return nil, err
 	}
-	team, err := r.store.Agents(ctx)
+	team, err := r.Store.Agents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +143,7 @@ func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domai
 	if err != nil {
 		return nil, err
 	}
-	return buildPrompt(promptInput{Agent: agent, Team: team, Soul: soul, Memory: learned, Summary: summary, History: history}), nil
+	return buildPrompt(promptInput{Agent: agent, Team: team, Soul: soul, Tools: catalog, Memory: learned, Summary: summary, History: history}), nil
 }
 
 func statusOf(ctx context.Context, err error) domain.MessageStatus {
@@ -125,17 +159,17 @@ func statusOf(ctx context.Context, err error) domain.MessageStatus {
 
 // reportFailure tells the user, live and in the history, why the agent could not finish.
 func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent domain.Agent, cause error) {
-	r.logger.Error("turno falhou", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
+	r.Logger.Error("turno falhou", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
 	r.publish(events.AgentError, thread.ID, events.AgentErrorPayload{AgentID: agent.ID, Reason: cause.Error()})
 	notice := domain.Message{
 		ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: agent.ID, Status: domain.StatusFailed,
 		Content: fmt.Sprintf("%s não conseguiu terminar: %v", agent.Name, cause),
 	}
 	if err := r.appendMessage(context.WithoutCancel(ctx), notice); err != nil {
-		r.logger.Error("falha ao registrar o erro na conversa", "thread_id", thread.ID, "error", err)
+		r.Logger.Error("falha ao registrar o erro na conversa", "thread_id", thread.ID, "error", err)
 	}
 }
 
 func (r *Runner) publish(eventType events.Type, threadID string, payload any) {
-	r.hub.Publish(events.Event{Type: eventType, ThreadID: threadID, Payload: payload})
+	r.Hub.Publish(events.Event{Type: eventType, ThreadID: threadID, Payload: payload})
 }

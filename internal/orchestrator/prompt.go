@@ -16,6 +16,7 @@ type promptInput struct {
 	Agent   domain.Agent
 	Team    []domain.Agent
 	Soul    string
+	Tools   string // One line for each tool that must be loaded before use.
 	Memory  string
 	Summary string // Covers what happened before History.
 	History []domain.Message
@@ -42,6 +43,9 @@ func systemPrompt(input promptInput) string {
 	}
 	if team := teamPrompt(input.Agent, input.Team); team != "" {
 		sections = append(sections, team)
+	}
+	if input.Tools != "" {
+		sections = append(sections, "# Ferramentas extras (use load_tool antes)\n\n"+input.Tools)
 	}
 	return strings.Join(sections, "\n\n")
 }

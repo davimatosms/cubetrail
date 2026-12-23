@@ -30,7 +30,10 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { identities.Close() })
-	runner := orchestrator.NewRunner(store, identities, hub, models.NewResolver(store, "http://127.0.0.1:0", http.DefaultClient), logger)
+	runner := orchestrator.NewRunner(orchestrator.Options{
+		Store: store, Identities: identities, Hub: hub, Logger: logger,
+		Models: models.NewResolver(store, "http://127.0.0.1:0", http.DefaultClient),
+	})
 	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner}), store
 }
 

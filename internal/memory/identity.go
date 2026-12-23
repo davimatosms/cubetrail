@@ -77,14 +77,19 @@ func (s *IdentityStore) Read(slug string, file IdentityFile) (string, error) {
 
 // Write replaces the content of a file. Readers see either the old or the new text.
 func (s *IdentityStore) Write(slug string, file IdentityFile, content string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.write(slug, file, content)
+}
+
+// write must run with the lock held.
+func (s *IdentityStore) write(slug string, file IdentityFile, content string) error {
 	if err := checkSlug(slug); err != nil {
 		return err
 	}
 	if err := validateIdentity(content); err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.root.MkdirAll(slug, 0o700); err != nil {
 		return fmt.Errorf("salvar %s: %w", file, err)
 	}
@@ -97,6 +102,20 @@ func (s *IdentityStore) Write(slug string, file IdentityFile, content string) er
 		return fmt.Errorf("salvar %s: %w", file, err)
 	}
 	return nil
+}
+
+// AppendMemory adds one note to the end of the agent's memory.
+func (s *IdentityStore) AppendMemory(slug, note string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current, err := s.Read(slug, MemoryFile)
+	if err != nil {
+		return err
+	}
+	if current = strings.TrimRight(current, "\n"); current != "" {
+		current += "\n"
+	}
+	return s.write(slug, MemoryFile, current+"- "+note+"\n")
 }
 
 // Remove deletes every identity file of an agent, so that a future agent with the same

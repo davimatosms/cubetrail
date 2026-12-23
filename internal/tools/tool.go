@@ -1,0 +1,98 @@
+// Package tools gives agents the ability to act on the project.
+package tools
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+)
+
+// Risk says when a call needs the user's approval. The zero value is the strictest, so a
+// tool that forgets to classify itself is treated as sensitive.
+type Risk int
+
+const (
+	RiskAlwaysAsk     Risk = iota // Approval is required whatever the agent's permissions.
+	RiskFollowsPolicy             // The agent's permission for the action decides.
+	RiskNone                      // Never touches anything of the user's.
+)
+
+// Scope is where and on behalf of whom a tool runs.
+type Scope struct {
+	Agent    domain.Agent
+	ThreadID string
+	// Dir is the folder the agent may touch. Empty when there is none.
+	Dir string
+}
+
+// Spec describes a tool to the model.
+type Spec struct {
+	Name    string
+	Summary string // One line.
+	Schema  json.RawMessage
+	// Core tools are always sent with their schema. The others are loaded on demand.
+	Core bool
+}
+
+// Call is a validated request, ready to run. Preparing and running are separate steps so
+// that the user approves exactly what will happen.
+type Call struct {
+	Title   string // What will happen, for the user: "Alterar guard.go".
+	Action  domain.Action
+	Risk    Risk
+	Details any // Shown in the approval, such as a diff. Encoded as JSON.
+	Run     func(ctx context.Context) (string, error)
+}
+
+// NeedsApproval applies the agent's permissions to the call.
+func (c Call) NeedsApproval(agent domain.Agent) bool {
+	switch c.Risk {
+	case RiskNone:
+		return false
+	case RiskFollowsPolicy:
+		return agent.Permissions.PolicyFor(c.Action) != domain.PolicyAllow
+	default:
+		return true
+	}
+}
+
+// Tool is something an agent can do.
+type Tool interface {
+	Spec() Spec
+	// Prepare validates the arguments without causing any effect.
+	Prepare(ctx context.Context, scope Scope, arguments json.RawMessage) (Call, error)
+}
+
+// ErrNoProject means the tool needs a folder and the agent has none.
+var ErrNoProject = errors.New("nenhuma pasta de projeto disponível para este agente")
+
+// decodeArguments is strict, so that the model learns about misspelled fields.
+func decodeArguments[T any](raw json.RawMessage) (T, error) {
+	var arguments T
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&arguments); err != nil {
+		return arguments, fmt.Errorf("argumentos inválidos: %w", err)
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return arguments, errors.New("argumentos inválidos: envie um único objeto JSON")
+	}
+	return arguments, nil
+}
+
+// Truncate keeps the beginning and the end of a long output, where the useful part of
+// logs and files usually is, and says how much was left out.
+func Truncate(text string, limit int) string {
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	head := limit * 2 / 3
+	tail := limit - head
+	return fmt.Sprintf("%s\n[… %d caracteres omitidos …]\n%s", string(runes[:head]), len(runes)-limit, string(runes[len(runes)-tail:]))
+}
