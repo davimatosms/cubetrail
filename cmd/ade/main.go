@@ -8,7 +8,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -21,6 +20,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
@@ -70,9 +70,10 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	defer func() { err = errors.Join(err, identities.Close()) }()
 
 	hub := events.NewHub()
+	resolver := models.NewResolver(store, secrets.NewVault("CubeTrail"), ollamaURL)
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
-		Models: models.NewResolver(store, ollamaURL, &http.Client{}),
+		Models: resolver,
 		Tools:  tools.Builtin(identities),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
@@ -82,7 +83,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return err
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
 
 	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

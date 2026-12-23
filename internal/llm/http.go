@@ -41,9 +41,20 @@ func postForStream(ctx context.Context, client *http.Client, url string, headers
 	if response.StatusCode != http.StatusOK {
 		defer response.Body.Close()
 		content, _ := io.ReadAll(io.LimitReader(response.Body, maxErrorBodyBytes))
-		return nil, &APIError{StatusCode: response.StatusCode, Message: cleanErrorMessage(errorMessage(content), secret)}
+		return nil, NewAPIError(response.StatusCode, content, secret)
 	}
 	return response.Body, nil
+}
+
+// NewHTTPClient returns the client for provider requests. It refuses redirects, because Go
+// would resend headers such as X-Api-Key to the new address.
+func NewHTTPClient() *http.Client {
+	return &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+// NewAPIError reads the explanation in the body of a refused request.
+func NewAPIError(statusCode int, body []byte, secret string) *APIError {
+	return &APIError{StatusCode: statusCode, Message: cleanErrorMessage(errorMessage(body), secret)}
 }
 
 // errorMessage reads {"error": {"message": "..."}} and {"error": "..."}, or returns the raw text.

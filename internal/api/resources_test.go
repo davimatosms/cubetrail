@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,6 +14,8 @@ import (
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/secrets"
+	"github.com/zalando/go-keyring"
 )
 
 func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
@@ -30,11 +31,13 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { identities.Close() })
+	keyring.MockInit()
+	resolver := models.NewResolver(store, secrets.NewVault("CubeTrail"), "http://127.0.0.1:0")
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
-		Models: models.NewResolver(store, "http://127.0.0.1:0", http.DefaultClient),
+		Models: resolver,
 	})
-	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner}), store
+	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver}), store
 }
 
 // call sends a request, checks the status and decodes the answer.
@@ -139,4 +142,20 @@ func TestSettingsApplyWithoutRestart(t *testing.T) {
 	if settings := call(t, server, "GET", "/api/settings", "", 200); settings["max_steps"] != 12.0 || settings["tool_output_limit"] != 4000.0 {
 		t.Fatalf("got %v", settings)
 	}
+}
+
+func TestProviderKeysAreNeverReturned(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	const key = "chave-secreta-de-teste-1234"
+	if err := keyring.Set("CubeTrail", "provider/openai", key); err != nil {
+		t.Fatal(err)
+	}
+	body := respond(server, newRequest("GET", "/api/providers", "")).Body.String()
+	if strings.Contains(body, key) || !strings.Contains(body, `"id":"openai","name":"OpenAI","connected":true,"key_hint":"1234"`) {
+		t.Fatalf("got %s", body)
+	}
+	call(t, server, "DELETE", "/api/providers/openai/key", "", 204)
+	call(t, server, "GET", "/api/providers/openai/models", "", 400)
+	call(t, server, "PUT", "/api/providers/nada/key", `{"key":"x"}`, 404)
+	call(t, server, "PUT", "/api/providers/openai/key", `{"key":"com espaço"}`, 400)
 }

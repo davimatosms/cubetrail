@@ -14,6 +14,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
+	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 )
 
@@ -27,6 +28,7 @@ type Options struct {
 	Identities   *memory.IdentityStore
 	Hub          *events.Hub
 	Runner       *orchestrator.Runner
+	Models       *models.Resolver
 	SessionToken string
 	DevOrigin    string
 }
@@ -38,6 +40,7 @@ type Server struct {
 	identities *memory.IdentityStore
 	hub        *events.Hub
 	runner     *orchestrator.Runner
+	models     *models.Resolver
 	guard      guard
 	dataDir    string
 	mux        *http.ServeMux
@@ -56,6 +59,7 @@ func NewServer(options Options) *Server {
 		identities: options.Identities,
 		hub:        options.Hub,
 		runner:     options.Runner,
+		models:     options.Models,
 		dataDir:    options.DataDir,
 	}
 	server.commands = map[string]commandHandler{
@@ -72,6 +76,7 @@ func NewServer(options Options) *Server {
 	server.registerThreadRoutes()
 	server.registerSettingsRoutes()
 	server.registerApprovalRoutes()
+	server.registerProviderRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}

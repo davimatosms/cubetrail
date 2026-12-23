@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -29,9 +28,11 @@ type Selection struct {
 
 // Resolver finds the provider of each agent.
 type Resolver struct {
-	settings  SettingsReader
-	ollamaURL string
-	client    *http.Client
+	settings     SettingsReader
+	vault        Vault
+	ollamaURL    string
+	client       *http.Client
+	keyProviders []keyProvider
 }
 
 // SettingsReader gives the current preferences.
@@ -40,8 +41,8 @@ type SettingsReader interface {
 }
 
 // NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
-func NewResolver(settings SettingsReader, ollamaURL string, client *http.Client) *Resolver {
-	return &Resolver{settings: settings, ollamaURL: ollamaURL, client: client}
+func NewResolver(settings SettingsReader, vault Vault, ollamaURL string) *Resolver {
+	return &Resolver{settings: settings, vault: vault, ollamaURL: ollamaURL, client: llm.NewHTTPClient(), keyProviders: keyProviders()}
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the
@@ -62,10 +63,18 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, 
 		}
 		provider, model = ProviderOllama, installed
 	}
-	if provider != ProviderOllama {
-		return Selection{}, fmt.Errorf("provedor não configurado: %s", provider)
+	if provider == ProviderOllama {
+		return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model}, nil
 	}
-	return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model}, nil
+	cloud, err := r.keyProvider(provider)
+	if err != nil {
+		return Selection{}, err
+	}
+	key, err := r.key(cloud)
+	if err != nil {
+		return Selection{}, err
+	}
+	return Selection{Provider: cloud.connect(cloud.baseURL, key, r.client), ProviderName: provider, Model: model}, nil
 }
 
 func (r *Resolver) firstInstalledModel(ctx context.Context) (string, error) {
