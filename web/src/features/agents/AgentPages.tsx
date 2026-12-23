@@ -70,7 +70,7 @@ function EditAgent({ agent }: { agent: Agent }) {
         onSaved={goBack}
         onCancel={goBack}
         extraAction={
-          <Button variant="secondary" className="text-danger" onClick={() => setIsDeleting(true)}>
+          <Button variant="quietDanger" onClick={() => setIsDeleting(true)}>
             Apagar agente
           </Button>
         }

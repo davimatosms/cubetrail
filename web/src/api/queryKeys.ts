@@ -18,6 +18,8 @@ export const queryKeys = {
   ollamaModels: ["ollama", "models"],
   activity: ["activity"],
   connections: ["connections"],
+  appCatalog: ["app-catalog"],
+  appLogin: ["app-login"],
   soul: (agentId: string) => ["soul", agentId],
   memory: (agentId: string) => ["memory", agentId],
 } as const;

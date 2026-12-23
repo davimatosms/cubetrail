@@ -1,10 +1,11 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "danger";
+type ButtonVariant = "primary" | "secondary" | "danger" | "quietDanger";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "bg-ink text-ink-inverse hover:bg-white",
   secondary: "bg-control text-ink hover:bg-line",
+  quietDanger: "bg-control text-danger hover:bg-line",
   danger: "bg-danger text-ink-inverse hover:brightness-110",
 };
 

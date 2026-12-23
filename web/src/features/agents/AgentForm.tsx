@@ -5,6 +5,7 @@ import { ApiError } from "../../api/client";
 import type { Agent, WorkspaceMode } from "../../domain/agent";
 import type { Connection } from "../../domain/connection";
 import { ROUTES } from "../../routes";
+import { AppIcon } from "../../shared/apps/AppIcon";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 import { ModelSelect } from "../../shared/ui/ModelSelect";
@@ -88,6 +89,7 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
               {connections.map(({ id, name }) => (
                 <label key={id} className="flex h-12 cursor-pointer items-center gap-2.5 rounded-2xl border border-line bg-card px-4 has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
                   <input type="checkbox" checked={draft.connectionIds.includes(id)} onChange={() => toggleConnection(id)} className="peer sr-only" />
+                  <AppIcon name={name} size={28} />
                   {name}
                   <Check size={16} aria-hidden="true" className="hidden peer-checked:block" />
                 </label>

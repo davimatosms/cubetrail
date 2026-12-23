@@ -13,3 +13,15 @@ export interface Connection {
   tools: AppTool[];
   agent_ids: string[];
 }
+
+/** Como o app aceita ser conectado. */
+export type AppAccess = "login" | "own_client" | "token" | "none";
+
+/** App conhecido, cujo servidor MCP é mantido por quem faz o app. */
+export interface CatalogApp {
+  name: string;
+  url: string;
+  access: AppAccess[];
+  note?: string;
+  docs: string;
+}

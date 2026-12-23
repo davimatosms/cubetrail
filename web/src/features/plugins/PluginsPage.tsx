@@ -1,0 +1,174 @@
+import { Plus, Search } from "lucide-react";
+import { useState } from "react";
+import { useAppCatalog, useAppLogin, useCancelAppLogin, useConnections } from "../../api/connections";
+import { useAgents } from "../../api/conversations";
+import type { CatalogApp, Connection } from "../../domain/connection";
+import { APP_ARTWORK } from "../../shared/apps/appArtwork";
+import { AppIcon } from "../../shared/apps/AppIcon";
+import { ErrorNotice } from "../../shared/feedback/Notice";
+import { Mascot } from "../../shared/mascot/Mascot";
+import { Button } from "../../shared/ui/Button";
+import { Page } from "../../shared/ui/Page";
+import { ConnectAppDialog } from "./ConnectAppDialog";
+import { ManageConnectionDialog } from "./ManageConnectionDialog";
+
+export function PluginsPage() {
+  const connections = useConnections();
+  const catalog = useAppCatalog();
+  const login = useAppLogin();
+  const cancelLogin = useCancelAppLogin();
+  const [search, setSearch] = useState("");
+  const [connecting, setConnecting] = useState<CatalogApp | "other" | null>(null);
+  const [managingId, setManagingId] = useState<string | null>(null);
+  const [wasNotRevoked, setWasNotRevoked] = useState(false);
+  // O servidor guarda o resultado do último login. Só interessa o que terminou com esta tela aberta.
+  const [isFollowingLogin, setIsFollowingLogin] = useState(false);
+  if (login.data?.in_progress && !isFollowingLogin) setIsFollowingLogin(true);
+  const loginResult = isFollowingLogin && !login.data?.in_progress ? login.data : undefined;
+
+  const connected = connections.data ?? [];
+  const managed = connected.find(({ id }) => id === (managingId ?? loginResult?.connection_id));
+  const matches = (name: string) => name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"));
+  const visibleConnected = connected.filter(({ name }) => matches(name));
+  const available = (catalog.data ?? []).filter(({ name, url }) => matches(name) && !connected.some((connection) => connection.url === url));
+  const loadError = connections.error ?? catalog.error;
+
+  function closeManager() {
+    setManagingId(null);
+    setIsFollowingLogin(false);
+  }
+
+  return (
+    <Page
+      title="Plugins"
+      description="Conecte os apps que seus agentes podem usar."
+      action={
+        <label className="flex h-10 w-65 items-center gap-2.5 rounded-full border border-line bg-card px-4 focus-within:border-ink">
+          <Search size={18} aria-hidden="true" className="text-ink-muted" />
+          <input type="search" aria-label="Buscar app" placeholder="Buscar app" value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-muted" />
+        </label>
+      }
+    >
+      <div className="flex flex-col gap-8">
+        {loadError && <ErrorNotice error={loadError} />}
+        {login.data?.in_progress && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+            Termine o login no navegador.
+            <Button variant="secondary" onClick={() => cancelLogin.mutate()}>
+              Cancelar
+            </Button>
+          </div>
+        )}
+        {loginResult?.error && (
+          <ErrorNotice error={new Error(loginResult.error)}>
+            <Button variant="secondary" onClick={() => setIsFollowingLogin(false)}>
+              Fechar aviso
+            </Button>
+          </ErrorNotice>
+        )}
+        {wasNotRevoked && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+            O acesso foi apagado deste computador, mas o app não confirmou o fim dele. Para garantir, remova o CubeTrail nas configurações do app.
+            <Button variant="secondary" onClick={() => setWasNotRevoked(false)}>
+              Entendi
+            </Button>
+          </div>
+        )}
+        {visibleConnected.length > 0 && (
+          <section aria-label="Conectados">
+            <h2 className="mb-4 text-[15px] font-semibold">Conectados</h2>
+            <ul className="grid gap-4 xl:grid-cols-2">
+              {visibleConnected.map((connection) => (
+                <ConnectedApp key={connection.id} connection={connection} onManage={() => setManagingId(connection.id)} />
+              ))}
+            </ul>
+          </section>
+        )}
+        <section aria-label="Disponíveis">
+          <h2 className="mb-4 text-[15px] font-semibold">Disponíveis</h2>
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {available.map((app) => (
+              <li key={app.url} className="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-4.5">
+                <div className="flex items-center gap-3.5">
+                  <AppIcon name={app.name} />
+                  <div>
+                    <h3 className="font-medium">{app.name}</h3>
+                    <p className="text-[13px] text-ink-muted">{APP_ARTWORK[app.name]?.description}</p>
+                  </div>
+                </div>
+                <Button aria-label={`Conectar ${app.name}`} className="mt-auto self-end" onClick={() => setConnecting(app)}>
+                  Conectar
+                </Button>
+              </li>
+            ))}
+            <li className="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-4.5">
+              <div className="flex items-center gap-3.5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-control">
+                  <Plus aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-medium">Outro app</h3>
+                  <p className="text-[13px] text-ink-muted">Usar um servidor MCP próprio</p>
+                </div>
+              </div>
+              <Button variant="secondary" className="mt-auto self-end" onClick={() => setConnecting("other")}>
+                Adicionar
+              </Button>
+            </li>
+          </ul>
+        </section>
+      </div>
+      {connecting && (
+        <ConnectAppDialog
+          app={connecting === "other" ? undefined : connecting}
+          onConnected={({ id }) => {
+            setConnecting(null);
+            setManagingId(id);
+          }}
+          onClose={() => setConnecting(null)}
+        />
+      )}
+      {managed && !connecting && (
+        <ManageConnectionDialog
+          key={managed.id}
+          connection={managed}
+          onDisconnected={(revoked) => {
+            setWasNotRevoked(!revoked);
+            closeManager();
+          }}
+          onClose={closeManager}
+        />
+      )}
+    </Page>
+  );
+}
+
+function ConnectedApp({ connection, onManage }: { connection: Connection; onManage: () => void }) {
+  const { data: agents = [] } = useAgents();
+  const users = agents.filter(({ id }) => connection.agent_ids.includes(id));
+  return (
+    <li className="rounded-[18px] border border-line bg-card p-5">
+      <div className="flex items-center gap-4">
+        <AppIcon name={connection.name} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-medium">{connection.name}</h3>
+          <p className="text-[13px] text-ink-muted">
+            <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-success" />
+            Conectado, {connection.tools.length} {connection.tools.length === 1 ? "ferramenta" : "ferramentas"}
+          </p>
+        </div>
+        <Button variant="secondary" aria-label={`Gerenciar ${connection.name}`} onClick={onManage}>
+          Gerenciar
+        </Button>
+      </div>
+      <div className="mt-4 flex min-h-7 flex-wrap items-center gap-2 text-[13px] text-ink-muted">
+        {users.length > 0 ? "Quem pode usar" : "Nenhum agente pode usar ainda"}
+        {users.map((agent) => (
+          <span key={agent.id} role="img" aria-label={agent.name} title={agent.name}>
+            <Mascot agent={agent} size={28} />
+          </span>
+        ))}
+      </div>
+    </li>
+  );
+}
