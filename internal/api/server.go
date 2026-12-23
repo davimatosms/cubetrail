@@ -12,9 +12,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 )
 
@@ -29,21 +31,26 @@ type Options struct {
 	Hub          *events.Hub
 	Runner       *orchestrator.Runner
 	Models       *models.Resolver
+	Ollama       *ollama.Client
+	Downloads    *ollama.Downloads
 	SessionToken string
 	DevOrigin    string
 }
 
 // Server routes the requests of the interface.
 type Server struct {
-	logger     *slog.Logger
-	store      *memory.Store
-	identities *memory.IdentityStore
-	hub        *events.Hub
-	runner     *orchestrator.Runner
-	models     *models.Resolver
-	guard      guard
-	dataDir    string
-	mux        *http.ServeMux
+	logger      *slog.Logger
+	store       *memory.Store
+	identities  *memory.IdentityStore
+	hub         *events.Hub
+	runner      *orchestrator.Runner
+	models      *models.Resolver
+	ollama      *ollama.Client
+	downloads   *ollama.Downloads
+	openBrowser func(ctx context.Context, address string) error
+	guard       guard
+	dataDir     string
+	mux         *http.ServeMux
 
 	commands map[string]commandHandler
 	sockets  sync.WaitGroup
@@ -52,15 +59,18 @@ type Server struct {
 // NewServer registers every route.
 func NewServer(options Options) *Server {
 	server := &Server{
-		logger:     options.Logger,
-		guard:      guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
-		mux:        http.NewServeMux(),
-		store:      options.Store,
-		identities: options.Identities,
-		hub:        options.Hub,
-		runner:     options.Runner,
-		models:     options.Models,
-		dataDir:    options.DataDir,
+		logger:      options.Logger,
+		guard:       guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
+		mux:         http.NewServeMux(),
+		store:       options.Store,
+		identities:  options.Identities,
+		hub:         options.Hub,
+		runner:      options.Runner,
+		models:      options.Models,
+		ollama:      options.Ollama,
+		downloads:   options.Downloads,
+		openBrowser: desktop.OpenBrowser,
+		dataDir:     options.DataDir,
 	}
 	server.commands = map[string]commandHandler{
 		"user.message":      server.sendUserMessage,
@@ -77,6 +87,7 @@ func NewServer(options Options) *Server {
 	server.registerSettingsRoutes()
 	server.registerApprovalRoutes()
 	server.registerProviderRoutes()
+	server.registerOllamaRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}

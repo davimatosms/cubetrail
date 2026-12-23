@@ -13,6 +13,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/zalando/go-keyring"
@@ -33,11 +34,14 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 	t.Cleanup(func() { identities.Close() })
 	keyring.MockInit()
 	resolver := models.NewResolver(store, secrets.NewVault("CubeTrail"), "http://127.0.0.1:0")
+	localModels := ollama.NewClient("http://127.0.0.1:0")
+	downloads := ollama.NewDownloads(localModels, hub)
+	t.Cleanup(downloads.Close)
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver,
 	})
-	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver}), store
+	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, Downloads: downloads}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

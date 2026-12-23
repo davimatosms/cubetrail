@@ -3,20 +3,19 @@ package models
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/llm"
+	"github.com/davimatosms/cubetrail/internal/ollama"
 )
 
 // ProviderOllama identifies the models that run on this computer.
 const ProviderOllama = "ollama"
 
 var (
-	errOllamaUnavailable = errors.New("o Ollama não respondeu, confira se ele está aberto")
-	errNoModel           = errors.New("nenhum modelo instalado no Ollama")
+	errNoModel = errors.New("nenhum modelo instalado no Ollama")
 )
 
 // Selection is a model ready to be called.
@@ -31,6 +30,7 @@ type Resolver struct {
 	settings     SettingsReader
 	vault        Vault
 	ollamaURL    string
+	ollama       *ollama.Client
 	client       *http.Client
 	keyProviders []keyProvider
 }
@@ -42,7 +42,7 @@ type SettingsReader interface {
 
 // NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
 func NewResolver(settings SettingsReader, vault Vault, ollamaURL string) *Resolver {
-	return &Resolver{settings: settings, vault: vault, ollamaURL: ollamaURL, client: llm.NewHTTPClient(), keyProviders: keyProviders()}
+	return &Resolver{settings: settings, vault: vault, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the
@@ -78,25 +78,12 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, 
 }
 
 func (r *Resolver) firstInstalledModel(ctx context.Context) (string, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, r.ollamaURL+"/api/tags", nil)
+	installed, err := r.ollama.Models(ctx)
 	if err != nil {
 		return "", err
 	}
-	response, err := r.client.Do(request)
-	if err != nil {
-		return "", errors.Join(errOllamaUnavailable, err)
-	}
-	defer response.Body.Close()
-	var installed struct {
-		Models []struct {
-			Name string `json:"name"`
-		} `json:"models"`
-	}
-	if err := json.NewDecoder(response.Body).Decode(&installed); err != nil {
-		return "", errors.Join(errOllamaUnavailable, err)
-	}
-	if len(installed.Models) == 0 {
+	if len(installed) == 0 {
 		return "", errNoModel
 	}
-	return installed.Models[0].Name, nil
+	return installed[0].Name, nil
 }

@@ -22,6 +22,7 @@ const (
 	ToolResult       Type = "tool.result"
 	ApprovalRequired Type = "approval.required"
 	ApprovalResolved Type = "approval.resolved"
+	OllamaDownload   Type = "ollama.download"
 	AgentError       Type = "agent.error"
 	CommandError     Type = "command.error"
 )
