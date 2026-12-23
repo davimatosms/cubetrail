@@ -1,6 +1,8 @@
 import type { Agent } from "../../domain/agent";
 import type { TimelineItem } from "../../domain/timeline";
+import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
+import { ApprovalCard } from "../approvals/ApprovalCard";
 import { MessageBubble } from "./MessageBubble";
 import { ToolActivityLine } from "./ToolActivityLine";
 
@@ -8,9 +10,10 @@ interface TimelineEntryProps {
   item: TimelineItem;
   owner: Agent;
   agents: Agent[];
+  onOpenFiles: (files: FileChange[]) => void;
 }
 
-export function TimelineEntry({ item, owner, agents }: TimelineEntryProps) {
+export function TimelineEntry({ item, owner, agents, onOpenFiles }: TimelineEntryProps) {
   switch (item.type) {
     case "day":
       return <p className="self-center text-xs text-ink-muted">{formatDay(item.date, new Date())}</p>;
@@ -24,6 +27,6 @@ export function TimelineEntry({ item, owner, agents }: TimelineEntryProps) {
     case "toolActivity":
       return <ToolActivityLine text={item.text} status={item.status} output={item.output} />;
     case "approval":
-      return null;
+      return <ApprovalCard approval={item.approval} onOpenFiles={onOpenFiles} />;
   }
 }

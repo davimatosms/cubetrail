@@ -1,4 +1,4 @@
-import type { FileChange } from "./fileChange";
+import { revealHiddenCharacters, type FileChange } from "./fileChange";
 
 export type ApprovalDecision = "approved" | "rejected";
 export type ApprovalStatus = "pending" | "expired" | ApprovalDecision;
@@ -53,6 +53,7 @@ const FACT_LABELS: Record<string, string> = {
   remote: "Repositório remoto",
   url: "Endereço",
   branch: "Branch",
+  created: "Arquivo novo",
   commits: "Commits",
   more: "Há mais commits além destes",
 };
@@ -60,16 +61,19 @@ const FACT_LABELS: Record<string, string> = {
 function describeCommit(question: string, details: Record<string, unknown>): ApprovalDescription {
   const files = (details.files as unknown[]).filter(isRecord);
   const withoutDiff = files.filter((file) => !isFileChange(file)).map((file) => String(file.path));
-  const facts: ApprovalFact[] = [{ label: "Mensagem", value: String(details.message ?? "") }];
+  const facts: ApprovalFact[] = [
+    { label: "Branch", value: String(details.branch ?? ""), isCode: true },
+    { label: "Mensagem", value: String(details.message ?? "") },
+  ];
   if (withoutDiff.length > 0) facts.push({ label: "Sem comparação disponível", value: withoutDiff.join("\n"), isCode: true });
   return { question, facts, files: files.filter(isFileChange) };
 }
 
 function formatValue(value: unknown): string {
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return revealHiddenCharacters(value);
   if (value === true) return "sim";
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join("\n");
-  return JSON.stringify(value, null, 2);
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return revealHiddenCharacters(value.join("\n"));
+  return revealHiddenCharacters(JSON.stringify(value, null, 2));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

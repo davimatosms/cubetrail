@@ -1,0 +1,63 @@
+import { useDecideApproval } from "../../api/useDecideApproval";
+import { describeApproval, type Approval, type ApprovalStatus } from "../../domain/approval";
+import { describeFileChanges, type FileChange } from "../../domain/fileChange";
+import { ErrorNotice } from "../../shared/feedback/Notice";
+import { Button } from "../../shared/ui/Button";
+
+const OUTCOMES: Record<Exclude<ApprovalStatus, "pending">, { text: string; className: string }> = {
+  approved: { text: "Você aprovou", className: "text-success" },
+  rejected: { text: "Você recusou", className: "text-danger" },
+  expired: { text: "Expirou sem resposta", className: "text-ink-muted" },
+};
+
+interface ApprovalCardProps {
+  approval: Approval;
+  onOpenFiles: (files: FileChange[]) => void;
+}
+
+export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
+  const decide = useDecideApproval();
+  const { question, facts, files } = describeApproval(approval);
+  const isPending = approval.status === "pending";
+
+  return (
+    <section aria-label={question} className="w-full max-w-lg self-start rounded-[20px] border border-line bg-card p-4">
+      <h2 className="flex items-baseline gap-2.5 text-[15px] font-semibold wrap-anywhere">
+        {isPending && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention" />}
+        {question}
+      </h2>
+      {files.length > 0 && (
+        <button type="button" onClick={() => onOpenFiles(files)} className="mt-1 text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
+          Ver mudança: {describeFileChanges(files)}
+        </button>
+      )}
+      {facts.length > 0 && (
+        <dl className="mt-3 flex flex-col gap-2.5 text-[13px]">
+          {facts.map(({ label, value, isCode }) => (
+            <div key={label}>
+              <dt className="text-ink-muted">{label}</dt>
+              <dd className={`mt-0.5 max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere ${isCode ? "rounded-lg bg-canvas px-3 py-2 font-mono text-xs" : ""}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {approval.status === "pending" ? (
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Button disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved" })}>
+            Aprovar
+          </Button>
+          <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "rejected" })}>
+            Recusar
+          </Button>
+        </div>
+      ) : (
+        <p className={`mt-3 text-[13px] font-medium ${OUTCOMES[approval.status].className}`}>{OUTCOMES[approval.status].text}</p>
+      )}
+      {decide.error && (
+        <div className="mt-3">
+          <ErrorNotice error={decide.error} />
+        </div>
+      )}
+    </section>
+  );
+}

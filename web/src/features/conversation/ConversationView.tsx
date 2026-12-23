@@ -1,15 +1,21 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { useSendMessage } from "../../api/useSendMessage";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
+import { describeApproval } from "../../domain/approval";
+import type { FileChange } from "../../domain/fileChange";
 import { buildTimeline } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
+import { FileChangePanel } from "../approvals/FileChangePanel";
 import { ConversationHeader } from "./ConversationHeader";
 import { MessageComposer } from "./MessageComposer";
 import { Timeline } from "./Timeline";
 import { TimelineEntry } from "./TimelineEntry";
+
+/** Largura em que a mudança cabe ao lado da conversa sem cobri-la. */
+const SIDE_BY_SIDE_MIN_WIDTH = 1024;
 
 interface ConversationViewProps {
   agent: Agent;
@@ -19,23 +25,27 @@ interface ConversationViewProps {
 
 export function ConversationView({ agent, agents, thread }: ConversationViewProps) {
   const { sendCommand } = useLive();
+  const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
   const { sendMessage, error } = useSendMessage(agent.id, thread);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel">
-      {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} /> : <NewConversation agent={agent} />}
-      {error !== null && (
-        <div className="px-4 pt-2">
-          <ErrorNotice error={error} />
-        </div>
-      )}
-      <MessageComposer
-        agentName={agent.name}
-        isBusy={thread?.busy ?? false}
-        onSend={sendMessage}
-        onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
-      />
-    </main>
+    <>
+      <main className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel">
+        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} /> : <NewConversation agent={agent} />}
+        {error !== null && (
+          <div className="px-4 pt-2">
+            <ErrorNotice error={error} />
+          </div>
+        )}
+        <MessageComposer
+          agentName={agent.name}
+          isBusy={thread?.busy ?? false}
+          onSend={sendMessage}
+          onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
+        />
+      </main>
+      {openFiles.length > 0 && <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => setOpenFiles([])} />}
+    </>
   );
 }
 
@@ -48,7 +58,14 @@ function NewConversation({ agent }: { agent: Agent }) {
   );
 }
 
-function ThreadTimeline({ agent, agents, thread }: { agent: Agent; agents: Agent[]; thread: Thread }) {
+interface ThreadTimelineProps {
+  agent: Agent;
+  agents: Agent[];
+  thread: Thread;
+  onOpenFiles: (files: FileChange[]) => void;
+}
+
+function ThreadTimeline({ agent, agents, thread, onOpenFiles }: ThreadTimelineProps) {
   const messages = useMessages(thread.id);
   const { data: approvals = [] } = useThreadApprovals(thread.id);
   const draft = useDraft(thread.id);
@@ -57,9 +74,19 @@ function ThreadTimeline({ agent, agents, thread }: { agent: Agent; agents: Agent
     [messages.data, approvals, draft, thread.busy],
   );
 
+  const pendingApproval = approvals.find(({ status }) => status === "pending");
+
+  // Abre sozinha a mudança que espera resposta. Se a pessoa fechar, não insiste.
+  const shownApprovalRef = useRef<string>(undefined);
+  useEffect(() => {
+    if (!pendingApproval || shownApprovalRef.current === pendingApproval.id || window.innerWidth < SIDE_BY_SIDE_MIN_WIDTH) return;
+    shownApprovalRef.current = pendingApproval.id;
+    onOpenFiles(describeApproval(pendingApproval).files);
+  }, [pendingApproval, onOpenFiles]);
+
   return (
     <>
-      <ConversationHeader agent={agent} isWaitingForUser={approvals.some(({ status }) => status === "pending")} isBusy={thread.busy} />
+      <ConversationHeader agent={agent} isWaitingForUser={pendingApproval !== undefined} isBusy={thread.busy} />
       {messages.error && (
         <div className="px-4">
           <ErrorNotice error={messages.error} />
@@ -68,7 +95,7 @@ function ThreadTimeline({ agent, agents, thread }: { agent: Agent; agents: Agent
       <Timeline
         label={`Conversa com ${agent.name}`}
         items={items}
-        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} />}
+        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} />}
         hasOlder={messages.hasNextPage}
         isLoadingOlder={messages.isFetchingNextPage}
         onLoadOlder={() => void messages.fetchNextPage()}
