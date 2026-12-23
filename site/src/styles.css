@@ -1,0 +1,168 @@
+:root {
+  color-scheme: dark;
+  --ink: #f2f2f2;
+  --muted: #a3a3a3;
+  --card: #161616;
+  --panel: #0e0e0e;
+  --control: #2a2a2a;
+  --line: #2a2a2a;
+  --violet: #8b78ff;
+  --blue: #45a8ff;
+  --teal: #4fe0c0;
+  --pink: #ff94bd;
+  --attention: #ff9a4a;
+  --success: #5fe0b0;
+  --danger: #ff8fa3;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 32px;
+}
+
+body {
+  background: #000;
+  color: var(--ink);
+  font: 17px/1.55 "Inter Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(34px, 4.2vw, 52px);
+  font-weight: 650;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.page {
+  width: min(1200px, 100% - 40px);
+  margin-inline: auto;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #111;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.button {
+  display: inline-block;
+  padding: 11px 26px;
+  border-radius: 999px;
+  background: var(--control);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #383838;
+}
+
+.button-primary {
+  background: var(--ink);
+  color: #111;
+}
+
+.button-primary:hover {
+  background: #fff;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  padding-block: 28px;
+}
+
+.topbar .logo {
+  margin-right: auto;
+  border-radius: 8px;
+}
+
+.topbar .logo img {
+  width: 197px;
+  height: 44px;
+}
+
+.topbar .section-link {
+  color: var(--muted);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.topbar .section-link:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .topbar .section-link {
+    display: none;
+  }
+}
+
+.hero {
+  padding-top: clamp(48px, 7vw, 96px);
+}
+
+.hero h1 {
+  font-size: clamp(42px, 6.6vw, 84px);
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 900px) {
+  .hero h1 span {
+    display: block;
+  }
+}
+
+.lead {
+  max-width: 620px;
+  margin-top: 28px;
+  font-size: clamp(17px, 1.6vw, 20px);
+}

@@ -10,7 +10,7 @@ interface ConversationHeaderProps {
 export function ConversationHeader({ agent, isWaitingForUser, isBusy }: ConversationHeaderProps) {
   const status = isWaitingForUser ? "Esperando sua resposta" : isBusy ? "Trabalhando…" : agent.role;
   return (
-    <header className="flex flex-col items-center -mt-6 px-4 pb-3 text-center">
+    <header className="flex flex-col items-center px-4 pb-3 text-center">
       <Mascot agent={agent} size={76} />
       <h1 className="mt-2 text-[15px] font-semibold">{agent.name}</h1>
       <p role="status" className={`text-[13px] ${isWaitingForUser ? "font-medium text-attention" : "text-ink-muted"}`}>
