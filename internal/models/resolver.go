@@ -29,18 +29,32 @@ type Selection struct {
 
 // Resolver finds the provider of each agent.
 type Resolver struct {
+	settings  SettingsReader
 	ollamaURL string
 	client    *http.Client
 }
 
-// NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
-func NewResolver(ollamaURL string, client *http.Client) *Resolver {
-	return &Resolver{ollamaURL: ollamaURL, client: client}
+// SettingsReader gives the current preferences.
+type SettingsReader interface {
+	Settings(ctx context.Context) (domain.Settings, error)
 }
 
-// Resolve returns the agent's model, or the first one installed in Ollama when the agent has none.
+// NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
+func NewResolver(settings SettingsReader, ollamaURL string, client *http.Client) *Resolver {
+	return &Resolver{settings: settings, ollamaURL: ollamaURL, client: client}
+}
+
+// Resolve returns the agent's model. An agent without one uses the default of the
+// settings, or the first model installed in Ollama when there is no default.
 func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, error) {
 	provider, model := agent.Provider, agent.Model
+	if provider == "" {
+		settings, err := r.settings.Settings(ctx)
+		if err != nil {
+			return Selection{}, err
+		}
+		provider, model = settings.ComplexModel.Provider, settings.ComplexModel.Model
+	}
 	if provider == "" {
 		installed, err := r.firstInstalledModel(ctx)
 		if err != nil {

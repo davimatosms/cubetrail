@@ -30,8 +30,8 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { identities.Close() })
-	runner := orchestrator.NewRunner(store, identities, hub, models.NewResolver("http://127.0.0.1:0", http.DefaultClient), logger)
-	return newTestServer(Options{Store: store, Identities: identities, Hub: hub, Runner: runner}), store
+	runner := orchestrator.NewRunner(store, identities, hub, models.NewResolver(store, "http://127.0.0.1:0", http.DefaultClient), logger)
+	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner}), store
 }
 
 // call sends a request, checks the status and decodes the answer.
@@ -119,5 +119,21 @@ func TestErrorsFollowOneFormat(t *testing.T) {
 	body := respond(server, newRequest("GET", "/api/threads/x", "")).Body.String()
 	if strings.TrimSpace(body) != `{"error":{"code":"not_found","message":"conversa: não encontrado"}}` {
 		t.Fatalf("got %s", body)
+	}
+}
+
+func TestSettingsApplyWithoutRestart(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	project := t.TempDir()
+	body := fmt.Sprintf(`{"project_dir":%q,"max_steps":12,"complex_model":{"provider":"ollama","model":"qwen3:8b"}}`, project)
+	call(t, server, "PATCH", "/api/settings", body, 200)
+	if agent := call(t, server, "POST", "/api/agents", `{"name":"Novo","color":"red","accessory":"none"}`, 201); agent["max_steps"] != 12.0 {
+		t.Fatalf("new agent ignored the default: %v", agent["max_steps"])
+	}
+	for _, bad := range []string{`{"project_dir":"/"}`, `{"max_steps":0}`, `{"tool_output_limit":1}`, `{"simple_model":{"provider":"ollama"}}`} {
+		call(t, server, "PATCH", "/api/settings", bad, 400)
+	}
+	if settings := call(t, server, "GET", "/api/settings", "", 200); settings["max_steps"] != 12.0 || settings["tool_output_limit"] != 4000.0 {
+		t.Fatalf("got %v", settings)
 	}
 }

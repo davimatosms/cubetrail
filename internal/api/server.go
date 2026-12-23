@@ -22,6 +22,7 @@ const shutdownTimeout = 10 * time.Second
 // Options configures the server.
 type Options struct {
 	Logger       *slog.Logger
+	DataDir      string
 	Store        *memory.Store
 	Identities   *memory.IdentityStore
 	Hub          *events.Hub
@@ -38,6 +39,7 @@ type Server struct {
 	hub        *events.Hub
 	runner     *orchestrator.Runner
 	guard      guard
+	dataDir    string
 	mux        *http.ServeMux
 
 	commands map[string]commandHandler
@@ -54,6 +56,7 @@ func NewServer(options Options) *Server {
 		identities: options.Identities,
 		hub:        options.Hub,
 		runner:     options.Runner,
+		dataDir:    options.DataDir,
 	}
 	server.commands = map[string]commandHandler{
 		"user.message": server.sendUserMessage,
@@ -66,6 +69,7 @@ func NewServer(options Options) *Server {
 	server.handle("GET /auth", server.guard.startSession)
 	server.registerAgentRoutes()
 	server.registerThreadRoutes()
+	server.registerSettingsRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}

@@ -101,7 +101,11 @@ func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &request); err != nil {
 		return err
 	}
-	var draft domain.Agent
+	settings, err := s.store.Settings(r.Context())
+	if err != nil {
+		return err
+	}
+	draft := domain.Agent{MaxSteps: settings.MaxSteps}
 	request.applyTo(&draft)
 	agent, err := domain.NewAgent(draft, time.Now().UTC())
 	if err != nil {
