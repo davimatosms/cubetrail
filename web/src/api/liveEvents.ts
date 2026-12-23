@@ -36,6 +36,7 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       // Uma leitura que começou antes deste evento chegaria sem a mensagem.
       if (client.isFetching({ queryKey: queryKeys.messages(threadId) })) void client.invalidateQueries({ queryKey: queryKeys.messages(threadId) });
       void client.invalidateQueries({ queryKey: queryKeys.threads });
+      void client.invalidateQueries({ queryKey: queryKeys.activity });
       return;
     }
     case "message.start": {

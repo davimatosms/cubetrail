@@ -21,7 +21,7 @@ export function formatMoment(date: Date, now: Date): string {
   return `${describeDay(date, now)}, ${timeFormatter.format(date)}`;
 }
 
-function describeDay(date: Date, now: Date): string {
+export function describeDay(date: Date, now: Date): string {
   const startOf = (day: Date) => Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
   const daysAhead = (startOf(date) - startOf(now)) / 86_400_000;
   const nearby = { "-1": "Ontem", "0": "Hoje", "1": "Amanhã" }[String(daysAhead)];

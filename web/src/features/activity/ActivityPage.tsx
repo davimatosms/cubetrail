@@ -1,0 +1,131 @@
+import { useState } from "react";
+import { Link } from "react-router";
+import { useActivity } from "../../api/activity";
+import { useAgents, usePendingApprovals } from "../../api/conversations";
+import { describeActivity, type Activity } from "../../domain/activity";
+import type { Agent } from "../../domain/agent";
+import type { FileChange } from "../../domain/fileChange";
+import { buildThreadPath } from "../../routes";
+import { ErrorNotice } from "../../shared/feedback/Notice";
+import { Mascot } from "../../shared/mascot/Mascot";
+import { describeDay } from "../../shared/time/formatActivityTime";
+import { Button } from "../../shared/ui/Button";
+import { Select } from "../../shared/ui/Select";
+import { ApprovalCard } from "../approvals/ApprovalCard";
+import { FileChangePanel } from "../approvals/FileChangePanel";
+import { UsagePanel } from "./UsagePanel";
+
+export function ActivityPage() {
+  const { data: agents = [] } = useAgents();
+  const [agentId, setAgentId] = useState("");
+  const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
+
+  return (
+    <div className="flex min-w-0 flex-1 gap-1 max-xl:flex-col max-xl:overflow-y-auto">
+      <main className="min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel px-12 py-9 max-xl:overflow-visible max-lg:px-5">
+        <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-[26px] leading-tight font-semibold">Atividade</h1>
+          <Select aria-label="Filtrar por agente" value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-44">
+            <option value="">Todos os agentes</option>
+            {agents.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        </header>
+        <div className="flex flex-col gap-8">
+          <PendingSection agents={agents} agentId={agentId} onOpenFiles={setOpenFiles} />
+          <HistorySection agents={agents} agentId={agentId} />
+        </div>
+      </main>
+      {openFiles.length > 0 ? <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => setOpenFiles([])} /> : <UsagePanel />}
+    </div>
+  );
+}
+
+interface SectionProps {
+  agents: Agent[];
+  /** Vazio quando não há filtro. */
+  agentId: string;
+}
+
+/** O cartão é o mesmo da conversa: quem aprova precisa ver tudo o que vai acontecer. */
+function PendingSection({ agents, agentId, onOpenFiles }: SectionProps & { onOpenFiles: (files: FileChange[]) => void }) {
+  const { data: approvals = [], error } = usePendingApprovals();
+  const visible = approvals.filter((approval) => !agentId || approval.agent_id === agentId);
+  if (error) return <ErrorNotice error={error} />;
+  if (visible.length === 0) return null;
+
+  return (
+    <section aria-label="Esperando você">
+      <h2 className="mb-4 text-[15px] font-semibold text-attention">Esperando você</h2>
+      <ul className="flex flex-col gap-4">
+        {visible.map((approval) => {
+          const agent = agents.find(({ id }) => id === approval.agent_id);
+          return (
+            <li key={approval.id} className="flex items-start gap-4">
+              {agent && (
+                <Link to={buildThreadPath(agent.id, approval.thread_id)} aria-label={`Abrir conversa com ${agent.name}`} title={agent.name} className="mt-2 rounded-xl">
+                  <Mascot agent={agent} size={40} />
+                </Link>
+              )}
+              <ApprovalCard approval={approval} onOpenFiles={onOpenFiles} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function HistorySection({ agents, agentId }: SectionProps) {
+  const { data, error, isFetchingNextPage, hasNextPage, fetchNextPage } = useActivity(agentId);
+  if (error) return <ErrorNotice error={error} />;
+  if (!data) return null;
+  const activities = data.pages.flatMap(({ activity }) => activity);
+  if (activities.length === 0) return <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nada por aqui ainda. O que os agentes fizerem aparece nesta lista.</p>;
+
+  return (
+    <>
+      {Object.entries(Object.groupBy(activities, ({ at }) => describeDay(new Date(at), new Date()))).map(([day, entries = []]) => (
+        <section key={day} aria-label={day}>
+          <h2 className="mb-2 text-[15px] font-semibold">{day}</h2>
+          <ul className="divide-y divide-line">
+            {entries.map((activity) => (
+              <ActivityRow key={activity.id} activity={activity} agent={agents.find(({ id }) => id === activity.agent_id)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {hasNextPage && (
+        <Button variant="secondary" className="self-center" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+          Ver mais antigas
+        </Button>
+      )}
+    </>
+  );
+}
+
+const timeFormatter = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+function ActivityRow({ activity, agent }: { activity: Activity; agent?: Agent }) {
+  if (!agent) return null;
+  const isFailure = activity.status === "failed";
+  return (
+    <li>
+      <Link to={buildThreadPath(agent.id, activity.thread_id)} className="flex items-center gap-5 rounded-xl px-1 py-3 hover:bg-card">
+        <Mascot agent={agent} size={36} />
+        <span className="min-w-0 flex-1">
+          <span className="flex justify-between gap-3">
+            <span className="font-medium">{agent.name}</span>
+            <time dateTime={activity.at} className="text-[13px] text-ink-muted">
+              {timeFormatter.format(new Date(activity.at))}
+            </time>
+          </span>
+          <span className={`block truncate text-[13px] ${isFailure ? "text-danger" : "text-ink-muted"}`}>{describeActivity(activity)}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
