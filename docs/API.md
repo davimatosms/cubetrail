@@ -39,6 +39,7 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 |---|---|
 | `GET /api/onboarding` | `done`, `project`, `ready_providers` e `missing`, com `project`, `ai` ou `model` |
 | `POST /api/onboarding/project` | Confere `{dir}` sem escolher a pasta: `valid`, `reason`, `git` e `branch` |
+| `POST /api/onboarding/choose-folder` | Abre o seletor de pastas do sistema e responde como a rota acima. `dir` vem vazio se a pessoa desistir |
 | `POST /api/onboarding/complete` | Conclui, ou responde `onboarding_incomplete` |
 
 ## Agentes

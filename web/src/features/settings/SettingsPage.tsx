@@ -2,7 +2,10 @@ import { Page } from "../../shared/ui/Page";
 import { AccountsSection } from "./AccountsSection";
 import { DefaultModelsSection } from "./DefaultModelsSection";
 import { KeysSection } from "./KeysSection";
+import { LimitsSection } from "./LimitsSection";
+import { NotificationsSection } from "./NotificationsSection";
 import { OllamaSection } from "./OllamaSection";
+import { ProjectSection } from "./ProjectSection";
 
 export function SettingsPage() {
   return (
@@ -13,6 +16,11 @@ export function SettingsPage() {
           <OllamaSection />
           <DefaultModelsSection />
           <KeysSection />
+        </div>
+        <div className="flex min-w-0 flex-col gap-8">
+          <ProjectSection />
+          <LimitsSection />
+          <NotificationsSection />
         </div>
       </div>
     </Page>

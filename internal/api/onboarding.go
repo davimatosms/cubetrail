@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/git"
 	"github.com/davimatosms/cubetrail/internal/models"
@@ -32,6 +33,7 @@ type projectResponse struct {
 func (s *Server) registerOnboardingRoutes() {
 	s.handle("GET /api/onboarding", s.getOnboarding)
 	s.handle("POST /api/onboarding/project", s.inspectProject)
+	s.handle("POST /api/onboarding/choose-folder", s.chooseFolder)
 	s.handle("POST /api/onboarding/complete", s.completeOnboarding)
 }
 
@@ -63,6 +65,28 @@ func (s *Server) inspectProject(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	project, err := s.describeProject(r.Context(), request.Dir)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, project)
+	return nil
+}
+
+// chooseFolder opens the chooser of the system, because a browser never tells the path of a
+// folder. The project is empty when the user gives up.
+func (s *Server) chooseFolder(w http.ResponseWriter, r *http.Request) error {
+	if !s.choosingFolder.TryLock() {
+		return &apiError{Status: http.StatusConflict, Code: "conflict", Message: "o seletor de pastas já está aberto"}
+	}
+	defer s.choosingFolder.Unlock()
+	dir, err := desktop.ChooseFolder(r.Context())
+	if errors.Is(err, desktop.ErrNoFolderChooser) {
+		return &apiError{Status: http.StatusConflict, Code: "conflict", Message: err.Error()}
+	}
+	if err != nil {
+		return err
+	}
+	project, err := s.describeProject(r.Context(), dir)
 	if err != nil {
 		return err
 	}

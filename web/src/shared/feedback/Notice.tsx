@@ -4,7 +4,7 @@ import { getErrorMessage } from "../../api/client";
 export function ErrorNotice({ error, children }: { error: unknown; children?: ReactNode }) {
   return (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-danger">
-      <span>{getErrorMessage(error)}</span>
+      <span className="first-letter:uppercase">{getErrorMessage(error)}</span>
       {children}
     </div>
   );

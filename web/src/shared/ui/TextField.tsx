@@ -21,7 +21,7 @@ export function TextField({ label, hint, error, className = "", ...props }: Text
         {...props}
       />
       {(error || hint) && (
-        <p id={`${id}-note`} className={`mt-1.5 text-[13px] ${error ? "text-danger" : "text-ink-muted"}`}>
+        <p id={`${id}-note`} className={`mt-1.5 text-[13px] first-letter:uppercase ${error ? "text-danger" : "text-ink-muted"}`}>
           {error ?? hint}
         </p>
       )}

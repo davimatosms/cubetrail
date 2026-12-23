@@ -67,7 +67,9 @@ type Server struct {
 	mux         *http.ServeMux
 
 	commands map[string]commandHandler
-	sockets  sync.WaitGroup
+
+	choosingFolder sync.Mutex // Only one chooser at a time.
+	sockets        sync.WaitGroup
 }
 
 // NewServer registers every route.

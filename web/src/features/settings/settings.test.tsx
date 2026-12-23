@@ -48,3 +48,29 @@ it("separa provedor e modelo só na primeira barra", () => {
   expect(decodeModelChoice("")).toEqual({ provider: "", model: "" });
   expect([formatBytes(4_683_087_332), formatBytes(350_000_000)]).toEqual(["4,7 GB", "350 MB"]);
 });
+
+it("explica a pasta recusada e só salva a que serve", async () => {
+  const server = new FakeServer()
+    .on("POST /api/onboarding/project", (body: unknown) => {
+      const { dir } = body as { dir: string };
+      return dir === "/bom" ? { dir, valid: true, git: false } : { dir, valid: false, git: false, reason: "a pasta não existe" };
+    });
+  const user = renderApp(server, "/configuracoes");
+  await user.click(await screen.findByRole("button", { name: "Digitar caminho" }));
+  const field = screen.getByLabelText("Caminho completo");
+  await user.clear(field);
+  await user.type(field, "/ruim{Enter}");
+  expect(await screen.findByText("a pasta não existe")).toBeInTheDocument();
+  await user.clear(field);
+  await user.type(field, "/bom{Enter}");
+  await waitFor(() => expect(server.requests.at(-1)).toEqual({ route: "PATCH /api/settings", body: { project_dir: "/bom" } }));
+});
+
+it("mostra o limite recusado no próprio campo", async () => {
+  const user = renderApp(new FakeServer().on("PATCH /api/settings", new FakeError(400, "invalid_field", "use de 1 a 50 passos", "max_steps")), "/configuracoes");
+  const field = await screen.findByLabelText("Passos por turno");
+  await user.clear(field);
+  await user.type(field, "900{Enter}");
+  expect(await screen.findByText("use de 1 a 50 passos")).toBeInTheDocument();
+  expect(field).toHaveAttribute("aria-invalid", "true");
+});
