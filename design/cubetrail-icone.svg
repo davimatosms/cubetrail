@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="gFundo" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="820" y2="1024"><stop offset="0" stop-color="#C9F1FF"/><stop offset="0.45" stop-color="#58B7FF"/><stop offset="1" stop-color="#1757F5"/></linearGradient>
+    <linearGradient id="gCorpo" gradientUnits="userSpaceOnUse" x1="420" y1="120" x2="560" y2="1024"><stop offset="0" stop-color="#05070D"/><stop offset="0.7" stop-color="#070B18"/><stop offset="1" stop-color="#14255C"/></linearGradient>
+    <linearGradient id="gRosto" gradientUnits="userSpaceOnUse" x1="480" y1="290" x2="480" y2="820"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCEBFF"/></linearGradient>
+    <linearGradient id="gBico" gradientUnits="userSpaceOnUse" x1="500" y1="550" x2="500" y2="660"><stop offset="0" stop-color="#FFB627"/><stop offset="1" stop-color="#FF7A00"/></linearGradient>
+    <linearGradient id="gTopo" gradientUnits="userSpaceOnUse" x1="700" y1="610" x2="700" y2="830"><stop offset="0" stop-color="#F2FCFF"/><stop offset="1" stop-color="#A9E8FF"/></linearGradient>
+    <linearGradient id="gEsq" gradientUnits="userSpaceOnUse" x1="510" y1="720" x2="700" y2="1030"><stop offset="0" stop-color="#A5E4FF"/><stop offset="1" stop-color="#4FB4FF"/></linearGradient>
+    <linearGradient id="gDir" gradientUnits="userSpaceOnUse" x1="890" y1="720" x2="700" y2="1030"><stop offset="0" stop-color="#6CC6FF"/><stop offset="1" stop-color="#2683F5"/></linearGradient>
+    <linearGradient id="gBorda" gradientUnits="userSpaceOnUse" x1="512" y1="0" x2="512" y2="1024"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.12"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.4"/></linearGradient>
+    <clipPath id="cIcone"><path d="M340 0H684C912 0 1024 112 1024 340V684C1024 912 912 1024 684 1024H340C112 1024 0 912 0 684V340C0 112 112 0 340 0Z"/></clipPath>
+  </defs>
+  <g id="icone" clip-path="url(#cIcone)">
+    <rect id="fundo" width="1024" height="1024" fill="url(#gFundo)"/>
+    <g id="pinguim" transform="translate(-75 -65) rotate(-6 490 520) scale(1.16)">
+    <path id="corpo" d="M-40 1064C-30 860 40 720 76 540C120 280 260 124 478 124C704 124 838 290 852 520C862 690 930 860 950 1064Z" fill="url(#gCorpo)"/>
+    <path id="rosto" d="M492 372C440 268 252 270 212 424C174 574 256 726 396 794C454 820 560 818 624 784C752 712 806 570 768 424C728 274 542 268 492 372Z" fill="url(#gRosto)"/>
+    <ellipse id="olho-esq" cx="370" cy="486" rx="50" ry="82" fill="#05070D"/>
+    <ellipse id="olho-dir" cx="620" cy="486" rx="50" ry="82" fill="#05070D"/>
+    <path id="bico" d="M424 584C440 556 556 556 572 584C582 606 524 662 498 662C472 662 414 606 424 584Z" fill="url(#gBico)"/>
+    </g>
+    <g id="gelo">
+      <path id="gelo-contorno" d="M700 630L880 730V930L700 1030L520 930V730Z" fill="#070B18" stroke="#070B18" stroke-width="84" stroke-linejoin="round"/>
+      <path id="gelo-topo" d="M700 630L880 730L700 830L520 730Z" fill="url(#gTopo)" stroke="url(#gTopo)" stroke-width="28" stroke-linejoin="round"/>
+      <path id="gelo-esq" d="M520 730L700 830V1030L520 930Z" fill="url(#gEsq)" stroke="url(#gEsq)" stroke-width="28" stroke-linejoin="round"/>
+      <path id="gelo-dir" d="M880 730L700 830V1030L880 930Z" fill="url(#gDir)" stroke="url(#gDir)" stroke-width="28" stroke-linejoin="round"/>
+      <path id="gelo-arestas" d="M520 730L700 830L880 730M700 830V1030" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="gelo-reflexo" d="M556 796V868" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="20" stroke-linecap="round"/>
+    </g>
+    <path id="asa-esq" d="M150 1064C220 930 380 872 560 868C632 866 652 912 604 940C530 976 500 1010 480 1064Z" fill="#070B18"/>
+    <path id="asa-dir" d="M1000 1064C990 930 950 850 880 822C836 806 806 838 826 878C850 930 850 1000 836 1064Z" fill="#070B18"/>
+    <path id="borda" d="M340 5H684C909 5 1019 115 1019 340V684C1019 909 909 1019 684 1019H340C115 1019 5 909 5 684V340C5 115 115 5 340 5Z" fill="none" stroke="url(#gBorda)" stroke-width="10"/>
+  </g>
+</svg>

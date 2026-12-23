@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# Dependências e build
+node_modules/
+dist/
+coverage/
+
+# Dados locais e segredos
+/data/
+.env
+.env.*
+!.env.example
+
+# Capturas de produtos de terceiros, só para consulta local
+/design/referencias/

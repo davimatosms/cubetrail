@@ -1,0 +1,68 @@
+<p align="center">
+  <img src="design/marca/cubetrail-logo-escuro.png" alt="CubeTrail" width="640">
+</p>
+
+<p align="center">Uma equipe de agentes de IA trabalhando no seu projeto, em uma conversa.</p>
+
+O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu computador. Você conversa com agentes especializados, eles dividem o trabalho entre si e pedem sua aprovação antes de alterar arquivos ou rodar comandos.
+
+> **Estado atual:** em desenvolvimento. O design está pronto e a interface está sendo construída com dados de exemplo. Ainda não há agentes de verdade rodando.
+
+![Conversa com o agente Coder](design/telas/conversa-v2.png)
+
+## O que ele vai fazer
+
+- **Conversar com vários agentes**, cada um com função, instruções, memória e permissões próprias.
+- **Mostrar o trabalho ao lado da conversa**, com as mudanças de código prontas para aprovar ou recusar.
+- **Usar a IA que você já tem:** seu plano pelo Claude Code ou ChatGPT, ou modelos locais pelo Ollama. Chave de API é opcional.
+- **Conectar apps por MCP**, como GitHub, Google Calendar, Slack, Notion e Trello.
+- **Rodar tarefas agendadas** enquanto o aplicativo está aberto.
+
+## A equipe
+
+![Arquiteto, Coder, Revisor e DevOps](design/telas/primeiro-uso-3-equipe.png)
+
+## Telas
+
+| Plugins | Agendadas |
+|---|---|
+| ![Plugins](design/telas/plugins.png) | ![Agendadas](design/telas/agendadas.png) |
+| **Novo agente** | **Atividade** |
+| ![Novo agente](design/telas/novo-agente.png) | ![Atividade](design/telas/atividade.png) |
+| **Configurações** | **Primeiro uso** |
+| ![Configurações](design/telas/configuracoes.png) | ![Primeiro uso](design/telas/primeiro-uso-2-ia.png) |
+
+## Identidade visual
+
+<img src="design/marca/cubetrail-icone.png" alt="Pinguim dentro de um bloco de gelo" width="160">
+
+O mascote é um pinguim congelado em um bloco de gelo. Cada agente é o mesmo pinguim, com cor e acessório próprios.
+
+| Uso | Arquivo |
+|---|---|
+| Ícone do aplicativo | [`cubetrail-icone.svg`](design/marca/cubetrail-icone.svg) |
+| Logo para fundo claro | [`cubetrail-logo-claro.svg`](design/marca/cubetrail-logo-claro.svg) |
+| Logo para fundo escuro | [`cubetrail-logo-escuro.svg`](design/marca/cubetrail-logo-escuro.svg) |
+
+| Cor | Valor | Uso |
+|---|---|---|
+| Preto | `#000000` | Fundo |
+| Grafite | `#0E0E0E` | Painéis |
+| Branco | `#F2F2F2` | Texto e ação principal |
+| Laranja | `#FF9A4A` | Algo espera por você |
+| Verde | `#5FE0B0` | Conectado, concluído ou linha adicionada |
+
+O nome usa a fonte Nunito, e a interface usa Inter.
+
+## Organização
+
+```text
+ARCHITECTURE.md   Decisões técnicas, banco de dados, eventos e fases
+design/marca/     Logo e ícone oficiais
+design/telas/     Telas em SVG e PNG, com os scripts que as geram
+design/CubeTrail.figcraft   Arquivo editável do design
+```
+
+## Créditos
+
+Ícones da interface: [Lucide](https://lucide.dev) (ISC). Ícones dos apps: [Simple Icons](https://simpleicons.org) (CC0). As marcas citadas pertencem aos seus donos, e o CubeTrail não tem vínculo com elas.
