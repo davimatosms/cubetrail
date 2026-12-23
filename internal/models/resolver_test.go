@@ -106,3 +106,10 @@ func TestKeyIsNotSentToARedirect(t *testing.T) {
 		t.Fatalf("err=%v leaked=%v", err, leaked)
 	}
 }
+
+func TestGeminiListsOnlyConversationModels(t *testing.T) {
+	models, err := parseGeminiModels([]byte(`{"models":[{"name":"models/chat","supportedGenerationMethods":["generateContent"]},{"name":"models/embed","supportedGenerationMethods":["embedContent"]}]}`))
+	if err != nil || fmt.Sprint(models) != "[chat]" {
+		t.Fatalf("got %v, %v", models, err)
+	}
+}

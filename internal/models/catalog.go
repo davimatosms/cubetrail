@@ -51,6 +51,17 @@ func anthropic() keyProvider {
 	}
 }
 
+func gemini() keyProvider {
+	return keyProvider{
+		id: "gemini", name: "Google Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta", modelsPath: "/models?pageSize=1000",
+		parseModels: parseGeminiModels,
+		connect: func(baseURL, key string, client *http.Client) llm.Provider {
+			return llm.NewGemini(baseURL, key, client)
+		},
+		authenticate: func(request *http.Request, key string) { setHeaders(request, llm.GeminiHeaders(key)) },
+	}
+}
+
 func setHeaders(request *http.Request, headers map[string]string) {
 	for name, value := range headers {
 		request.Header.Set(name, value)
@@ -62,6 +73,7 @@ func keyProviders() []keyProvider {
 	return []keyProvider{
 		openAICompatible("openai", "OpenAI", "https://api.openai.com/v1"),
 		anthropic(),
+		gemini(),
 		openAICompatible("xai", "xAI", "https://api.x.ai/v1"),
 		openAICompatible("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
 	}
@@ -80,6 +92,26 @@ func parseDataList(body []byte) ([]string, error) {
 	var models []string
 	for _, model := range list.Data {
 		models = append(models, model.ID)
+	}
+	return models, nil
+}
+
+// parseGeminiModels keeps only the models that can hold a conversation.
+func parseGeminiModels(body []byte) ([]string, error) {
+	var list struct {
+		Models []struct {
+			Name    string   `json:"name"`
+			Methods []string `json:"supportedGenerationMethods"`
+		} `json:"models"`
+	}
+	if err := json.Unmarshal(body, &list); err != nil {
+		return nil, err
+	}
+	var models []string
+	for _, model := range list.Models {
+		if slices.Contains(model.Methods, "generateContent") {
+			models = append(models, strings.TrimPrefix(model.Name, "models/"))
+		}
 	}
 	return models, nil
 }
