@@ -3,6 +3,7 @@ import { useAgents } from "./api/conversations";
 import { ActivityPage } from "./features/activity/ActivityPage";
 import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ConversationPage } from "./features/conversation/ConversationPage";
+import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { PluginsPage } from "./features/plugins/PluginsPage";
 import { SchedulesPage } from "./features/schedules/SchedulesPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
@@ -12,6 +13,7 @@ import { buildAgentPath, ROUTES } from "./routes";
 export function App() {
   return (
     <Routes>
+      <Route path={ROUTES.onboarding} element={<OnboardingPage />} />
       <Route element={<AppLayout />}>
         <Route path={ROUTES.agent} element={<ConversationPage />} />
         <Route path={ROUTES.thread} element={<ConversationPage />} />

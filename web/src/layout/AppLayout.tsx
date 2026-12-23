@@ -1,13 +1,16 @@
-import { Outlet } from "react-router";
+import { Navigate, Outlet } from "react-router";
 import { hasErrorCode } from "../api/client";
 import { useAgents } from "../api/conversations";
 import { useLive } from "../api/liveContext";
+import { useOnboarding } from "../api/onboarding";
+import { ROUTES } from "../routes";
 import { Button } from "../shared/ui/Button";
 import { EmptyState } from "../shared/feedback/Notice";
 import { Sidebar } from "./Sidebar";
 
 export function AppLayout() {
   const agents = useAgents();
+  const onboarding = useOnboarding();
   const { isConnected, commandError, dismissCommandError } = useLive();
 
   if (hasErrorCode(agents.error, "unauthenticated")) {
@@ -17,7 +20,7 @@ export function AppLayout() {
       </div>
     );
   }
-  if (agents.isPending) return <p role="status" className="sr-only">Carregando</p>;
+  if (agents.isPending || onboarding.isPending) return <p role="status" className="sr-only">Carregando</p>;
   if (!agents.data) {
     return (
       <div className="flex h-full p-2">
@@ -30,6 +33,8 @@ export function AppLayout() {
       </div>
     );
   }
+
+  if (onboarding.data && !onboarding.data.done) return <Navigate to={ROUTES.onboarding} replace />;
 
   return (
     <div className="flex h-full flex-col p-2">

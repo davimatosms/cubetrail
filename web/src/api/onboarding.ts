@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Settings } from "../domain/settings";
 import { request } from "./client";
 import { queryKeys } from "./queryKeys";
 
@@ -19,6 +20,33 @@ export interface Onboarding {
 
 export function useOnboarding() {
   return useQuery({ queryKey: queryKeys.onboarding, queryFn: () => request<Onboarding>("GET", "/onboarding"), staleTime: 0 });
+}
+
+const AI_CHECK_MS = 3000;
+
+/** Como useOnboarding, mas percebe sozinho quando a pessoa termina de entrar ou instalar fora daqui. */
+export function useWatchOnboarding() {
+  return useQuery({
+    queryKey: queryKeys.onboarding,
+    queryFn: () => request<Onboarding>("GET", "/onboarding"),
+    staleTime: 0,
+    refetchInterval: ({ state }) => (state.data?.missing.includes("ai") ? AI_CHECK_MS : false),
+  });
+}
+
+export function useCompleteOnboarding() {
+  const client = useQueryClient();
+  return useMutation({
+    // Uma leitura começada antes voltaria dizendo que o primeiro uso não acabou.
+    onMutate: () => client.cancelQueries({ queryKey: queryKeys.onboarding }),
+    mutationFn: () => request<Settings>("POST", "/onboarding/complete"),
+    onSuccess: (settings) => {
+      client.setQueryData(queryKeys.settings, settings);
+      client.setQueryData<Onboarding>(queryKeys.onboarding, (onboarding) => onboarding && { ...onboarding, done: true });
+    },
+    // Se ainda falta algo, a tela precisa saber o quê.
+    onError: () => client.invalidateQueries({ queryKey: queryKeys.onboarding }),
+  });
 }
 
 export function useInspectProject() {
