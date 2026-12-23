@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Cores do design. O laranja é reservado para o que espera pelo usuário. */
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --color-canvas: #000000;
+  --color-panel: #0e0e0e;
+  --color-card: #181818;
+  --color-selected: #1f1f1f;
+  --color-bubble: #242424;
+  --color-control: #2b2b2b;
+  --color-line: #333333;
+  --color-ink: #f2f2f2;
+  --color-ink-muted: #a1a1a1;
+  --color-ink-inverse: #111111;
+  --color-attention: #ff9a4a;
+  --color-success: #5fe0b0;
+  --color-danger: #ff8fa0;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color-scheme: dark;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

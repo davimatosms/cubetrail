@@ -1,0 +1,14 @@
+import type { AgentColor } from "../../domain/agent";
+
+/** Desenho oficial do mascote, em uma área de 1024 x 1024. Origem: design/telas. */
+export const HOOD_PATH = "M500 196C486 160 520 128 566 134C548 150 550 172 566 192C744 214 838 360 846 540C854 736 730 850 512 850C294 850 170 736 178 540C186 350 296 204 500 196Z";
+export const FACE_PATH = "M512 436C462 334 330 312 236 390C130 480 120 690 190 830C260 966 400 1030 512 1030C624 1030 764 966 834 830C904 690 894 480 788 390C694 312 562 334 512 436Z";
+export const EYE_PATH = "M0 -88C30 -88 48 -46 48 0C48 48 30 88 0 88C-26 88 -46 64 -46 42C-46 24 -12 20 -12 4C-12 -10 -48 -14 -48 -34C-48 -64 -28 -88 0 -88Z";
+export const BEAK_PATH = "M-66 -8C-52 -46 52 -46 66 -8C72 16 22 54 0 54C-22 54 -72 16 -66 -8Z";
+
+export const MASCOT_COLORS: Record<AgentColor, { light: string; dark: string; hood: string }> = {
+  violet: { light: "#8B7BFF", dark: "#4A3BE0", hood: "#2A1F8F" },
+  blue: { light: "#4DB5FF", dark: "#1C66EE", hood: "#0C2F86" },
+  teal: { light: "#4FE0C0", dark: "#0E9C94", hood: "#075550" },
+  pink: { light: "#FF9CC2", dark: "#D8488C", hood: "#7E1F4E" },
+};

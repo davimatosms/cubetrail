@@ -6,7 +6,7 @@
 
 O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu computador. Você conversa com agentes especializados, eles dividem o trabalho entre si e pedem sua aprovação antes de alterar arquivos ou rodar comandos.
 
-> **Estado atual:** em desenvolvimento. O design está pronto e a interface está sendo construída com dados de exemplo. Ainda não há agentes de verdade rodando.
+> **Estado atual:** em desenvolvimento. O design está pronto. Na interface, a Conversa já funciona com dados de exemplo, e as outras telas vêm em seguida. Ainda não há agentes de verdade rodando.
 
 ![Conversa com o agente Coder](design/telas/conversa-v2.png)
 
@@ -54,10 +54,24 @@ O mascote é um pinguim congelado em um bloco de gelo. Cada agente é o mesmo pi
 
 O nome usa a fonte Nunito, e a interface usa Inter.
 
+## Como rodar
+
+Precisa do Node.js 26 ou mais novo.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+`npm run check` roda lint, testes e build.
+
 ## Organização
 
 ```text
 ARCHITECTURE.md   Decisões técnicas, banco de dados, eventos e fases
+web/              Interface (Vite, React, TypeScript e Tailwind)
+CONTRIBUTING.md   Convenções de código e de commits
 design/marca/     Logo e ícone oficiais
 design/telas/     Telas em SVG e PNG, com os scripts que as geram
 design/CubeTrail.figcraft   Arquivo editável do design
