@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/llm"
+	"github.com/davimatosms/cubetrail/internal/oauth"
 	"github.com/davimatosms/cubetrail/internal/secrets"
 )
 
@@ -153,7 +154,9 @@ func signIn(t *testing.T, client *Client, otherAccount bool) Status {
 	if err := client.StartLogin(otherAccount); err != nil {
 		t.Fatal(err)
 	}
-	client.logins.Wait()
+	for signingIn := true; signingIn; time.Sleep(time.Millisecond) {
+		signingIn, _ = client.signIn.Status()
+	}
 	status, err := client.Status()
 	if err != nil {
 		t.Fatal(err)
@@ -272,7 +275,7 @@ func TestSignOutAndClose(t *testing.T) {
 	if err := client.StartLogin(false); err != nil {
 		t.Fatal(err)
 	}
-	if err := client.StartLogin(false); !errors.Is(err, ErrLoginInProgress) {
+	if err := client.StartLogin(false); !errors.Is(err, oauth.ErrLoginInProgress) {
 		t.Fatalf("got %v", err)
 	}
 	client.Close()

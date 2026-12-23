@@ -21,7 +21,24 @@ const (
 	maxErrorRunes    = 500
 )
 
+// errRefused means that the app did not accept the credential.
+var errRefused = errors.New("recusou o acesso, confira o login")
+
 type session struct{ *mcp.ClientSession }
+
+// useApp opens a session with the saved credential.
+func useApp[T any](ctx context.Context, m *Manager, connection domain.Connection, use func(context.Context, *session) (T, error)) (T, error) {
+	token, err := m.token(ctx, connection)
+	if err != nil {
+		var none T
+		return none, err
+	}
+	result, err := withSession(ctx, connection, token, use)
+	if errors.Is(err, errRefused) {
+		m.forgetAccess(connection.ID, token)
+	}
+	return result, err
+}
 
 // withSession opens a session for a single use.
 // shortcut: each call connects again, keep sessions open if the extra round trip gets noticeable.
@@ -86,7 +103,7 @@ func (t *guardedTransport) explain(ctx context.Context, name string, err error) 
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return fmt.Errorf("%w a tempo: %s", ErrUnavailable, name)
 	case t.unauthorized:
-		return fmt.Errorf("%w: %s recusou o acesso, confira o login", ErrUnavailable, name)
+		return fmt.Errorf("%w: %s %w", ErrUnavailable, name, errRefused)
 	}
 	message := err.Error()
 	if t.token != "" {

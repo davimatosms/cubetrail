@@ -19,12 +19,8 @@ func (s *Store) CreateConnection(ctx context.Context, connection domain.Connecti
 		return fmt.Errorf("salvar app: %w", err)
 	}
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
-		var exists bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM connections WHERE slug = ?)", connection.Slug).Scan(&exists); err != nil {
-			return fmt.Errorf("salvar app: %w", err)
-		}
-		if exists {
-			return fmt.Errorf("já existe um app chamado %s: %w", connection.Name, domain.ErrConflict)
+		if err := checkConnectionName(ctx, tx, connection); err != nil {
+			return err
 		}
 		_, err := tx.ExecContext(ctx, "INSERT INTO connections ("+connectionColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
 			connection.ID, connection.Slug, connection.Name, connection.URL, connection.TrustsReadOnly, string(tools), connection.CreatedAt.UnixMilli())
@@ -33,6 +29,24 @@ func (s *Store) CreateConnection(ctx context.Context, connection domain.Connecti
 		}
 		return nil
 	})
+}
+
+// CheckConnectionName fails when another app already has the name.
+func (s *Store) CheckConnectionName(ctx context.Context, connection domain.Connection) error {
+	return checkConnectionName(ctx, s.db, connection)
+}
+
+func checkConnectionName(ctx context.Context, db interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}, connection domain.Connection) error {
+	var exists bool
+	if err := db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM connections WHERE slug = ?)", connection.Slug).Scan(&exists); err != nil {
+		return fmt.Errorf("conferir nome do app: %w", err)
+	}
+	if exists {
+		return fmt.Errorf("já existe um app chamado %s: %w", connection.Name, domain.ErrConflict)
+	}
+	return nil
 }
 
 // SaveConnectionTools replaces the tools that the app offers.

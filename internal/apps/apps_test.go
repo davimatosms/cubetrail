@@ -62,7 +62,9 @@ func newManager(t *testing.T) (*Manager, mapVault) {
 	}
 	t.Cleanup(func() { store.Close() })
 	vault := mapVault{}
-	return NewManager(store, vault), vault
+	manager := NewManager(store, vault, nil)
+	t.Cleanup(manager.Close)
+	return manager, vault
 }
 
 func prepare(t *testing.T, tool tools.Tool, agentID string) (tools.Call, error) {
@@ -76,7 +78,7 @@ func TestOnlyAllowedAgentsUseTheApp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(connection.Tools) != 2 || vault[tokenName(connection.ID)] != token {
+	if len(connection.Tools) != 2 || !strings.Contains(vault[vaultName(connection.ID)], token) {
 		t.Fatalf("got %+v", connection)
 	}
 	if available, err := manager.ToolsFor(t.Context(), "coder"); err != nil || len(available) != 0 {
@@ -117,8 +119,8 @@ func TestOnlyAllowedAgentsUseTheApp(t *testing.T) {
 	if err := manager.store.SetConnectionAgents(t.Context(), connection.ID, []string{"ninguem"}); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("got %v", err)
 	}
-	if err := manager.Disconnect(t.Context(), connection.ID); err != nil || len(vault) != 0 {
-		t.Fatalf("got %v, vault %v", err, vault)
+	if revoked, err := manager.Disconnect(t.Context(), connection.ID); err != nil || revoked || len(vault) != 0 {
+		t.Fatalf("got %v, %v, vault %v", revoked, err, vault)
 	}
 }
 

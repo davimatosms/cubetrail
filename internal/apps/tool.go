@@ -100,11 +100,7 @@ func (t appTool) checkPermission(ctx context.Context, scope tools.Scope) error {
 }
 
 func (t appTool) run(ctx context.Context, arguments json.RawMessage) (string, error) {
-	token, err := t.manager.token(t.connection.ID)
-	if err != nil {
-		return "", err
-	}
-	result, err := withSession(ctx, t.connection, token, func(ctx context.Context, session *session) (*mcp.CallToolResult, error) {
+	result, err := useApp(ctx, t.manager, t.connection, func(ctx context.Context, session *session) (*mcp.CallToolResult, error) {
 		return session.CallTool(ctx, &mcp.CallToolParams{Name: t.tool.Name, Arguments: arguments})
 	})
 	if err != nil {

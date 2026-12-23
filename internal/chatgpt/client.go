@@ -36,7 +36,6 @@ const (
 	scopes               = "openid profile email offline_access resource.invoke " + planScope
 	secretName           = "chatgpt/account"
 
-	loginTimeout   = 10 * time.Minute
 	requestTimeout = 30 * time.Second
 	renewBefore    = 5 * time.Minute
 	revokeAttempts = 3
@@ -48,11 +47,8 @@ var (
 	ErrSignedOut = errors.New("entre com o ChatGPT em Configurações para usar o seu plano")
 	// ErrPlanDisabled means that the user signed in without allowing the use of the plan.
 	ErrPlanDisabled = errors.New("o uso do plano do ChatGPT não foi autorizado, entre de novo e permita")
-	// ErrLoginInProgress means that the browser is already waiting for the user.
-	ErrLoginInProgress = errors.New("o login do ChatGPT já está aberto no navegador")
 
 	errOtherAccount = errors.New("a conta escolhida não é a mesma de antes, use a opção de entrar com outra conta")
-	errClosed       = errors.New("o CubeTrail está fechando")
 )
 
 // finalRefreshErrors mean that the refresh token will never work again.
@@ -114,11 +110,7 @@ type Client struct {
 	accessToken string
 	expires     time.Time
 
-	mu         sync.Mutex
-	closed     bool
-	cancel     context.CancelFunc // Of the login in progress, or nil.
-	loginError string
-	logins     sync.WaitGroup
+	signIn oauth.Login
 }
 
 // NewClient does not touch the vault until it is needed.
@@ -155,59 +147,23 @@ func (c *Client) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	signingIn, failure := c.signIn.Status()
 	return Status{
 		SignedIn: saved.RefreshToken != "", PlanAllowed: saved.RefreshToken != "" && saved.PlanAllowed, Email: saved.Email,
-		SigningIn: c.cancel != nil, LoginError: c.loginError, UsagePage: UsagePage,
+		SigningIn: signingIn, LoginError: failure, UsagePage: UsagePage,
 	}, nil
 }
 
 // StartLogin opens the browser and returns. The result shows up in Status.
 func (c *Client) StartLogin(otherAccount bool) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed {
-		return errClosed
-	}
-	if c.cancel != nil {
-		return ErrLoginInProgress
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), loginTimeout)
-	c.cancel, c.loginError = cancel, ""
-	c.logins.Go(func() {
-		err := c.login(ctx, otherAccount)
-		cancel()
-		c.mu.Lock()
-		defer c.mu.Unlock()
-		c.cancel = nil
-		switch {
-		case errors.Is(err, context.DeadlineExceeded):
-			c.loginError = "o login não foi concluído a tempo"
-		case err != nil && !errors.Is(err, context.Canceled):
-			c.loginError = err.Error()
-		}
-	})
-	return nil
+	return c.signIn.Start(func(ctx context.Context) error { return c.login(ctx, otherAccount) })
 }
 
 // CancelLogin gives up on a login left open in the browser.
-func (c *Client) CancelLogin() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.cancel != nil {
-		c.cancel()
-	}
-}
+func (c *Client) CancelLogin() { c.signIn.Cancel() }
 
 // Close ends a login left open.
-func (c *Client) Close() {
-	c.mu.Lock()
-	c.closed = true
-	c.mu.Unlock()
-	c.CancelLogin()
-	c.logins.Wait()
-}
+func (c *Client) Close() { c.signIn.Close() }
 
 func (c *Client) login(ctx context.Context, otherAccount bool) error {
 	saved, err := c.load()

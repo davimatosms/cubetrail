@@ -27,6 +27,12 @@ func TestConnectionRoutes(t *testing.T) {
 	if list := call(t, server, "GET", "/api/connections", "", 200)["connections"].([]any); fmt.Sprint(list[0].(map[string]any)["agent_ids"]) != "[coder]" {
 		t.Fatalf("a refused change was applied: %v", list)
 	}
-	call(t, server, "DELETE", path, "", 204)
+	call(t, server, "POST", "/api/connections/login", `{"name":"app","url":"https://exemplo.com"}`, 409)
+	call(t, server, "POST", "/api/connections/ninguem/login", `{}`, 404)
+	call(t, server, "POST", "/api/connections/login/cancel", "", 204)
+	if got := call(t, server, "GET", "/api/connections/login", "", 200); got["in_progress"] != false {
+		t.Fatalf("got %v", got)
+	}
+	call(t, server, "DELETE", path, "", 200)
 	call(t, server, "DELETE", path, "", 404)
 }

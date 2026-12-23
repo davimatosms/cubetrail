@@ -86,7 +86,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	defer downloads.Close()
 	resolver := models.NewResolver(store, vault, claudeCode, chatGPT, ollamaURL)
 	worktrees := worktree.NewManager(store, dataDir.Join("worktrees"))
-	connectedApps := apps.NewManager(store, vault)
+	connectedApps := apps.NewManager(store, vault, desktop.OpenBrowser)
+	defer connectedApps.Close()
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Worktrees: worktrees, Apps: connectedApps,

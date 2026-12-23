@@ -11,6 +11,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/chatgpt"
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/oauth"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 )
@@ -48,8 +49,10 @@ func toAPIError(err error) *apiError {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: err.Error()}
 	case errors.Is(err, claudecode.ErrNotInstalled), errors.Is(err, claudecode.ErrLoginInProgress):
 		return &apiError{Status: http.StatusConflict, Code: "claude_code_unavailable", Message: err.Error()}
-	case errors.Is(err, chatgpt.ErrSignedOut), errors.Is(err, chatgpt.ErrPlanDisabled), errors.Is(err, chatgpt.ErrLoginInProgress):
+	case errors.Is(err, chatgpt.ErrSignedOut), errors.Is(err, chatgpt.ErrPlanDisabled):
 		return &apiError{Status: http.StatusConflict, Code: "chatgpt_unavailable", Message: err.Error()}
+	case errors.Is(err, oauth.ErrLoginInProgress):
+		return &apiError{Status: http.StatusConflict, Code: "login_in_progress", Message: err.Error()}
 	case errors.Is(err, worktree.ErrUnsavedWork):
 		return &apiError{Status: http.StatusConflict, Code: "unsaved_work", Message: err.Error()}
 	case errors.Is(err, apps.ErrUnavailable):
