@@ -6,7 +6,7 @@
 
 O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu computador. Você conversa com agentes especializados, eles dividem o trabalho entre si e pedem sua aprovação antes de alterar arquivos ou rodar comandos.
 
-> **Estado atual:** em desenvolvimento. O design e o servidor estão prontos: agentes, ferramentas com aprovação, apps e tarefas agendadas já funcionam pela API. A interface ainda mostra dados de exemplo, e ligar as telas ao servidor é o próximo passo.
+> **Estado atual:** em desenvolvimento, antes da primeira versão. O servidor e a interface funcionam juntos, mas ainda não há instalador: por enquanto, é preciso compilar.
 
 ![Conversa com o agente Coder](design/telas/conversa-v2.png)
 
@@ -23,6 +23,8 @@ O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu 
 ![Arquiteto, Coder, Revisor e DevOps](design/telas/primeiro-uso-3-equipe.png)
 
 ## Telas
+
+Imagens do design, que a interface segue.
 
 | Plugins | Agendadas |
 |---|---|
@@ -66,9 +68,7 @@ go build -o bin/ade ./cmd/ade
 
 O programa mostra um endereço com a senha da sessão: abra-o no navegador. O binário já inclui a interface e fica com cerca de 21 MB de memória em repouso.
 
-A interface ainda usa dados de exemplo. O servidor está completo, e o próximo passo é ligar as telas a ele.
-
-Para trabalhar só na interface, use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
+Para trabalhar só na interface, deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
 
 ## Organização
 

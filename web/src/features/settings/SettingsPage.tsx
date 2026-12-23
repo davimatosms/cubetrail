@@ -1,10 +1,10 @@
 import { Page } from "../../shared/ui/Page";
-import { AccountsSection } from "./AccountsSection";
+import { AccountsSection } from "../aiProviders/AccountsSection";
 import { DefaultModelsSection } from "./DefaultModelsSection";
-import { KeysSection } from "./KeysSection";
+import { KeysSection } from "../aiProviders/KeysSection";
 import { LimitsSection } from "./LimitsSection";
 import { NotificationsSection } from "./NotificationsSection";
-import { OllamaSection } from "./OllamaSection";
+import { OllamaSection } from "../aiProviders/OllamaSection";
 import { ProjectSection } from "./ProjectSection";
 
 export function SettingsPage() {

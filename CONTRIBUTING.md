@@ -5,20 +5,20 @@
 | Pasta em `web/src` | Responsabilidade | Pode depender de |
 |---|---|---|
 | `domain/` | Tipos e regras do produto, sem React | nada |
-| `data/` | Dados de exemplo, até o backend existir | `domain` |
-| `state/` | Estado da aplicação e as ações que o alteram | `domain` |
-| `shared/` | Componentes e funções usados por várias telas | `domain` |
-| `features/` | Uma pasta por tela | `domain`, `state`, `shared` |
-| `layout/` | Estrutura comum e navegação | `domain`, `state`, `shared` |
+| `api/` | Pedidos ao servidor, eventos ao vivo e cache | `domain` |
+| `shared/` | Componentes e funções usados por várias telas | `domain`, `api` |
+| `features/` | Uma pasta por tela, ou por assunto comum a mais de uma: `approvals/`, `project/` e `aiProviders/` | `domain`, `api`, `shared` |
+| `layout/` | Estrutura comum e navegação | `domain`, `api`, `shared` |
+| `test/` | Servidor falso e ajudantes de teste | tudo |
 
-Uma tela não importa arquivos de outra. O que as duas precisam vai para `shared/` ou `domain/`.
+Uma tela não importa arquivos de outra. O que as duas precisam vai para uma pasta de assunto, `shared/` ou `domain/`.
 
 ## Código
 
 - Nomes em inglês que digam o que a função faz: `decideApproval`, e não `handleData`. Textos da interface em português.
-- Regras do produto ficam em funções puras no `domain/` ou no reducer, com teste.
+- Regras do produto ficam em funções puras no `domain/`, com teste.
 - Comentários explicam o motivo, não repetem o código.
-- Toda mudança de estado passa por uma ação nomeada em `state/workspaceReducer.ts`.
+- O servidor é a fonte dos dados. A tela não guarda cópia: lê pelos hooks de `api/`, e os eventos ao vivo atualizam o cache em `api/liveEvents.ts`.
 - Laranja (`attention`) só aparece quando algo espera pelo usuário.
 
 ## Servidor em Go
@@ -32,7 +32,7 @@ Uma tela não importa arquivos de outra. O que as duas precisam vai para `shared
 ## Commits e revisão
 
 - Formato [Conventional Commits](https://www.conventionalcommits.org/pt-br), em português: `feat(web): adiciona tela de plugins`.
-- Cada OS do [quadro](https://github.com/users/davimatosms/projects/3) tem uma issue, e o commit a fecha com `Closes #N`.
+- Cada OS ou US do [quadro](https://github.com/users/davimatosms/projects/3) tem uma issue, e o commit a fecha com `Closes #N`.
 - Um commit por mudança lógica. O corpo explica o porquê quando não for óbvio.
 - `npm run check` precisa passar antes do push.
 - Mudança de banco, evento ou regra de segurança atualiza o `ARCHITECTURE.md` no mesmo commit. Mudança de rota ou evento atualiza o `docs/API.md`.

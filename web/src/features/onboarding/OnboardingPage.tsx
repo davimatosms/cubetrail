@@ -9,9 +9,9 @@ import { Mascot } from "../../shared/mascot/Mascot";
 import { Button } from "../../shared/ui/Button";
 import { ModelSelect } from "../../shared/ui/ModelSelect";
 import { ProjectPicker } from "../project/ProjectPicker";
-import { ChatGPTRow, ClaudeCodeRow } from "../settings/AccountsSection";
-import { KeysSection } from "../settings/KeysSection";
-import { OllamaRows } from "../settings/OllamaSection";
+import { ChatGPTRow, ClaudeCodeRow } from "../aiProviders/AccountsSection";
+import { KeysSection } from "../aiProviders/KeysSection";
+import { OllamaRows } from "../aiProviders/OllamaSection";
 
 const PROVIDERS = { claudeCode: ClaudeCodeRow, chatGPT: ChatGPTRow, ollama: OllamaRows };
 const STEPS = ["Projeto", "IA", "Equipe"];
