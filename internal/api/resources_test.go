@@ -3,13 +3,18 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
+	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/orchestrator"
 )
 
 func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
@@ -19,7 +24,9 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { store.Close() })
-	return newTestServer(Options{Store: store}), store
+	hub, logger := events.NewHub(), slog.New(slog.DiscardHandler)
+	runner := orchestrator.NewRunner(store, hub, models.NewResolver("http://127.0.0.1:0", http.DefaultClient), logger)
+	return newTestServer(Options{Store: store, Hub: hub, Runner: runner}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

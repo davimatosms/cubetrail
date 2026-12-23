@@ -126,6 +126,15 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) deleteAgent(w http.ResponseWriter, r *http.Request) error {
+	threads, err := s.store.Threads(r.Context())
+	if err != nil {
+		return err
+	}
+	for _, thread := range threads {
+		if thread.AgentID == r.PathValue("id") {
+			s.runner.Stop(thread.ID)
+		}
+	}
 	if err := s.store.DeleteAgent(r.Context(), r.PathValue("id")); err != nil {
 		return err
 	}

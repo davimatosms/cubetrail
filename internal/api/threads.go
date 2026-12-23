@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/events"
 )
 
 const (
@@ -23,33 +24,6 @@ type threadResponse struct {
 
 func newThreadResponse(thread domain.Thread) threadResponse {
 	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt}
-}
-
-type messageResponse struct {
-	ID           string               `json:"id"`
-	Position     int64                `json:"position"`
-	ThreadID     string               `json:"thread_id"`
-	Role         domain.MessageRole   `json:"role"`
-	AgentID      string               `json:"agent_id,omitempty"`
-	Content      string               `json:"content"`
-	ToolCalls    []domain.ToolCall    `json:"tool_calls,omitempty"`
-	ToolCallID   string               `json:"tool_call_id,omitempty"`
-	Status       domain.MessageStatus `json:"status"`
-	Provider     string               `json:"provider,omitempty"`
-	Model        string               `json:"model,omitempty"`
-	TokensIn     int                  `json:"tokens_in"`
-	TokensOut    int                  `json:"tokens_out"`
-	CachedTokens int                  `json:"cached_tokens"`
-	CreatedAt    time.Time            `json:"created_at"`
-}
-
-func newMessageResponse(message domain.Message) messageResponse {
-	return messageResponse{
-		ID: message.ID, Position: message.Position, ThreadID: message.ThreadID, Role: message.Role, AgentID: message.AgentID,
-		Content: message.Content, ToolCalls: message.ToolCalls, ToolCallID: message.ToolCallID, Status: message.Status,
-		Provider: message.Provider, Model: message.Model, TokensIn: message.Usage.TokensIn, TokensOut: message.Usage.TokensOut,
-		CachedTokens: message.Usage.CachedTokens, CreatedAt: message.CreatedAt,
-	}
 }
 
 func (s *Server) registerThreadRoutes() {
@@ -116,6 +90,7 @@ func (s *Server) renameThread(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *Server) deleteThread(w http.ResponseWriter, r *http.Request) error {
+	s.runner.Stop(r.PathValue("id"))
 	if err := s.store.DeleteThread(r.Context(), r.PathValue("id")); err != nil {
 		return err
 	}
@@ -150,7 +125,7 @@ func (s *Server) listMessages(w http.ResponseWriter, r *http.Request) error {
 	if hasMore {
 		messages = messages[1:]
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"messages": mapSlice(messages, newMessageResponse), "has_more": hasMore})
+	writeJSON(w, http.StatusOK, map[string]any{"messages": mapSlice(messages, events.NewMessagePayload), "has_more": hasMore})
 	return nil
 }
 

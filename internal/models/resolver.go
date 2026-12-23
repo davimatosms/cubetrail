@@ -1,0 +1,79 @@
+// Package models decides which model answers for each agent.
+package models
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/llm"
+)
+
+// ProviderOllama identifies the models that run on this computer.
+const ProviderOllama = "ollama"
+
+var (
+	errOllamaUnavailable = errors.New("o Ollama não respondeu, confira se ele está aberto")
+	errNoModel           = errors.New("nenhum modelo instalado no Ollama")
+)
+
+// Selection is a model ready to be called.
+type Selection struct {
+	Provider     llm.Provider
+	ProviderName string
+	Model        string
+}
+
+// Resolver finds the provider of each agent.
+type Resolver struct {
+	ollamaURL string
+	client    *http.Client
+}
+
+// NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
+func NewResolver(ollamaURL string, client *http.Client) *Resolver {
+	return &Resolver{ollamaURL: ollamaURL, client: client}
+}
+
+// Resolve returns the agent's model, or the first one installed in Ollama when the agent has none.
+func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, error) {
+	provider, model := agent.Provider, agent.Model
+	if provider == "" {
+		installed, err := r.firstInstalledModel(ctx)
+		if err != nil {
+			return Selection{}, err
+		}
+		provider, model = ProviderOllama, installed
+	}
+	if provider != ProviderOllama {
+		return Selection{}, fmt.Errorf("provedor não configurado: %s", provider)
+	}
+	return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model}, nil
+}
+
+func (r *Resolver) firstInstalledModel(ctx context.Context) (string, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, r.ollamaURL+"/api/tags", nil)
+	if err != nil {
+		return "", err
+	}
+	response, err := r.client.Do(request)
+	if err != nil {
+		return "", errors.Join(errOllamaUnavailable, err)
+	}
+	defer response.Body.Close()
+	var installed struct {
+		Models []struct {
+			Name string `json:"name"`
+		} `json:"models"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&installed); err != nil {
+		return "", errors.Join(errOllamaUnavailable, err)
+	}
+	if len(installed.Models) == 0 {
+		return "", errNoModel
+	}
+	return installed.Models[0].Name, nil
+}

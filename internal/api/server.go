@@ -14,6 +14,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
+	"github.com/davimatosms/cubetrail/internal/orchestrator"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -23,6 +24,7 @@ type Options struct {
 	Logger       *slog.Logger
 	Store        *memory.Store
 	Hub          *events.Hub
+	Runner       *orchestrator.Runner
 	SessionToken string
 	DevOrigin    string
 }
@@ -32,6 +34,7 @@ type Server struct {
 	logger *slog.Logger
 	store  *memory.Store
 	hub    *events.Hub
+	runner *orchestrator.Runner
 	guard  guard
 	mux    *http.ServeMux
 
@@ -47,8 +50,11 @@ func NewServer(options Options) *Server {
 		mux:    http.NewServeMux(),
 		store:  options.Store,
 		hub:    options.Hub,
-
-		commands: map[string]commandHandler{},
+		runner: options.Runner,
+	}
+	server.commands = map[string]commandHandler{
+		"user.message": server.sendUserMessage,
+		"thread.stop":  server.stopThread,
 	}
 	server.handle("GET /api/health", func(w http.ResponseWriter, _ *http.Request) error {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

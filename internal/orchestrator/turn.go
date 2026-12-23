@@ -1,0 +1,81 @@
+package orchestrator
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/llm"
+)
+
+// runTurn makes the agent answer the latest messages of the thread.
+func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, agent domain.Agent) {
+	err := r.answer(ctx, thread, agent)
+	if err == nil || errors.Is(context.Cause(ctx), errStopped) {
+		return
+	}
+	r.reportFailure(ctx, thread, agent, err)
+}
+
+func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent) error {
+	selection, err := r.models.Resolve(ctx, agent)
+	if err != nil {
+		return err
+	}
+	history, err := r.store.MessagesAfter(ctx, thread.ID, 0)
+	if err != nil {
+		return err
+	}
+
+	message := domain.Message{
+		ID: domain.NewID(), ThreadID: thread.ID, Role: domain.RoleAgent, AgentID: agent.ID,
+		Provider: selection.ProviderName, Model: selection.Model,
+	}
+	r.publish(events.MessageStart, thread.ID, events.MessageStartPayload{MessageID: message.ID, AgentID: agent.ID, AgentSlug: agent.Slug})
+	request := llm.Request{Model: selection.Model, Messages: buildPrompt(agent, history)}
+	response, streamErr := selection.Provider.Stream(ctx, request, func(chunk string) {
+		r.publish(events.MessageDelta, thread.ID, events.MessageDeltaPayload{MessageID: message.ID, Chunk: chunk})
+	})
+
+	message.Content, message.Usage = response.Text, response.Usage
+	message.Status = statusOf(ctx, streamErr)
+	// What was produced is saved even when the turn was interrupted.
+	saveErr := r.appendMessage(context.WithoutCancel(ctx), message)
+	r.publish(events.MessageEnd, thread.ID, events.MessageEndPayload{
+		MessageID: message.ID, Status: message.Status,
+		TokensIn: message.Usage.TokensIn, TokensOut: message.Usage.TokensOut, CachedTokens: message.Usage.CachedTokens,
+	})
+	r.logger.Info("resposta do modelo", "thread_id", thread.ID, "agent", agent.Slug, "model", selection.Model, "status", message.Status,
+		"tokens_in", message.Usage.TokensIn, "tokens_out", message.Usage.TokensOut, "cached_tokens", message.Usage.CachedTokens)
+	return errors.Join(streamErr, saveErr)
+}
+
+func statusOf(ctx context.Context, err error) domain.MessageStatus {
+	switch {
+	case err == nil:
+		return domain.StatusComplete
+	case errors.Is(context.Cause(ctx), errStopped):
+		return domain.StatusStopped
+	default:
+		return domain.StatusFailed
+	}
+}
+
+// reportFailure tells the user, live and in the history, why the agent could not finish.
+func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent domain.Agent, cause error) {
+	r.logger.Error("turno falhou", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
+	r.publish(events.AgentError, thread.ID, events.AgentErrorPayload{AgentID: agent.ID, Reason: cause.Error()})
+	notice := domain.Message{
+		ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: agent.ID, Status: domain.StatusFailed,
+		Content: fmt.Sprintf("%s não conseguiu terminar: %v", agent.Name, cause),
+	}
+	if err := r.appendMessage(context.WithoutCancel(ctx), notice); err != nil {
+		r.logger.Error("falha ao registrar o erro na conversa", "thread_id", thread.ID, "error", err)
+	}
+}
+
+func (r *Runner) publish(eventType events.Type, threadID string, payload any) {
+	r.hub.Publish(events.Event{Type: eventType, ThreadID: threadID, Payload: payload})
+}

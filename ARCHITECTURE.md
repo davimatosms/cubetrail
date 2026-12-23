@@ -243,12 +243,14 @@ Todas as mensagens via WS usam o envelope JSON:
 ```
 
 ### Eventos do Servidor -> Cliente
+* `message.created`: a mensagem salva completa, no mesmo formato do REST (mensagens do usuário, dos agentes, de ferramentas e eventos)
 * `message.start`: `{ "message_id", "agent_id", "agent_slug" }`
 * `message.delta`: `{ "message_id", "chunk" }` (streaming de tokens)
-* `message.end`: `{ "message_id", "tokens_in", "tokens_out", "cached_tokens" }`
+* `message.end`: `{ "message_id", "status", "tokens_in", "tokens_out", "cached_tokens" }`
 * `tool.call`: `{ "tool_call_id", "agent_id", "tool_name", "args" }`
 * `tool.result`: `{ "tool_call_id", "status", "preview" }`
 * `approval.required`: `{ "approval_id", "agent_id", "tool_name", "args", "risk_level" }`
+* `command.error`: `{ "command", "message" }` (resposta a um comando recusado)
 * `agent.error`: `{ "agent_id", "reason" }`
 * `schedule.run`: `{ "task_id", "run_id", "status", "next_run_at" }`
 * `connection.status`: `{ "connection_id", "app", "status" }`

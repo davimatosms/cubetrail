@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -18,7 +19,11 @@ import (
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/logging"
 	"github.com/davimatosms/cubetrail/internal/memory"
+	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/orchestrator"
 )
+
+const ollamaURL = "http://127.0.0.1:11434"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -54,12 +59,16 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	}
 	defer func() { err = errors.Join(err, store.Close()) }()
 
+	hub := events.NewHub()
+	runner := orchestrator.NewRunner(store, hub, models.NewResolver(ollamaURL, &http.Client{}), logger)
+	defer runner.Close() // Runs before the database closes, so partial answers are saved.
+
 	listener, err := api.Listen(cfg.Port)
 	if err != nil {
 		return err
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, Store: store, Hub: events.NewHub(), SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, Store: store, Hub: hub, Runner: runner, SessionToken: sessionToken, DevOrigin: cfg.DevOrigin})
 
 	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.
