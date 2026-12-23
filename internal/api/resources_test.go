@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
@@ -33,7 +34,7 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 	}
 	t.Cleanup(func() { identities.Close() })
 	keyring.MockInit()
-	resolver := models.NewResolver(store, secrets.NewVault("CubeTrail"), "http://127.0.0.1:0")
+	resolver := models.NewResolver(store, secrets.NewVault("CubeTrail"), nil, "http://127.0.0.1:0")
 	localModels := ollama.NewClient("http://127.0.0.1:0")
 	downloads := ollama.NewDownloads(localModels, hub)
 	t.Cleanup(downloads.Close)
@@ -41,7 +42,7 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver,
 	})
-	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, Downloads: downloads}), store
+	return newTestServer(Options{Store: store, DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), Downloads: downloads}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

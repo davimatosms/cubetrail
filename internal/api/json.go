@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 
+	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 )
@@ -42,6 +43,8 @@ func toAPIError(err error) *apiError {
 		return &apiError{Status: http.StatusBadRequest, Code: "invalid_field", Message: validation.Message, Field: validation.Field}
 	case errors.Is(err, domain.ErrNotFound):
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: err.Error()}
+	case errors.Is(err, claudecode.ErrNotInstalled), errors.Is(err, claudecode.ErrLoginInProgress):
+		return &apiError{Status: http.StatusConflict, Code: "claude_code_unavailable", Message: err.Error()}
 	case errors.Is(err, ollama.ErrUnavailable):
 		return &apiError{Status: http.StatusServiceUnavailable, Code: "ollama_unavailable", Message: ollama.ErrUnavailable.Error()}
 	case errors.Is(err, domain.ErrConflict):

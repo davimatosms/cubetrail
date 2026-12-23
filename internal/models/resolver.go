@@ -12,7 +12,11 @@ import (
 )
 
 // ProviderOllama identifies the models that run on this computer.
-const ProviderOllama = "ollama"
+const (
+	ProviderOllama = "ollama"
+	// ProviderClaudeCode uses the plan of the user, through the official program.
+	ProviderClaudeCode = "claude-code"
+)
 
 var (
 	errNoModel = errors.New("nenhum modelo instalado no Ollama")
@@ -30,6 +34,7 @@ type Resolver struct {
 	settings     SettingsReader
 	vault        Vault
 	ollamaURL    string
+	claudeCode   llm.Provider
 	ollama       *ollama.Client
 	client       *http.Client
 	keyProviders []keyProvider
@@ -41,8 +46,8 @@ type SettingsReader interface {
 }
 
 // NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
-func NewResolver(settings SettingsReader, vault Vault, ollamaURL string) *Resolver {
-	return &Resolver{settings: settings, vault: vault, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
+func NewResolver(settings SettingsReader, vault Vault, claudeCode llm.Provider, ollamaURL string) *Resolver {
+	return &Resolver{settings: settings, vault: vault, claudeCode: claudeCode, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the
@@ -65,6 +70,9 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent) (Selection, 
 	}
 	if provider == ProviderOllama {
 		return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model}, nil
+	}
+	if provider == ProviderClaudeCode {
+		return Selection{Provider: r.claudeCode, ProviderName: provider, Model: model}, nil
 	}
 	cloud, err := r.keyProvider(provider)
 	if err != nil {

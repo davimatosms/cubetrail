@@ -344,14 +344,14 @@ O CubeTrail é **gratuito e de código aberto**. Regras consultadas em 22/12/202
 
 ---
 
-## 14. Integração com o Claude Code (protótipo validado em 23/12/2026, versão 2.1.356)
+## 14. Integração com o Claude Code (validada em 23/12/2026, versão 2.1.356)
 
 O protótipo rodou o binário oficial com a assinatura do usuário e confirmou que aprovação, limite e cancelamento ficam sob controle do CubeTrail.
 
 * **Comando:** `claude -p --output-format stream-json --verbose --include-partial-messages`, com o texto pela entrada padrão e a pasta do projeto como diretório atual.
-* **Aprovação:** `--permission-prompt-tool mcp__cubetrail__approve` aponta para um servidor MCP HTTP do próprio CubeTrail. A ferramenta recebe `{"tool_name", "input", "tool_use_id"}` e responde com o texto JSON `{"behavior":"allow","updatedInput":{...}}` ou `{"behavior":"deny","message":"..."}`.
+* **Ferramentas:** `--tools ""` desliga todas as ferramentas do Claude Code. Ele recebe só as do CubeTrail, por um servidor MCP HTTP local que existe durante cada execução. Assim, permissões, aprovações, limites e histórico são os mesmos de qualquer outro provedor, e não dependem de regras do Claude Code.
+* **Ordem:** o Claude Code pode chamar a ferramenta antes de informar o fim da resposta que a pediu. A chamada traz `_meta["claudecode/toolUseId"]`, e o CubeTrail espera a resposta ser salva antes de executar.
 * **Espera pelo usuário:** sem `MCP_TOOL_TIMEOUT`, o pedido expira em 60 segundos e é repetido. A variável precisa cobrir o tempo máximo de aprovação.
-* **Regras explícitas:** por padrão, o Claude Code executa `ls` e lê `.env` sem perguntar. É obrigatório passar em `--settings` as regras `permissions.ask` equivalentes às permissões do agente. Com elas, todos os casos testados chegaram à nossa aprovação.
 * **Isolamento:** `--setting-sources ""` e `--strict-mcp-config` impedem que hooks, permissões e servidores MCP pessoais do usuário mudem o comportamento.
 * **Limite de passos:** `--max-turns` encerra com `subtype: "error_max_turns"` e código de saída 1.
 * **Cancelamento:** `SIGTERM` encerra em menos de um segundo, com código 143, e a ação pendente não é executada.

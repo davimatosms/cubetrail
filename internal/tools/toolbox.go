@@ -43,6 +43,16 @@ func (b *Toolbox) Specs() []llm.ToolSpec {
 	return specs
 }
 
+// AllSpecs returns every tool with its schema, for providers that cannot load them later.
+func (b *Toolbox) AllSpecs() []llm.ToolSpec {
+	var specs []llm.ToolSpec
+	for _, tool := range b.tools {
+		spec := tool.Spec()
+		specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: spec.Summary, Schema: spec.Schema})
+	}
+	return specs
+}
+
 // Catalog lists, one per line, the tools that must be loaded before use. It does not
 // change when tools are loaded, which keeps the prompt cache valid.
 func (b *Toolbox) Catalog() string {

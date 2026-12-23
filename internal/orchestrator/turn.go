@@ -69,6 +69,9 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 		return "", err
 	}
 	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: workingDir(agent, settings)}
+	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
+		return r.runAgentLoop(ctx, loop, scope, selection, settings, limits)
+	}
 	toolbox := tools.NewToolbox(r.Tools)
 
 	for step := 0; ; step++ {
@@ -87,7 +90,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 			if err := limits.beforeToolCall(agent, call); err != nil {
 				return "", err
 			}
-			if err := r.useTool(ctx, scope, toolbox, call, settings.ToolOutputLimit); err != nil {
+			if _, err := r.useTool(ctx, scope, toolbox, call, settings.ToolOutputLimit); err != nil {
 				return "", err
 			}
 		}
@@ -108,28 +111,37 @@ func (r *Runner) callModel(ctx context.Context, scope tools.Scope, selection mod
 	if err != nil {
 		return llm.Response{}, err
 	}
-	message := domain.Message{
-		ID: domain.NewID(), ThreadID: threadID, Role: domain.RoleAgent, AgentID: agent.ID,
-		Provider: selection.ProviderName, Model: selection.Model,
-	}
-	r.publish(events.MessageStart, threadID, events.MessageStartPayload{MessageID: message.ID, AgentID: agent.ID, AgentSlug: agent.Slug})
+	message := r.startMessage(scope, selection)
 	request := llm.Request{Model: selection.Model, Messages: prompt, Tools: toolbox.Specs()}
 	response, streamErr := selection.Provider.Stream(ctx, request, func(chunk string) {
 		r.publish(events.MessageDelta, threadID, events.MessageDeltaPayload{MessageID: message.ID, Chunk: chunk})
 	})
+	return response, errors.Join(streamErr, r.finishMessage(ctx, message, response, streamErr))
+}
 
+// startMessage announces an answer that is about to arrive.
+func (r *Runner) startMessage(scope tools.Scope, selection models.Selection) domain.Message {
+	message := domain.Message{
+		ID: domain.NewID(), ThreadID: scope.ThreadID, Role: domain.RoleAgent, AgentID: scope.Agent.ID,
+		Provider: selection.ProviderName, Model: selection.Model,
+	}
+	r.publish(events.MessageStart, scope.ThreadID, events.MessageStartPayload{MessageID: message.ID, AgentID: scope.Agent.ID, AgentSlug: scope.Agent.Slug})
+	return message
+}
+
+// finishMessage saves what was produced, even when the answer was interrupted by streamErr.
+func (r *Runner) finishMessage(ctx context.Context, message domain.Message, response llm.Response, streamErr error) error {
 	message.Content, message.ToolCalls, message.Usage = response.Text, response.ToolCalls, response.Usage
 	message.ProviderState = response.ProviderState
 	message.Status = statusOf(ctx, streamErr)
-	// What was produced is saved even when the turn was interrupted.
-	saveErr := r.appendMessage(context.WithoutCancel(ctx), message)
-	r.publish(events.MessageEnd, threadID, events.MessageEndPayload{
+	err := r.appendMessage(context.WithoutCancel(ctx), message)
+	r.publish(events.MessageEnd, message.ThreadID, events.MessageEndPayload{
 		MessageID: message.ID, Status: message.Status,
 		TokensIn: message.Usage.TokensIn, TokensOut: message.Usage.TokensOut, CachedTokens: message.Usage.CachedTokens,
 	})
-	r.Logger.Info("resposta do modelo", "thread_id", threadID, "agent", agent.Slug, "model", selection.Model, "status", message.Status,
+	r.Logger.Info("resposta do modelo", "thread_id", message.ThreadID, "agent_id", message.AgentID, "model", message.Model, "status", message.Status,
 		"tokens_in", message.Usage.TokensIn, "tokens_out", message.Usage.TokensOut, "cached_tokens", message.Usage.CachedTokens)
-	return response, errors.Join(streamErr, saveErr)
+	return err
 }
 
 func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domain.Agent, selection models.Selection, catalog string) ([]llm.Message, error) {

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
@@ -32,6 +33,7 @@ type Options struct {
 	Runner       *orchestrator.Runner
 	Models       *models.Resolver
 	Ollama       *ollama.Client
+	ClaudeCode   *claudecode.Client
 	Downloads    *ollama.Downloads
 	SessionToken string
 	DevOrigin    string
@@ -46,6 +48,7 @@ type Server struct {
 	runner      *orchestrator.Runner
 	models      *models.Resolver
 	ollama      *ollama.Client
+	claudeCode  *claudecode.Client
 	downloads   *ollama.Downloads
 	openBrowser func(ctx context.Context, address string) error
 	guard       guard
@@ -68,6 +71,7 @@ func NewServer(options Options) *Server {
 		runner:      options.Runner,
 		models:      options.Models,
 		ollama:      options.Ollama,
+		claudeCode:  options.ClaudeCode,
 		downloads:   options.Downloads,
 		openBrowser: desktop.OpenBrowser,
 		dataDir:     options.DataDir,
@@ -88,6 +92,7 @@ func NewServer(options Options) *Server {
 	server.registerApprovalRoutes()
 	server.registerProviderRoutes()
 	server.registerOllamaRoutes()
+	server.registerClaudeCodeRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
 		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}

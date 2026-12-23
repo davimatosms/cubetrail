@@ -6,6 +6,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
@@ -13,13 +14,13 @@ const toolPreviewLimit = 300
 
 // useTool runs one call and saves its result. Failures go back to the model, which can
 // correct itself; only a cancellation or a storage problem ends the turn.
-func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.Toolbox, request domain.ToolCall, outputLimit int) error {
+func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.Toolbox, request domain.ToolCall, outputLimit int) (llm.ToolOutput, error) {
 	r.publish(events.ToolCall, scope.ThreadID, events.ToolCallPayload{
 		ToolCallID: request.ID, AgentID: scope.Agent.ID, ToolName: request.Name, Arguments: request.Arguments,
 	})
 	output, err := r.executeTool(ctx, scope, toolbox, request)
 	if ctx.Err() != nil {
-		return ctx.Err()
+		return llm.ToolOutput{}, ctx.Err()
 	}
 	status := domain.StatusComplete
 	if err != nil {
@@ -31,7 +32,7 @@ func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.
 	r.publish(events.ToolResult, scope.ThreadID, events.ToolResultPayload{
 		ToolCallID: request.ID, Status: status, Preview: tools.Truncate(output, toolPreviewLimit),
 	})
-	return r.appendMessage(ctx, domain.Message{
+	return llm.ToolOutput{Text: output, Failed: err != nil}, r.appendMessage(ctx, domain.Message{
 		ThreadID: scope.ThreadID, Role: domain.RoleTool, AgentID: scope.Agent.ID, ToolCallID: request.ID, Content: output, Status: status,
 	})
 }
