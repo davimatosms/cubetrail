@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -20,8 +21,9 @@ const (
 )
 
 // safeConfig stops the repository from running programs of its own. An agent may be allowed
-// to write files but not to run commands, and a hook would let it do both.
-var safeConfig = []string{"-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never"}
+// to write files but not to run commands, and a hook would let it do both. Literal pathspecs
+// keep a file name from being read as a pattern.
+var safeConfig = []string{"--literal-pathspecs", "-c", "color.ui=false", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never"}
 
 // Error is a failure reported by git.
 type Error struct{ Message string }
@@ -59,7 +61,7 @@ func RunWithInput(ctx context.Context, dir, input string, args ...string) (strin
 	case errors.Is(err, exec.ErrNotFound):
 		return "", &Error{Message: "o programa não está instalado"}
 	case errors.As(err, &exit):
-		message := []rune(strings.TrimSpace(strings.ToValidUTF8(failure.String(), "\uFFFD")))
+		message := []rune(HideCredentials(strings.TrimSpace(strings.ToValidUTF8(failure.String(), "\uFFFD"))))
 		if len(message) == 0 {
 			message = []rune(fmt.Sprintf("terminou com código %d", exit.ExitCode()))
 		}
@@ -69,6 +71,11 @@ func RunWithInput(ctx context.Context, dir, input string, args ...string) (strin
 	}
 	return output.String(), nil
 }
+
+var addressCredentials = regexp.MustCompile(`(\w+://)[^/\s@]+@`)
+
+// HideCredentials removes the user and password from the addresses in a text.
+func HideCredentials(text string) string { return addressCredentials.ReplaceAllString(text, "$1") }
 
 // environment removes the variables that would point git to another repository.
 func environment(current []string) []string {

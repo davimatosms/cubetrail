@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -21,6 +22,10 @@ const (
 	// child process still holds it open.
 	pipeGracePeriod = 2 * time.Second
 )
+
+// gitPush finds a push typed directly in a command, because a push always asks.
+// shortcut: a script or an alias can still hide it, confine commands in a sandbox to close that.
+var gitPush = regexp.MustCompile(`\bgit\b[^;&|\n]*\bpush\b`)
 
 // RunCommand runs a shell command in the project folder.
 //
@@ -65,8 +70,12 @@ func (RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (
 	if arguments.TimeoutSeconds > 0 {
 		timeout = min(time.Duration(min(arguments.TimeoutSeconds, 3600))*time.Second, maxCommandTimeout)
 	}
+	risk := RiskFollowsPolicy
+	if gitPush.MatchString(arguments.Command) {
+		risk = RiskAlwaysAsk
+	}
 	return Call{
-		Title: "Rodar um comando", Action: domain.ActionRunCommands, Risk: RiskFollowsPolicy,
+		Title: "Rodar um comando", Action: domain.ActionRunCommands, Risk: risk,
 		Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir},
 		Run: func(ctx context.Context) (string, error) {
 			return runCommand(ctx, scope.Dir, timeout, "/bin/sh", "-c", arguments.Command)
