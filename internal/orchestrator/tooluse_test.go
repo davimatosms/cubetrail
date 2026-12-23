@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -57,7 +58,7 @@ func TestStepLimitStopsTheAgent(t *testing.T) {
 	calls := 0
 	f := newFixture(t, scriptedModel(func(context.Context, llm.Request, func(string)) (llm.Response, error) {
 		calls++
-		return callTool("memory_save", `{"note":"de novo"}`), nil
+		return callTool("memory_save", fmt.Sprintf(`{"note":"passo %d"}`, calls)), nil
 	}))
 	f.send(t, "comece")
 	if reason := f.waitFor(t, events.AgentError)["reason"]; !strings.Contains(reason.(string), "limite") {

@@ -17,13 +17,16 @@ var errTooManyHandoffs = errors.New("os agentes passaram a tarefa entre si vezes
 
 // runTurn makes each agent answer in order, following the tasks they pass to each other.
 func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent) {
+	settings, err := r.Store.Settings(ctx)
+	if err != nil {
+		r.reportFailure(ctx, thread, queue[0], err)
+		return
+	}
+	limits := &guard{tokenBudget: settings.TurnTokenBudget}
 	for handoffCount := 0; len(queue) > 0; {
 		agent := queue[0]
 		queue = queue[1:]
-		reply, err := r.answer(ctx, thread, agent)
-		if errors.Is(context.Cause(ctx), errStopped) {
-			return
-		}
+		reply, err := r.answer(ctx, thread, agent, settings, limits)
 		if err == nil {
 			var next []domain.Agent
 			next, err = r.announceHandoffs(ctx, thread, agent, reply)
@@ -60,33 +63,35 @@ func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, aut
 }
 
 // answer runs the model until it stops asking for tools, and returns its last text.
-func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent) (string, error) {
+func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, settings domain.Settings, limits *guard) (string, error) {
 	selection, err := r.Models.Resolve(ctx, agent)
-	if err != nil {
-		return "", err
-	}
-	settings, err := r.Store.Settings(ctx)
 	if err != nil {
 		return "", err
 	}
 	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: workingDir(agent, settings)}
 	toolbox := tools.NewToolbox(r.Tools)
 
-	for range agent.MaxSteps {
+	for step := 0; ; step++ {
+		if err := limits.beforeModelCall(agent, step); err != nil {
+			return "", err
+		}
 		response, err := r.callModel(ctx, scope, selection, toolbox)
 		if err != nil {
 			return "", err
 		}
+		limits.recordUsage(response.Usage)
 		if len(response.ToolCalls) == 0 {
 			return response.Text, nil
 		}
 		for _, call := range response.ToolCalls {
+			if err := limits.beforeToolCall(agent, call); err != nil {
+				return "", err
+			}
 			if err := r.useTool(ctx, scope, toolbox, call, settings.ToolOutputLimit); err != nil {
 				return "", err
 			}
 		}
 	}
-	return "", fmt.Errorf("%s chegou ao limite de %d passos, diga se deve continuar", agent.Name, agent.MaxSteps)
 }
 
 func workingDir(agent domain.Agent, settings domain.Settings) string {
@@ -158,7 +163,11 @@ func statusOf(ctx context.Context, err error) domain.MessageStatus {
 }
 
 // reportFailure tells the user, live and in the history, why the agent could not finish.
+// A turn the user stopped needs no explanation.
 func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent domain.Agent, cause error) {
+	if errors.Is(context.Cause(ctx), errStopped) {
+		return
+	}
 	r.Logger.Error("turno falhou", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
 	r.publish(events.AgentError, thread.ID, events.AgentErrorPayload{AgentID: agent.ID, Reason: cause.Error()})
 	notice := domain.Message{
