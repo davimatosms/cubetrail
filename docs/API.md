@@ -192,6 +192,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |
+| `todos.updated` | `todos`: todos os passos do trabalho, com `text` e `status` (`pending`, `in_progress` ou `done`) |
 | `background.updated` | `commands`: todos os comandos em segundo plano da conversa |
 | `queue.updated` | `messages`: a fila inteira da conversa |
 | `tool.call` | `tool_call_id`, `agent_id`, `tool_name`, `args` |

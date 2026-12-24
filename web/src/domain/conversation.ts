@@ -10,8 +10,15 @@ export interface Thread {
   created_at: string;
   updated_at: string;
   busy: boolean;
+  todos?: Todo[];
   preview?: string;
   preview_role?: MessageRole;
+}
+
+/** Um passo do trabalho, na lista que o agente mantém. */
+export interface Todo {
+  text: string;
+  status: "pending" | "in_progress" | "done";
 }
 
 export interface ToolCall {

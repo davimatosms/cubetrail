@@ -17,6 +17,7 @@ type Thread struct {
 	// Summary replaces, in the prompt, every message up to position SummarizedUntil.
 	Summary         string
 	SummarizedUntil int64
+	Todos           []Todo // Steps of the work in progress.
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }

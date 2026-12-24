@@ -128,3 +128,14 @@ it("mostra os comandos em segundo plano, a saída e para todos", async () => {
   server.emit("background.updated", "t1", { commands: [{ ...command, running: false, exit_code: -1 }] });
   await waitFor(() => expect(screen.queryByText("npm run dev")).not.toBeInTheDocument());
 });
+
+it("mostra os passos do trabalho e some quando terminam", async () => {
+  const server = serverWithThread(true);
+  renderApp(server, "/agents/coder");
+  await screen.findByText("Hi");
+  server.emit("todos.updated", "t1", { todos: [{ text: "Read the code", status: "done" }, { text: "Fix the bug", status: "in_progress" }] });
+  expect(await screen.findByText("1 of 2 steps done")).toBeInTheDocument();
+  expect(screen.getByText("Fix the bug")).toBeInTheDocument();
+  server.emit("todos.updated", "t1", { todos: [{ text: "Read the code", status: "done" }, { text: "Fix the bug", status: "done" }] });
+  await waitFor(() => expect(screen.queryByText("Fix the bug")).not.toBeInTheDocument());
+});

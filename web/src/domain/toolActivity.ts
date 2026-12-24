@@ -18,8 +18,8 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   memory_save: () => "Saved to memory",
 };
 
-/** Carregar uma ferramenta é um detalhe interno, que não interessa a quem conversa. */
-const HIDDEN_TOOLS = new Set(["load_tool"]);
+/** Detalhes internos: carregar uma ferramenta e atualizar os passos, que têm lugar próprio na tela. */
+const HIDDEN_TOOLS = new Set(["load_tool", "todo_write"]);
 
 export function isVisibleTool(call: ToolCall): boolean {
   return !HIDDEN_TOOLS.has(call.name);

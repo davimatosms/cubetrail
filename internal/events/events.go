@@ -22,6 +22,7 @@ const (
 	MessageEnd        Type = "message.end"
 	ThreadStatus      Type = "thread.status"
 	QueueUpdated      Type = "queue.updated"
+	TodosUpdated      Type = "todos.updated"
 	BackgroundUpdated Type = "background.updated"
 	ToolCall          Type = "tool.call"
 	ToolResult        Type = "tool.result"
@@ -93,6 +94,11 @@ func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
 // BackgroundUpdatedPayload carries every background command of a thread, oldest first.
 type BackgroundUpdatedPayload struct {
 	Commands []tools.BackgroundCommand `json:"commands"`
+}
+
+// TodosUpdatedPayload carries every step of the work of a thread.
+type TodosUpdatedPayload struct {
+	Todos []domain.Todo `json:"todos"`
 }
 
 // ToolCallPayload announces that an agent is about to use a tool.

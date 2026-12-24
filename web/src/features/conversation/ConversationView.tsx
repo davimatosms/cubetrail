@@ -18,6 +18,7 @@ import { MessageComposer } from "./MessageComposer";
 import { MessageQueue } from "./MessageQueue";
 import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
+import { TaskSteps } from "./TaskSteps";
 import { TimelineEntry } from "./TimelineEntry";
 
 /** Largura em que a mudança cabe ao lado da conversa sem cobri-la. */
@@ -47,6 +48,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
             <ErrorNotice error={error} />
           </div>
         )}
+        {thread && <TaskSteps todos={thread.todos ?? []} />}
         {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer

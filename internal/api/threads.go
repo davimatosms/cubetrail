@@ -15,19 +15,20 @@ const (
 )
 
 type threadResponse struct {
-	ID        string    `json:"id"`
-	AgentID   string    `json:"agent_id"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
-	Busy      bool      `json:"busy"` // Agents are working on it.
+	ID        string        `json:"id"`
+	AgentID   string        `json:"agent_id"`
+	Title     string        `json:"title"`
+	CreatedAt time.Time     `json:"created_at"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	Busy      bool          `json:"busy"` // Agents are working on it.
+	Todos     []domain.Todo `json:"todos,omitempty"`
 	// Preview is the beginning of the last message. Only in the list.
 	Preview     string             `json:"preview,omitempty"`
 	PreviewRole domain.MessageRole `json:"preview_role,omitempty"`
 }
 
 func newThreadResponse(thread domain.Thread) threadResponse {
-	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt}
+	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt, Todos: thread.Todos}
 }
 
 func (s *Server) describeThread(thread domain.Thread) threadResponse {

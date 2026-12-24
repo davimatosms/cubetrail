@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at"
+	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos"
 	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state"
 )
 
@@ -29,8 +29,12 @@ func insertThread(ctx context.Context, tx *sql.Tx, thread domain.Thread) error {
 	if !exists {
 		return fmt.Errorf("conversation agent: %w", domain.ErrNotFound)
 	}
-	_, err := tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
-		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli())
+	todos, err := encodeTodos(thread.Todos)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos)
 	if err != nil {
 		return fmt.Errorf("create conversation: %w", err)
 	}
@@ -63,8 +67,12 @@ func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]
 	for rows.Next() {
 		var thread domain.Thread
 		var createdAt, updatedAt int64
-		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt); err != nil {
+		var todos string
+		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos); err != nil {
 			return nil, fmt.Errorf("read conversations: %w", err)
+		}
+		if err := json.Unmarshal([]byte(todos), &thread.Todos); err != nil {
+			return nil, fmt.Errorf("read the steps of a conversation: %w", err)
 		}
 		thread.CreatedAt, thread.UpdatedAt = time.UnixMilli(createdAt).UTC(), time.UnixMilli(updatedAt).UTC()
 		threads = append(threads, thread)
@@ -88,6 +96,30 @@ func (s *Store) SaveSummary(ctx context.Context, threadID, summary string, until
 		return fmt.Errorf("save summary: %w", err)
 	}
 	return nil
+}
+
+// SaveTodos replaces the steps of the work.
+func (s *Store) SaveTodos(ctx context.Context, threadID string, todos []domain.Todo) error {
+	encoded, err := encodeTodos(todos)
+	if err != nil {
+		return err
+	}
+	result, err := s.db.ExecContext(ctx, "UPDATE threads SET todos = ? WHERE id = ?", encoded, threadID)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("save steps: %w", err)
+	}
+	return nil
+}
+
+func encodeTodos(todos []domain.Todo) (string, error) {
+	if len(todos) == 0 {
+		return "[]", nil
+	}
+	encoded, err := json.Marshal(todos)
+	if err != nil {
+		return "", fmt.Errorf("save steps: %w", err)
+	}
+	return string(encoded), nil
 }
 
 // DeleteThread removes the conversation and its messages.

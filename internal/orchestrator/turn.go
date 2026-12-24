@@ -81,7 +81,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	toolbox := tools.NewToolbox(slices.Concat(r.Tools, appTools))
+	toolbox := tools.NewToolbox(slices.Concat(r.Tools, []tools.Tool{tools.WriteTodos{Save: r.saveTodos}}, appTools))
 	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
 		return r.runAgentLoop(ctx, loop, scope, selection, toolbox, settings, limits)
 	}
@@ -235,6 +235,14 @@ func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent 
 		r.Logger.Error("failed to record the error in the conversation", "thread_id", thread.ID, "error", err)
 	}
 	return cause
+}
+
+func (r *Runner) saveTodos(ctx context.Context, threadID string, todos []domain.Todo) error {
+	if err := r.Store.SaveTodos(ctx, threadID, todos); err != nil {
+		return err
+	}
+	r.publish(events.TodosUpdated, threadID, events.TodosUpdatedPayload{Todos: todos})
+	return nil
 }
 
 func (r *Runner) publish(eventType events.Type, threadID string, payload any) {

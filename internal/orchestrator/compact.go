@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"slices"
 	"strings"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -102,6 +103,7 @@ func (r *Runner) compact(ctx context.Context, thread domain.Thread, agent domain
 			return "", errors.New("the model returned an empty summary")
 		}
 	}
+	summary += openSteps(thread.Todos)
 	if err := r.Store.SaveSummary(ctx, thread.ID, summary, old[len(old)-1].Position); err != nil {
 		return "", err
 	}
@@ -110,6 +112,19 @@ func (r *Runner) compact(ctx context.Context, thread domain.Thread, agent domain
 		ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: agent.ID, Content: "Older messages were summarized to fit the model", Status: domain.StatusComplete,
 		Provider: selection.ProviderName, Model: selection.Model, Usage: usage,
 	})
+}
+
+// openSteps keeps the task list after the calls that wrote it leave the history.
+func openSteps(todos []domain.Todo) string {
+	if !slices.ContainsFunc(todos, func(todo domain.Todo) bool { return todo.Status != domain.TodoDone }) {
+		return ""
+	}
+	var text strings.Builder
+	text.WriteString("\n\nSteps shown to the user when this summary was written:")
+	for _, todo := range todos {
+		fmt.Fprintf(&text, "\n- [%s] %s", todo.Status, todo.Text)
+	}
+	return text.String()
 }
 
 // partsOf splits the messages in groups of up to limit tokens, with at least one message.
