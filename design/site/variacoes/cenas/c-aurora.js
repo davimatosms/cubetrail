@@ -1,0 +1,9 @@
+import {T,pinguim,bloco,gelo,tira,mat,malha,fbm,terreno,ruido} from "./base.js";
+const c=new T.Scene();const W=1024,H=512,d=new Float32Array(W*H*4);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=(j+.5)/H*2-1,u=i/W;let R=.002,G=.004,B=.012;const el=v;if(el>0){for(const[o,cr,am]of[[.105,[.04,1,.6],.85],[.19,[.10,.55,1],.6],[.27,[.5,.2,1],.55]]){const b=o+ruido(u*14,o*20)*.075+ruido(u*30,o*9)*.02,q=el-b;const f=q>0?Math.exp(-q*13)*Math.min(1,q*50):0;const s=.55+.45*ruido(u*130,o*50,1);const a=f*s*am*(.45+.8*Math.max(0,ruido(u*6,o*31,4)+.45));R+=cr[0]*a;G+=cr[1]*a;B+=cr[2]*a}}const q=(j*W+i)*4;d.set([R,G,B,1],q)}
+const t=new T.DataTexture(d,W,H,T.RGBAFormat,T.FloatType);t.mapping=T.EquirectangularReflectionMapping;t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=T.RepeatWrapping;t.needsUpdate=true;c.environment=t;c.background=t;c.environmentIntensity=1;
+const p=pinguim("logo",{pes:true,braco:[.5,.5]});p.position.set(0,1.62,0);p.scale.setScalar(.98);p.rotation.y=-.12;c.add(p);const b=bloco(3.3,3.5,3.3,.42,gelo({tinta:"#6cc6ff",dist:7,m:{ior:1.12}}),.05);b.position.set(0,1.76,0);b.rotation.y=.14;c.add(b);
+const luz=(cor,i,w,h,x,y,z)=>{const l=new T.RectAreaLight(cor,i,w,h);l.position.set(x,y,z);l.lookAt(0,1.7,0);c.add(l)};luz("#dff0ff",18,3,3,-5,6,6);luz("#7a5cff",16,2,4,7,3,-3);luz("#35ffc0",12,2,4,-7,3,-4);luz("#ffffff",13,2,2,2,4,8);
+c.add(malha(new T.PlaneGeometry(200,200),mat("#16305c",{roughness:.13,clearcoat:1,clearcoatRoughness:.03}),[0,0,0],[-Math.PI/2,0,0]));
+for(const[x,z,s,r]of[[-6,-5,1.3,.3],[6.4,-6,1.7,.9],[-9,-10,2.4,.1],[10.5,-11,2.6,.6],[-4,2.6,.55,.5],[4.4,2.2,.7,.2]]){const g=bloco(1.4*s,1.2*s,1.4*s,.2*s,gelo({tinta:"#4aa8ff",dist:3}),.12);g.position.set(x,.5*s,z);g.rotation.set(.1,r,.06);c.add(g)}
+const k=new T.PerspectiveCamera(32,1800/1125,.1,300);k.position.set(0,1.9,14.5);k.lookAt(0,2.75,0);
+export default()=>tira(c,k,1800,1125,240,{rebotes:12});

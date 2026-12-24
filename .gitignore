@@ -20,3 +20,9 @@ coverage/
 # Binários do backend
 /ade
 /bin/
+
+# Instalador do Mac, gerado por desktop/macos/build.sh
+/site/public/download/
+
+# Mockups em SVG com imagens embutidas, gerados por da_pagina.py
+/design/site/variacoes/*.svg

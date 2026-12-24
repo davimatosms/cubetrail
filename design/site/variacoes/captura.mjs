@@ -1,0 +1,33 @@
+// captura.mjs largura altura saida.json — lê a página pronta e devolve caixas, imagens recortadas e linhas de texto
+import {spawn} from "node:child_process";import {writeFileSync,mkdtempSync} from "node:fs";
+const [w,h,out]=process.argv.slice(2);
+async function abre(q){const ch=spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",["--headless","--remote-debugging-port=0","--hide-scrollbars",`--user-data-dir=${mkdtempSync("/tmp/cap-")}`,`--window-size=${w},${h}`,...(q?["--force-prefers-reduced-motion"]:[]),"about:blank"],{stdio:["ignore","ignore","pipe"]});
+const ws=await new Promise(r=>{let b="";ch.stderr.on("data",d=>{b+=d;const m=b.match(/ws:\/\/[^\s]+/);if(m)r(m[0])})});const alvo=(await(await fetch(`http://127.0.0.1:${new URL(ws).port}/json`)).json()).find(t=>t.type==="page");
+const s=new WebSocket(alvo.webSocketDebuggerUrl);await new Promise(r=>s.onopen=r);let id=0;const e=new Map();s.onmessage=m=>{m=JSON.parse(m.data);if(m.id)e.get(m.id)(m.result)};const c=(method,params={})=>new Promise(r=>{e.set(++id,r);s.send(JSON.stringify({id,method,params}))});
+const js=async x=>{const r=await c("Runtime.evaluate",{expression:x,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails).slice(0,600));return r.result.value};
+await c("Emulation.setDeviceMetricsOverride",{width:+w,height:+h,deviceScaleFactor:2,mobile:+w<600});await c("Page.navigate",{url:"http://127.0.0.1:4173/"});await new Promise(r=>setTimeout(r,3200));return{js,c,fim:()=>ch.kill()}}
+const viva=await abre(false);const caminhantes=await viva.js(`document.querySelector(".walkers").toDataURL()`);viva.fim();
+const p=await abre(true);await p.js(`document.querySelectorAll("img").forEach(i=>i.loading="eager");Promise.all([...document.images].map(i=>i.decode().catch(()=>0)))`);
+const r=await p.js(`(${async function(caminhantes){
+ const K=2,itens=[],caixa=e=>{const b=e.getBoundingClientRect();return[b.left+scrollX,b.top+scrollY,b.width,b.height]},raio=e=>Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius)||0,e.getBoundingClientRect().height/2);
+ const cortes=e=>{const o=[];for(let a=e.parentElement;a&&a!==document.body;a=a.parentElement)if(getComputedStyle(a).overflowX!=="visible")o.push([caixa(a),raio(a)]);return o};
+ const nome=e=>e.className&&typeof e.className==="string"?e.className.split(" ")[0]:e.tagName.toLowerCase();
+ const visita=async e=>{const s=getComputedStyle(e);if(s.display==="none"||s.visibility==="hidden"||e.matches(".skip-link,script,details:not([open])>:not(summary)"))return;const b=caixa(e);if(!b[2]||!b[3])return;if(e.tagName==="SUMMARY")itens.push({t:"seta",n:"triangle",b});
+  if(e.tagName==="CANVAS"){itens.push({t:"img",n:"penguins",b,src:caminhantes});return}
+  if(e.tagName==="IMG"){let v=[Math.max(0,b[0]),b[1],0,0];let x1=Math.min(innerWidth,b[0]+b[2]),y1=b[1]+b[3];const cs=cortes(e);for(const[[x,y,l,a]]of cs){v[0]=Math.max(v[0],x);v[1]=Math.max(v[1],y);x1=Math.min(x1,x+l);y1=Math.min(y1,y+a)}v[2]=x1-v[0];v[3]=y1-v[1];
+   const k=e.src.endsWith(".svg")?4:K,c=document.createElement("canvas");c.width=Math.round(v[2]*k);c.height=Math.round(v[3]*k);const g=c.getContext("2d");g.scale(k,k);g.translate(-v[0],-v[1]);for(const[q,R]of[...cs,[b,raio(e)]]){g.beginPath();g.roundRect(...q,R);g.clip()}
+   const nw=e.naturalWidth,nh=e.naturalHeight,f=s.objectFit==="cover"?Math.max(b[2]/nw,b[3]/nh):s.objectFit==="contain"?Math.min(b[2]/nw,b[3]/nh):0,W=f?nw*f:b[2],H=f?nh*f:b[3],[px,py]=s.objectPosition.split(" ").map(o=>parseFloat(o)/100);g.imageSmoothingQuality="high";g.drawImage(e,b[0]+(b[2]-W)*px,b[1]+(b[3]-H)*py,W,H);
+   itens.push({t:"img",n:e.src.split("/").pop().split(".")[0],b:v,src:c.toDataURL()});return}
+  const R=raio(e),bg=s.backgroundColor,gr=s.backgroundImage;if(gr!=="none"||!/, 0\)$/.test(bg)&&bg!=="transparent")itens.push({t:"rect",n:nome(e),b,R,cor:bg,gr:gr==="none"?null:gr});
+  for(const[l,q]of[["Top",[b[0],b[1],b[2],parseFloat(s.borderTopWidth)]]])if(q[3]&&s["border"+l+"Style"]!=="none"&&!parseFloat(s.borderLeftWidth))itens.push({t:"rect",n:"line",b:q,R:0,cor:s["border"+l+"Color"]});
+  if(parseFloat(s.borderLeftWidth))itens.push({t:"borda",n:nome(e),b,R,cor:s.borderLeftColor,w:parseFloat(s.borderLeftWidth)});
+  if(e.matches(".apps li"))itens.push({t:"borda",n:"app",b,R,cor:"rgb(228, 224, 244)",w:1});
+  for(const f of e.childNodes){if(f.nodeType===1){await visita(f);continue}if(f.nodeType!==3||!f.data.trim())continue;
+   let linha=null;const g=document.createRange();const solta=()=>{if(linha?.txt.trim())itens.push(linha)};for(let i=0;i<f.length;i++){g.setStart(f,i);g.setEnd(f,i+1);const c=g.getClientRects()[0];if(!c||!c.width)continue;const y=c.top+scrollY;if(!linha||Math.abs(y-linha.y)>3){solta();linha={t:"txt",n:f.data.trim().slice(0,40),y,x:c.left+scrollX,h:c.height,txt:"",cor:s.color,tam:parseFloat(s.fontSize),peso:+s.fontWeight,larg:parseFloat(s.fontStretch),esp:parseFloat(s.letterSpacing)||0,sub:s.textDecorationLine==='underline',mono:/mono/i.test(s.fontFamily)}}linha.txt+=f.data[i]===String.fromCharCode(10)?" ":f.data[i]}solta()}
+ };const st=document.createElement("style");st.textContent=".request-title::before,.request del::before,.request ins::before{content:none!important}";document.head.append(st);
+ document.querySelectorAll(".request-title").forEach(e=>{const d=document.createElement("i");d.style.cssText="width:10px;height:10px;border-radius:50%;background:var(--waiting)";e.prepend(d)});document.querySelectorAll(".request del").forEach(e=>e.prepend("- "));document.querySelectorAll(".request ins").forEach(e=>e.prepend("+ "));
+ // A esteira aparece como em movimento: uma linha só, de ponta a ponta, sem os apps cortados.
+ const m=document.querySelector(".marquee");m.style.cssText="width:100vw;margin-inline:calc(50% - 50vw);overflow:clip";m.querySelectorAll("ul").forEach((u,i)=>{u.style.flexWrap="nowrap";u.style.paddingLeft=i?"60px":"16px"});m.querySelectorAll("li").forEach(l=>{l.style.flexShrink=0});m.querySelectorAll("li").forEach(l=>{if(l.getBoundingClientRect().right>innerWidth)l.style.visibility="hidden"});
+ for(const e of document.body.children)await visita(e);
+ return{l:innerWidth,a:document.documentElement.scrollHeight,fundo:getComputedStyle(document.documentElement).backgroundColor+"|"+getComputedStyle(document.body).backgroundColor,itens}}.toString()})(${JSON.stringify(caminhantes)})`);
+writeFileSync(out,JSON.stringify(r));const q=await p.c("Page.captureScreenshot",{format:"png",captureBeyondViewport:true,clip:{x:0,y:0,width:r.l,height:r.a,scale:.5}});writeFileSync(out.replace("json","png"),Buffer.from(q.data,"base64"));p.fim();console.log(r.l,r.a,r.fundo,r.itens.length);process.exit()
