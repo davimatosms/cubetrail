@@ -101,6 +101,13 @@ func estimateTokens(message domain.Message) int {
 	for _, call := range message.ToolCalls {
 		size += len(call.Name) + len(call.Arguments)
 	}
+	for _, attachment := range message.Attachments {
+		if attachment.MediaType == domain.MediaTypeText {
+			size += min(attachment.Size, maxAttachedText)
+		} else {
+			size += attachedFileTokens * 3
+		}
+	}
 	// The provider state repeats the content and adds the signed reasoning.
 	return max(size, len(message.ProviderState))/3 + 1
 }
@@ -120,6 +127,9 @@ func transcript(previousSummary string, messages []domain.Message) string {
 			speaker += " " + message.AgentID
 		}
 		fmt.Fprintf(&text, "\n<%s>\n%s\n", speaker, message.Content)
+		for _, attachment := range message.Attachments {
+			fmt.Fprintf(&text, "attached the file %q\n", attachment.Name)
+		}
 		for _, call := range message.ToolCalls {
 			fmt.Fprintf(&text, "called %s %s\n", call.Name, call.Arguments)
 		}

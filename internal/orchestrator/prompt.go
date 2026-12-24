@@ -29,6 +29,7 @@ type promptInput struct {
 	Memory   string
 	Summary  string // Covers what happened before History.
 	History  []domain.Message
+	Attached map[string]attachedFile // By attachment.
 }
 
 // buildPrompt orders the content from the most stable to the most volatile, because
@@ -95,7 +96,7 @@ func historyPrompt(input promptInput) []llm.Message {
 	for _, message := range input.History {
 		switch {
 		case message.Role == domain.RoleUser:
-			prompt = append(prompt, llm.Message{Role: llm.RoleUser, Content: message.Content})
+			prompt = append(prompt, userPrompt(message, input.Attached))
 		case message.Role != domain.RoleAgent:
 			// Events are for the user, and tool results are added next to their calls.
 		case message.AgentID != input.Agent.ID:

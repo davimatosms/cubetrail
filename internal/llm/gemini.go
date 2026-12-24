@@ -46,6 +46,7 @@ type geminiContent struct {
 
 type geminiPart struct {
 	Text             string                  `json:"text,omitempty"`
+	InlineData       *geminiInlineData       `json:"inlineData,omitempty"`
 	Thought          bool                    `json:"thought,omitempty"`
 	ThoughtSignature string                  `json:"thoughtSignature,omitempty"`
 	FunctionCall     *geminiFunctionCall     `json:"functionCall,omitempty"`
@@ -54,6 +55,11 @@ type geminiPart struct {
 
 func (p geminiPart) isPlainText() bool {
 	return p.Text != "" && !p.Thought && p.ThoughtSignature == "" && p.FunctionCall == nil && p.FunctionResponse == nil
+}
+
+type geminiInlineData struct {
+	MimeType string `json:"mimeType"`
+	Data     []byte `json:"data"` // Encoded as base64.
 }
 
 type geminiFunctionCall struct {
@@ -103,7 +109,7 @@ func newGeminiRequest(request Request) geminiRequest {
 				converted.Contents = append(converted.Contents, geminiContent{Role: "user", Parts: []geminiPart{part}})
 			}
 		default:
-			converted.Contents = append(converted.Contents, geminiContent{Role: "user", Parts: []geminiPart{{Text: message.Content}}})
+			converted.Contents = append(converted.Contents, geminiContent{Role: "user", Parts: geminiUserParts(message)})
 		}
 		previous = message.Role
 	}
@@ -119,6 +125,14 @@ func newGeminiRequest(request Request) geminiRequest {
 
 // geminiAssistantParts prefers the original parts, whose signatures Gemini requires back.
 // It also records the calls, so that their results can refer to them.
+func geminiUserParts(message Message) []geminiPart {
+	var parts []geminiPart
+	for _, file := range message.Files {
+		parts = append(parts, geminiPart{InlineData: &geminiInlineData{MimeType: file.MediaType, Data: file.Data}})
+	}
+	return append(parts, geminiPart{Text: message.Content})
+}
+
 func geminiAssistantParts(message Message, calls map[string]geminiFunctionCall) []geminiPart {
 	var parts []geminiPart
 	if json.Unmarshal(message.ProviderState, &parts) == nil && len(parts) > 0 {

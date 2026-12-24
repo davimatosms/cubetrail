@@ -1,18 +1,31 @@
-import { ArrowUp, Square } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { ArrowUp, Plus, Square } from "lucide-react";
+import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useVision } from "../../api/attachments";
+import type { Agent } from "../../domain/agent";
+import { describeBlindness } from "../../domain/attachment";
+import { ChosenFile } from "./AttachmentPreview";
 
 interface MessageComposerProps {
-  agentName: string;
+  agent: Agent;
+  files: File[];
+  /** Por que algum arquivo escolhido ficou de fora. */
+  fileProblem: string | null;
+  onAttach: (files: File[]) => void;
+  onRemoveFile: (file: File) => void;
   isBusy: boolean;
   /** Devolve false quando a mensagem não saiu, para o texto não se perder. */
   onSend: (text: string) => Promise<boolean>;
   onStop: () => void;
 }
 
-export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageComposerProps) {
+export function MessageComposer({ agent, files, fileProblem, onAttach, onRemoveFile, isBusy, onSend, onStop }: MessageComposerProps) {
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const canSend = draft.trim() !== "" && !isSending;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const { data: vision } = useVision(agent.id, files.length > 0);
+  const notice = fileProblem ?? describeBlindness(files, vision, agent.name);
+  const hasContent = draft.trim() !== "" || files.length > 0;
+  const canSend = hasContent && !isSending;
 
   async function send() {
     if (!canSend) return;
@@ -27,6 +40,12 @@ export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageCo
     void send();
   }
 
+  function handlePaste(event: ClipboardEvent) {
+    if (event.clipboardData.files.length === 0) return;
+    event.preventDefault();
+    onAttach([...event.clipboardData.files]);
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // Durante a composição de acentos, Enter confirma a letra e não a mensagem.
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -36,14 +55,41 @@ export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageCo
 
   return (
     <form onSubmit={handleSubmit} className="px-4 pt-2 pb-4">
-      <div className="flex items-end gap-2 rounded-[26px] border border-line bg-card py-2 pr-2 pl-5 focus-within:border-ink-muted">
+      {files.length > 0 && (
+        <ul aria-label="Attached files" className="flex flex-wrap items-end gap-3 pt-2 pb-3">
+          {files.map((file, index) => (
+            <ChosenFile key={`${index}-${file.name}`} file={file} onRemove={() => onRemoveFile(file)} />
+          ))}
+        </ul>
+      )}
+      {notice && (
+        <p role="status" className="flex items-center gap-2 pb-3 text-[13px]">
+          <span className="size-2 shrink-0 rounded-full bg-attention" aria-hidden="true" /> {notice}
+        </p>
+      )}
+      <div className="flex items-end gap-2 rounded-[26px] border border-line bg-card p-2 focus-within:border-ink-muted">
+        <input
+          ref={fileInput}
+          type="file"
+          multiple
+          hidden
+          aria-label="Files to attach"
+          onChange={(event) => {
+            onAttach([...(event.target.files ?? [])]);
+            event.target.value = ""; // Permite escolher de novo o mesmo arquivo.
+          }}
+        />
+        <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach files" title="Attach files" className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:text-ink">
+          <Plus size={20} aria-hidden="true" />
+        </button>
         <textarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
           rows={1}
-          aria-label={`Message ${agentName}`}
-          placeholder={`Message ${agentName}`}
+          aria-label={`Message ${agent.name}`}
+          placeholder={`Message ${agent.name}`}
           className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:text-ink-muted"
         />
         {isBusy && (
@@ -51,7 +97,7 @@ export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageCo
             <Square size={14} fill="currentColor" aria-hidden="true" />
           </button>
         )}
-        {(!isBusy || draft.trim() !== "") && (
+        {(!isBusy || hasContent) && (
           <button type="submit" disabled={!canSend} aria-label={isBusy ? "Add to queue" : "Send message"} className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas disabled:opacity-40">
             <ArrowUp size={18} aria-hidden="true" />
           </button>

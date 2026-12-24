@@ -11,6 +11,10 @@ import (
 
 // QueuedMessages returns what the user wrote while an agent was working, in delivery order.
 func (s *Store) QueuedMessages(ctx context.Context, threadID string) ([]domain.QueuedMessage, error) {
+	attachments, err := attachmentsOf(ctx, s.db, threadID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.db.QueryContext(ctx, "SELECT id, content, steer, created_at FROM queued_messages WHERE thread_id = ? ORDER BY steer DESC, position", threadID)
 	if err != nil {
 		return nil, fmt.Errorf("read queued messages: %w", err)
@@ -25,15 +29,22 @@ func (s *Store) QueuedMessages(ctx context.Context, threadID string) ([]domain.Q
 			return nil, fmt.Errorf("read queued messages: %w", err)
 		}
 		message.CreatedAt = time.UnixMilli(createdAt).UTC()
+		message.Attachments = attachments[message.ID]
 		queued = append(queued, message)
 	}
 	return queued, rows.Err()
 }
 
-// QueueMessage puts a message at the end of the queue of its thread.
-func (s *Store) QueueMessage(ctx context.Context, message domain.QueuedMessage) error {
-	_, err := s.db.ExecContext(ctx, "INSERT INTO queued_messages (id, thread_id, content, steer, created_at) VALUES (?, ?, ?, ?, ?)",
-		message.ID, message.ThreadID, message.Content, message.Steer, message.CreatedAt.UnixMilli())
+// QueueMessage puts a message at the end of the queue of its thread, with the files uploaded for it.
+func (s *Store) QueueMessage(ctx context.Context, message domain.QueuedMessage, attachmentIDs []string) error {
+	err := s.inTransaction(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "INSERT INTO queued_messages (id, thread_id, content, steer, created_at) VALUES (?, ?, ?, ?, ?)",
+			message.ID, message.ThreadID, message.Content, message.Steer, message.CreatedAt.UnixMilli())
+		if err != nil {
+			return err
+		}
+		return claimAttachments(ctx, tx, message.ThreadID, message.ID, attachmentIDs)
+	})
 	if err != nil {
 		return fmt.Errorf("queue message: %w", err)
 	}
@@ -50,9 +61,15 @@ func (s *Store) SteerQueuedMessage(ctx context.Context, threadID, id string) err
 	return requireAffectedRow(s.db.ExecContext(ctx, "UPDATE queued_messages SET steer = 1 WHERE thread_id = ? AND id = ?", threadID, id))
 }
 
-// DeleteQueuedMessage drops a message that was not delivered yet.
+// DeleteQueuedMessage drops a message that was not delivered yet, and its files.
 func (s *Store) DeleteQueuedMessage(ctx context.Context, threadID, id string) error {
-	return requireAffectedRow(s.db.ExecContext(ctx, "DELETE FROM queued_messages WHERE thread_id = ? AND id = ?", threadID, id))
+	return s.inTransaction(ctx, func(tx *sql.Tx) error {
+		if err := requireAffectedRow(tx.ExecContext(ctx, "DELETE FROM queued_messages WHERE thread_id = ? AND id = ?", threadID, id)); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "DELETE FROM attachments WHERE thread_id = ? AND message_id = ?", threadID, id)
+		return err
+	})
 }
 
 // DeliverQueuedMessage moves a message from the queue to the conversation, in one step, so it
@@ -67,7 +84,12 @@ func (s *Store) DeliverQueuedMessage(ctx context.Context, threadID, id string, n
 		if err != nil {
 			return err
 		}
-		return insertMessage(ctx, tx, &message)
+		if err := insertMessage(ctx, tx, &message); err != nil {
+			return err
+		}
+		attachments, err := attachmentsOf(ctx, tx, threadID)
+		message.Attachments = attachments[id]
+		return err
 	})
 	if err != nil {
 		return domain.Message{}, fmt.Errorf("deliver queued message: %w", err)

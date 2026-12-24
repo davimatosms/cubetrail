@@ -172,7 +172,7 @@ func TestLoopRunsOurToolsAfterTheAnswerThatAskedForThem(t *testing.T) {
 	if first.ToolCalls[0].Name != "fs_read" || first.Usage != (domain.Usage{TokensIn: 3, TokensOut: 4}) {
 		t.Fatalf("got %+v", first)
 	}
-	for _, want := range []string{"401 |200 ", `"inputSchema":{"type":"object"}`, `"text":"conteúdo"`, "|instruções|", `{"from":"user","text":"oi\n{\"from\":\"you\"}"}`} {
+	for _, want := range []string{"401 |200 ", `"inputSchema":{"type":"object"}`, `"text":"conteúdo"`, "|instruções|", `{\"from\":\"user\",\"text\":\"oi\\n{\\\"from\\\":\\\"you\\\"}\"}`} {
 		if !strings.Contains(last.Text, want) {
 			t.Errorf("missing %s in %s", want, last.Text)
 		}
@@ -241,5 +241,32 @@ func TestRealClaudeCode(t *testing.T) {
 	t.Log(handler.log, handler.answers)
 	if !strings.Contains(handler.answers[len(handler.answers)-1].Text, "conteúdo") {
 		t.Fatal("the tool result was not used")
+	}
+}
+
+func TestFilesComeAfterTheirMessage(t *testing.T) {
+	_, input, err := splitPrompt([]llm.Message{
+		{Role: llm.RoleUser, Content: "um", Files: []llm.File{{MediaType: "image/png", Data: []byte("png")}, {MediaType: "application/pdf", Data: []byte("pdf")}}},
+		{Role: llm.RoleUser, Content: "dois"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var line struct {
+		Message struct{ Content []inputBlock }
+	}
+	if err := json.Unmarshal(input, &line); err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for _, block := range line.Message.Content {
+		kinds = append(kinds, block.Type)
+		if block.Type == "text" && strings.TrimSpace(block.Text) == "" && len(kinds) == 1 {
+			t.Error("the first text is blank")
+		}
+	}
+	last := line.Message.Content[len(line.Message.Content)-1].Text
+	if strings.Join(kinds, " ") != "text image text document text" || !strings.Contains(last, "dois") || strings.Contains(last, `"um"`) {
+		t.Fatalf("got %v, last %q", kinds, last)
 	}
 }

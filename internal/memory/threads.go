@@ -108,6 +108,25 @@ func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (doma
 	return message, nil
 }
 
+// AppendUserMessage saves a message of the user with the files uploaded for it.
+func (s *Store) AppendUserMessage(ctx context.Context, message domain.Message, attachmentIDs []string) (domain.Message, error) {
+	err := s.inTransaction(ctx, func(tx *sql.Tx) error {
+		if err := insertMessage(ctx, tx, &message); err != nil {
+			return err
+		}
+		if err := claimAttachments(ctx, tx, message.ThreadID, message.ID, attachmentIDs); err != nil {
+			return err
+		}
+		attachments, err := attachmentsOf(ctx, tx, message.ThreadID)
+		message.Attachments = attachments[message.ID]
+		return err
+	})
+	if err != nil {
+		return domain.Message{}, fmt.Errorf("save message: %w", err)
+	}
+	return message, nil
+}
+
 // insertMessage saves the message and fills its position.
 func insertMessage(ctx context.Context, tx *sql.Tx, message *domain.Message) error {
 	if message.ToolCalls == nil {
@@ -130,17 +149,21 @@ func insertMessage(ctx context.Context, tx *sql.Tx, message *domain.Message) err
 
 // MessagesAfter returns, in order, every message after a position. Use 0 for the whole thread.
 func (s *Store) MessagesAfter(ctx context.Context, threadID string, position int64) ([]domain.Message, error) {
-	return s.queryMessages(ctx, "WHERE thread_id = ? AND position > ? ORDER BY position", threadID, position)
+	return s.queryMessages(ctx, threadID, "WHERE thread_id = ? AND position > ? ORDER BY position", threadID, position)
 }
 
 // MessagesBefore returns, in order, the last messages before a position. Use 0 to start from the end.
 func (s *Store) MessagesBefore(ctx context.Context, threadID string, position int64, limit int) ([]domain.Message, error) {
-	messages, err := s.queryMessages(ctx, "WHERE thread_id = ?1 AND (?2 = 0 OR position < ?2) ORDER BY position DESC LIMIT ?3", threadID, position, limit)
+	messages, err := s.queryMessages(ctx, threadID, "WHERE thread_id = ?1 AND (?2 = 0 OR position < ?2) ORDER BY position DESC LIMIT ?3", threadID, position, limit)
 	slices.Reverse(messages)
 	return messages, err
 }
 
-func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) ([]domain.Message, error) {
+func (s *Store) queryMessages(ctx context.Context, threadID, clauses string, args ...any) ([]domain.Message, error) {
+	attachments, err := attachmentsOf(ctx, s.db, threadID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.db.QueryContext(ctx, "SELECT "+messageColumns+" FROM messages "+clauses, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read messages: %w", err)
@@ -165,6 +188,7 @@ func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) 
 		if providerState != "" {
 			message.ProviderState = json.RawMessage(providerState)
 		}
+		message.Attachments = attachments[message.ID]
 		messages = append(messages, message)
 	}
 	return messages, rows.Err()

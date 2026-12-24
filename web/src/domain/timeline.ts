@@ -1,3 +1,4 @@
+import type { Attachment } from "./attachment";
 import type { Approval } from "./approval";
 import type { Draft, Message } from "./conversation";
 import { describeToolCall, isVisibleTool } from "./toolActivity";
@@ -6,7 +7,7 @@ export type ToolActivityStatus = "running" | "complete" | "failed" | "interrupte
 
 export type TimelineItem =
   | { type: "day"; id: string; date: Date }
-  | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; isInterrupted?: boolean; isWriting?: boolean }
+  | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
   | { type: "event"; id: string; text: string; isFailure: boolean }
   | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string }
   | { type: "approval"; id: string; approval: Approval };
@@ -38,13 +39,14 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
       items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed" });
       continue;
     }
-    if (message.content) {
+    if (message.content || message.attachments?.length) {
       items.push({
         type: "message",
         id: message.id,
         author: message.role,
         agentId: message.agent_id,
         text: message.content,
+        attachments: message.attachments,
         isInterrupted: message.status !== "complete",
       });
     }

@@ -196,7 +196,11 @@ func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection
 			return nil, err
 		}
 	}
-	return buildPrompt(promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Rules: rules, Memory: learned, Summary: summary, History: history}), nil
+	attached, err := r.loadAttachments(ctx, history, selection)
+	if err != nil {
+		return nil, err
+	}
+	return buildPrompt(promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Rules: rules, Memory: learned, Summary: summary, History: history, Attached: attached}), nil
 }
 
 func statusOf(ctx context.Context, err error) domain.MessageStatus {

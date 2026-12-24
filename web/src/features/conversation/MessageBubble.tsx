@@ -1,4 +1,6 @@
 import type { AgentColor } from "../../domain/agent";
+import type { Attachment } from "../../domain/attachment";
+import { SentAttachment } from "./AttachmentPreview";
 import { MarkdownText } from "./MarkdownText";
 
 /** O balão do usuário usa a cor do agente, em um tom que mantém o texto branco legível. */
@@ -14,19 +16,23 @@ const USER_BUBBLE_CLASSES: Record<AgentColor, string> = {
 interface MessageBubbleProps {
   author: "user" | "agent";
   text: string;
+  attachments?: Attachment[];
   /** Nome de quem escreveu, quando não é o dono da conversa. */
   authorName?: string;
   agentColor: AgentColor;
   isInterrupted?: boolean;
 }
 
-export function MessageBubble({ author, text, authorName, agentColor, isInterrupted }: MessageBubbleProps) {
+export function MessageBubble({ author, text, attachments = [], authorName, agentColor, isInterrupted }: MessageBubbleProps) {
   if (author === "user") {
     return (
-      <p className={`max-w-[min(85%,36rem)] self-end rounded-[20px] px-4 py-2.5 leading-[22px] wrap-anywhere whitespace-pre-wrap text-white ${USER_BUBBLE_CLASSES[agentColor]}`}>
+      <div className="flex max-w-[min(85%,36rem)] flex-col items-end gap-2 self-end">
         <span className="sr-only">You: </span>
-        {text}
-      </p>
+        {attachments.map((attachment) => (
+          <SentAttachment key={attachment.id} attachment={attachment} />
+        ))}
+        {text && <p className={`max-w-full rounded-[20px] px-4 py-2.5 leading-[22px] wrap-anywhere whitespace-pre-wrap text-white ${USER_BUBBLE_CLASSES[agentColor]}`}>{text}</p>}
+      </div>
     );
   }
   return (

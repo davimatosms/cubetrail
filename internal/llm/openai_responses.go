@@ -54,7 +54,13 @@ type responsesFunction struct {
 type responsesMessage struct {
 	Type    string `json:"type"`
 	Role    Role   `json:"role"`
-	Content string `json:"content"`
+	Content any    `json:"content"` // Text, or parts when there are images.
+}
+
+type responsesPart struct {
+	Type     string `json:"type"`
+	Text     string `json:"text,omitempty"`
+	ImageURL string `json:"image_url,omitempty"`
 }
 
 type responsesCall struct {
@@ -195,7 +201,15 @@ func newResponsesRequest(request Request) responsesRequest {
 		case RoleAssistant:
 			converted.Input = append(converted.Input, responsesAnswer(message)...)
 		default:
-			converted.Input = append(converted.Input, responsesMessage{Type: "message", Role: message.Role, Content: message.Content})
+			entry := responsesMessage{Type: "message", Role: message.Role, Content: message.Content}
+			if len(message.Files) > 0 {
+				parts := []responsesPart{{Type: "input_text", Text: message.Content}}
+				for _, file := range message.Files {
+					parts = append(parts, responsesPart{Type: "input_image", ImageURL: file.dataURL()})
+				}
+				entry.Content = parts
+			}
+			converted.Input = append(converted.Input, entry)
 		}
 	}
 	converted.Instructions = strings.Join(instructions, "\n\n")

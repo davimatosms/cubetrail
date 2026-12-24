@@ -72,17 +72,18 @@ type QueueUpdatedPayload struct {
 
 // QueuedMessagePayload is a queued message, in the format shared by REST and events.
 type QueuedMessagePayload struct {
-	ID        string    `json:"id"`
-	Content   string    `json:"content"`
-	Steer     bool      `json:"steer"`
-	CreatedAt time.Time `json:"created_at"`
+	ID          string              `json:"id"`
+	Content     string              `json:"content"`
+	Attachments []domain.Attachment `json:"attachments,omitempty"`
+	Steer       bool                `json:"steer"`
+	CreatedAt   time.Time           `json:"created_at"`
 }
 
 // NewQueueUpdatedPayload converts a queue.
 func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
 	payload := QueueUpdatedPayload{Messages: make([]QueuedMessagePayload, len(queued))}
 	for index, message := range queued {
-		payload.Messages[index] = QueuedMessagePayload{ID: message.ID, Content: message.Content, Steer: message.Steer, CreatedAt: message.CreatedAt}
+		payload.Messages[index] = QueuedMessagePayload{ID: message.ID, Content: message.Content, Attachments: message.Attachments, Steer: message.Steer, CreatedAt: message.CreatedAt}
 	}
 	return payload
 }

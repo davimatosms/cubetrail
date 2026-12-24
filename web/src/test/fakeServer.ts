@@ -54,7 +54,7 @@ export class FakeServer {
     vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
       const url = new URL(path, window.location.origin);
       const route = `${init.method ?? "GET"} ${url.pathname}`;
-      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      const body = init.body instanceof File ? init.body.name : init.body ? JSON.parse(String(init.body)) : undefined;
       if (route.split(" ")[0] !== "GET") server.requests.push({ route, body });
       const handler = server.handlers.get(route);
       const result = handler ? handler(body, url) : new FakeError(404, "not_found", `sem resposta para ${route}`);

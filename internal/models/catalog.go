@@ -29,11 +29,13 @@ type keyProvider struct {
 	modelsPath   string
 	// parseModels reads the answer of modelsPath.
 	parseModels func(body []byte) ([]string, error)
+	// What the models of the provider open. The rare older ones that do not refuse the request.
+	seesImages, readsPDFs bool
 }
 
-func openAICompatible(id, name, baseURL string) keyProvider {
+func openAICompatible(id, name, baseURL string, seesImages bool) keyProvider {
 	return keyProvider{
-		id: id, name: name, baseURL: baseURL, modelsPath: "/models", parseModels: parseDataList,
+		seesImages: seesImages, id: id, name: name, baseURL: baseURL, modelsPath: "/models", parseModels: parseDataList,
 		connect: func(baseURL, key string, client *http.Client) llm.Provider {
 			return llm.NewOpenAICompatible(baseURL, key, client)
 		},
@@ -43,7 +45,7 @@ func openAICompatible(id, name, baseURL string) keyProvider {
 
 func anthropic() keyProvider {
 	return keyProvider{
-		id: "anthropic", name: "Anthropic", baseURL: "https://api.anthropic.com/v1", modelsPath: "/models?limit=1000", parseModels: parseDataList,
+		seesImages: true, readsPDFs: true, id: "anthropic", name: "Anthropic", baseURL: "https://api.anthropic.com/v1", modelsPath: "/models?limit=1000", parseModels: parseDataList,
 		connect: func(baseURL, key string, client *http.Client) llm.Provider {
 			return llm.NewAnthropic(baseURL, key, client)
 		},
@@ -53,7 +55,7 @@ func anthropic() keyProvider {
 
 func gemini() keyProvider {
 	return keyProvider{
-		id: "gemini", name: "Google Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta", modelsPath: "/models?pageSize=1000",
+		seesImages: true, readsPDFs: true, id: "gemini", name: "Google Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta", modelsPath: "/models?pageSize=1000",
 		parseModels: parseGeminiModels,
 		connect: func(baseURL, key string, client *http.Client) llm.Provider {
 			return llm.NewGemini(baseURL, key, client)
@@ -71,11 +73,11 @@ func setHeaders(request *http.Request, headers map[string]string) {
 // keyProviders returns a new list each time, so that no caller can change it for others.
 func keyProviders() []keyProvider {
 	return []keyProvider{
-		openAICompatible("openai", "OpenAI", "https://api.openai.com/v1"),
+		openAICompatible("openai", "OpenAI", "https://api.openai.com/v1", true),
 		anthropic(),
 		gemini(),
-		openAICompatible("xai", "xAI", "https://api.x.ai/v1"),
-		openAICompatible("deepseek", "DeepSeek", "https://api.deepseek.com/v1"),
+		openAICompatible("xai", "xAI", "https://api.x.ai/v1", true),
+		openAICompatible("deepseek", "DeepSeek", "https://api.deepseek.com/v1", false),
 	}
 }
 

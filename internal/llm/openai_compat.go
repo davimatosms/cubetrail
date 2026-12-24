@@ -49,9 +49,19 @@ type openAIStreamOptions struct {
 
 type openAIMessage struct {
 	Role       Role             `json:"role"`
-	Content    string           `json:"content"`
+	Content    any              `json:"content"` // Text, or parts when there are images.
 	ToolCalls  []openAIToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string           `json:"tool_call_id,omitempty"`
+}
+
+type openAIPart struct {
+	Type     string          `json:"type"`
+	Text     string          `json:"text,omitempty"`
+	ImageURL *openAIImageURL `json:"image_url,omitempty"`
+}
+
+type openAIImageURL struct {
+	URL string `json:"url"`
 }
 
 type openAITool struct {
@@ -179,6 +189,13 @@ func newOpenAIRequest(request Request) openAIRequest {
 	converted := openAIRequest{Model: request.Model, Stream: true, StreamOptions: openAIStreamOptions{IncludeUsage: true}}
 	for _, message := range request.Messages {
 		entry := openAIMessage{Role: message.Role, Content: message.Content, ToolCallID: message.ToolCallID}
+		if len(message.Files) > 0 {
+			parts := []openAIPart{{Type: "text", Text: message.Content}}
+			for _, file := range message.Files {
+				parts = append(parts, openAIPart{Type: "image_url", ImageURL: &openAIImageURL{URL: file.dataURL()}})
+			}
+			entry.Content = parts
+		}
 		for index, call := range message.ToolCalls {
 			toolCall := openAIToolCall{Index: index, ID: call.ID, Type: "function"}
 			toolCall.Function.Name = call.Name

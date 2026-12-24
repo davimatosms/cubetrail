@@ -72,7 +72,10 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 	}
 	defer server.close()
 
-	system, conversation := splitPrompt(request.Messages)
+	system, conversation, err := splitPrompt(request.Messages)
+	if err != nil {
+		return err
+	}
 	arguments, err := writeRunFiles(dir, server, system)
 	if err != nil {
 		return err
@@ -84,7 +87,7 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 
 	command := newCommand(ctx, program, arguments...)
 	command.Dir = dir
-	command.Stdin = strings.NewReader(conversation)
+	command.Stdin = bytes.NewReader(conversation)
 	var errorOutput limitedBuffer
 	command.Stderr = &errorOutput
 	output, err := command.StdoutPipe()
@@ -131,7 +134,7 @@ func writeRunFiles(dir string, server *toolServer, system string) ([]string, err
 		return nil, fmt.Errorf("prepare Claude Code: %w", err)
 	}
 	return []string{
-		"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--no-session-persistence",
+		"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--no-session-persistence",
 		"--setting-sources", "", "--strict-mcp-config", "--mcp-config", configFile, "--disable-slash-commands",
 		// No tools of its own; ours ask for approval themselves.
 		"--tools", "", "--allowedTools", "mcp__" + serverName,
@@ -140,8 +143,9 @@ func writeRunFiles(dir string, server *toolServer, system string) ([]string, err
 }
 
 // splitPrompt writes the conversation as one JSON object per line, so that no message can
-// pass itself off as another participant.
-func splitPrompt(messages []llm.Message) (system, conversation string) {
+// pass itself off as another participant. A file comes right after the line of its message.
+func splitPrompt(messages []llm.Message) (system string, input []byte, err error) {
+	var blocks []inputBlock
 	var instructions []string
 	var lines strings.Builder
 	lines.WriteString("Continue the conversation below, with one JSON message per line. \"you\" marks your own earlier answers. Answer the last message, in plain text.\n\n")
@@ -165,8 +169,38 @@ func splitPrompt(messages []llm.Message) (system, conversation string) {
 			entry.From = "user"
 		}
 		_ = encoder.Encode(entry) // These types and this writer never fail.
+		for _, file := range message.Files {
+			kind := "image"
+			if file.MediaType == domain.MediaTypePDF {
+				kind = "document"
+			}
+			blocks = append(blocks, inputBlock{Type: "text", Text: lines.String()}, inputBlock{Type: kind, Source: &inputSource{Type: "base64", MediaType: file.MediaType, Data: file.Data}})
+			lines.Reset()
+			lines.WriteString("\n") // The program refuses a blank block, and the text always goes on.
+		}
 	}
-	return strings.Join(instructions, "\n\n"), lines.String()
+	if len(blocks) > 0 {
+		lines.WriteString("(End of the conversation.)")
+	}
+	blocks = append(blocks, inputBlock{Type: "text", Text: lines.String()})
+	input, err = json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": blocks}})
+	if err != nil {
+		return "", nil, fmt.Errorf("prepare the conversation: %w", err)
+	}
+	return strings.Join(instructions, "\n\n"), append(input, '\n'), nil
+}
+
+// inputBlock is a piece of what the program reads.
+type inputBlock struct {
+	Type   string       `json:"type"`
+	Text   string       `json:"text,omitempty"`
+	Source *inputSource `json:"source,omitempty"`
+}
+
+type inputSource struct {
+	Type      string `json:"type"`
+	MediaType string `json:"media_type"`
+	Data      []byte `json:"data"` // Encoded as base64.
 }
 
 // runResult is the last line of the output.

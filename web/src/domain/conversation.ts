@@ -1,3 +1,5 @@
+import type { Attachment } from "./attachment";
+
 export type MessageRole = "user" | "agent" | "tool" | "event";
 export type MessageStatus = "complete" | "stopped" | "failed";
 
@@ -25,6 +27,7 @@ export interface Message {
   role: MessageRole;
   agent_id?: string;
   content: string;
+  attachments?: Attachment[];
   tool_calls?: ToolCall[];
   tool_call_id?: string;
   status: MessageStatus;
@@ -60,6 +63,7 @@ export function findThreadsOfAgent(threads: Thread[], agentId: string): Thread[]
 export interface QueuedMessage {
   id: string;
   content: string;
+  attachments?: Attachment[];
   /** Entra no trabalho em andamento, em vez de esperar o fim. */
   steer: boolean;
   created_at: string;

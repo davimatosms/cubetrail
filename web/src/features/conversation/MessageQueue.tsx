@@ -1,4 +1,4 @@
-import { CornerDownRight, Pencil, X } from "lucide-react";
+import { CornerDownRight, Paperclip, Pencil, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useChangeQueue, useQueue } from "../../api/queue";
 import type { QueuedMessage, Thread } from "../../domain/conversation";
@@ -26,8 +26,14 @@ export function MessageQueue({ thread }: { thread: Thread }) {
             ) : (
               <div className="flex items-center gap-1 pl-2">
                 <span className="min-w-0 flex-1 truncate" title={message.content}>
-                  {message.content}
+                  {message.content || message.attachments?.map(({ name }) => name).join(", ")}
                 </span>
+                {message.attachments && message.content && (
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-ink-muted" title={message.attachments.map(({ name }) => name).join(", ")}>
+                    <Paperclip size={12} aria-hidden="true" /> {message.attachments.length}
+                    <span className="sr-only">attached</span>
+                  </span>
+                )}
                 {message.steer ? (
                   <span className="shrink-0 px-2 text-xs text-ink-muted">After this step</span>
                 ) : (

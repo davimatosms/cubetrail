@@ -29,6 +29,8 @@ type Selection struct {
 	Provider     llm.Provider
 	ProviderName string
 	Model        string
+	SeesImages   bool
+	ReadsPDFs    bool
 }
 
 // Resolver finds the provider of each agent.
@@ -79,13 +81,15 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity C
 		provider, model = ProviderOllama, installed
 	}
 	if provider == ProviderOllama {
-		return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model}, nil
+		// Without an answer, the files stay out: the call that follows explains the failure.
+		seesImages, _ := r.ollama.SeesImages(ctx, model)
+		return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model, SeesImages: seesImages}, nil
 	}
 	if provider == ProviderClaudeCode {
-		return Selection{Provider: r.claudeCode, ProviderName: provider, Model: model}, nil
+		return Selection{Provider: r.claudeCode, ProviderName: provider, Model: model, SeesImages: true, ReadsPDFs: true}, nil
 	}
 	if provider == ProviderChatGPT {
-		return Selection{Provider: r.chatGPT, ProviderName: provider, Model: model}, nil
+		return Selection{Provider: r.chatGPT, ProviderName: provider, Model: model, SeesImages: true}, nil
 	}
 	cloud, err := r.keyProvider(provider)
 	if err != nil {
@@ -95,7 +99,24 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity C
 	if err != nil {
 		return Selection{}, err
 	}
-	return Selection{Provider: cloud.connect(cloud.baseURL, key, r.client), ProviderName: provider, Model: model}, nil
+	return Selection{Provider: cloud.connect(cloud.baseURL, key, r.client), ProviderName: provider, Model: model, SeesImages: cloud.seesImages, ReadsPDFs: cloud.readsPDFs}, nil
+}
+
+// ResolveWeakestVision returns, between the models that may answer for the agent, the one that
+// opens fewer types of file.
+func (r *Resolver) ResolveWeakestVision(ctx context.Context, agent domain.Agent) (Selection, error) {
+	simple, err := r.Resolve(ctx, agent, Simple)
+	if err != nil {
+		return Selection{}, err
+	}
+	complex, err := r.Resolve(ctx, agent, Complex)
+	if err != nil {
+		return Selection{}, err
+	}
+	if !simple.SeesImages || complex.SeesImages && !simple.ReadsPDFs {
+		return simple, nil
+	}
+	return complex, nil
 }
 
 func (r *Resolver) firstInstalledModel(ctx context.Context) (string, error) {

@@ -9,13 +9,13 @@ import (
 	"github.com/davimatosms/cubetrail/internal/events"
 )
 
-func (r *Runner) enqueue(ctx context.Context, threadID, text string) error {
-	text, err := domain.ValidateMessageText(text)
+func (r *Runner) enqueue(ctx context.Context, threadID, text string, attachmentIDs []string) error {
+	text, err := domain.ValidateMessageText(text, len(attachmentIDs))
 	if err != nil {
 		return err
 	}
 	message := domain.QueuedMessage{ID: domain.NewID(), ThreadID: threadID, Content: text, CreatedAt: time.Now().UTC()}
-	if err := r.Store.QueueMessage(ctx, message); err != nil {
+	if err := r.Store.QueueMessage(ctx, message, attachmentIDs); err != nil {
 		return err
 	}
 	r.announceQueue(ctx, threadID)
@@ -25,7 +25,7 @@ func (r *Runner) enqueue(ctx context.Context, threadID, text string) error {
 
 // EditQueued changes the text of a message that no agent read yet.
 func (r *Runner) EditQueued(ctx context.Context, threadID, id, text string) error {
-	text, err := domain.ValidateMessageText(text)
+	text, err := domain.ValidateMessageText(text, 0)
 	if err != nil {
 		return err
 	}

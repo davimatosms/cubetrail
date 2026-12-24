@@ -72,10 +72,10 @@ func NewRunner(options Options) *Runner {
 
 // Send delivers the user's message. When an agent is working, the message waits in the queue.
 // The answer arrives as events.
-func (r *Runner) Send(ctx context.Context, threadID, text string) error {
-	_, err := r.Start(ctx, threadID, text)
+func (r *Runner) Send(ctx context.Context, threadID, text string, attachmentIDs ...string) error {
+	_, err := r.start(ctx, threadID, text, attachmentIDs)
 	if errors.Is(err, ErrThreadBusy) {
-		return r.enqueue(ctx, threadID, text)
+		return r.enqueue(ctx, threadID, text, attachmentIDs)
 	}
 	return err
 }
@@ -83,14 +83,18 @@ func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 // Start is Send for who needs to know how the turn ended, and never queues. The channel gives
 // nil, ErrStopped or the failure, once.
 func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error, error) {
-	text, err := domain.ValidateMessageText(text)
+	return r.start(ctx, threadID, text, nil)
+}
+
+func (r *Runner) start(ctx context.Context, threadID, text string, attachmentIDs []string) (<-chan error, error) {
+	text, err := domain.ValidateMessageText(text, len(attachmentIDs))
 	if err != nil {
 		return nil, err
 	}
 	return r.begin(ctx, threadID, func() (domain.Message, error) {
-		return r.Store.AppendMessage(ctx, domain.Message{
+		return r.Store.AppendUserMessage(ctx, domain.Message{
 			ID: domain.NewID(), ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete, CreatedAt: time.Now().UTC(),
-		})
+		}, attachmentIDs)
 	})
 }
 

@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -118,6 +119,19 @@ func (c *Client) Models(ctx context.Context) ([]Model, error) {
 		models = append(models, Model{Name: model.Name, SizeBytes: model.Size, ParameterSize: model.Details.ParameterSize})
 	}
 	return models, nil
+}
+
+// SeesImages says whether an installed model opens images.
+func (c *Client) SeesImages(ctx context.Context, model string) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	defer cancel()
+	var reply struct {
+		Capabilities []string `json:"capabilities"`
+	}
+	if err := c.call(ctx, http.MethodPost, "/api/show", map[string]string{"model": model}, &reply); err != nil {
+		return false, err
+	}
+	return slices.Contains(reply.Capabilities, "vision"), nil
 }
 
 // Delete removes a model from the disk.

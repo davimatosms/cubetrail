@@ -81,17 +81,18 @@ func (u Usage) Total() int { return u.TokensIn + u.TokensOut }
 type Message struct {
 	ID string
 	// Position orders messages. The database assigns it.
-	Position   int64
-	ThreadID   string
-	Role       MessageRole
-	AgentID    string
-	Content    string
-	ToolCalls  []ToolCall
-	ToolCallID string // On RoleTool, the call this message answers.
-	Status     MessageStatus
-	Provider   string
-	Model      string
-	Usage      Usage
+	Position    int64
+	ThreadID    string
+	Role        MessageRole
+	AgentID     string
+	Content     string
+	Attachments []Attachment // Only on RoleUser.
+	ToolCalls   []ToolCall
+	ToolCallID  string // On RoleTool, the call this message answers.
+	Status      MessageStatus
+	Provider    string
+	Model       string
+	Usage       Usage
 	// ProviderState is opaque data that only the same provider and model understand.
 	ProviderState json.RawMessage
 	CreatedAt     time.Time
@@ -99,19 +100,23 @@ type Message struct {
 
 // QueuedMessage is what the user wrote while an agent was working, and no agent read yet.
 type QueuedMessage struct {
-	ID       string
-	ThreadID string
-	Content  string
+	ID          string
+	ThreadID    string
+	Content     string
+	Attachments []Attachment
 	// Steer makes the message join the work in progress instead of waiting for its end.
 	Steer     bool
 	CreatedAt time.Time
 }
 
-// ValidateMessageText returns the text ready to be saved.
-func ValidateMessageText(text string) (string, error) {
+// ValidateMessageText returns the text ready to be saved. Only files need no text.
+func ValidateMessageText(text string, attachments int) (string, error) {
 	text = strings.TrimSpace(text)
-	if text == "" {
+	if text == "" && attachments == 0 {
 		return "", invalid("content", "write a message")
+	}
+	if attachments > MaxAttachments {
+		return "", invalid("attachment_ids", "send up to 10 files at a time")
 	}
 	return text, nil
 }

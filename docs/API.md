@@ -66,6 +66,9 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `PATCH /api/threads/{id}` | Renomeia com `{title}` |
 | `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
+| `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
+| `GET /api/attachments/{id}` | O arquivo |
+| `GET /api/agents/{id}/vision` | `model`, `images` e `pdfs`: o que o modelo do agente consegue abrir |
 | `GET /api/threads/{id}/queue` | `messages`: o que a pessoa escreveu e nenhum agente leu ainda, na ordem de entrega. `steer` diz que entra no trabalho em andamento |
 | `PATCH /api/threads/{id}/queue/{message}` | Muda o texto: `{content}` |
 | `DELETE /api/threads/{id}/queue/{message}` | Tira da fila |
@@ -172,7 +175,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 
 | Tipo | `payload` |
 |---|---|
-| `user.message` | `{content}`. `@coder` no texto chama outro agente. Com um agente trabalhando, a mensagem entra na fila, que anda sozinha quando ele termina bem |
+| `user.message` | `{content, attachment_ids}`. `@coder` no texto chama outro agente. Com um agente trabalhando, a mensagem entra na fila, que anda sozinha quando ele termina bem |
 | `approval.decision` | `{approval_id, decision, always}` |
 | `thread.stop` | `{}` |
 

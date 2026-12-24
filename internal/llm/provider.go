@@ -3,6 +3,7 @@ package llm
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -25,10 +26,23 @@ const (
 type Message struct {
 	Role       Role
 	Content    string
+	Files      []File            // Images and PDFs, only on RoleUser.
 	ToolCalls  []domain.ToolCall // Only on RoleAssistant.
 	ToolCallID string            // Only on RoleTool.
 	// ProviderState is the Response.ProviderState of the same provider and model, if any.
 	ProviderState json.RawMessage
+}
+
+// File is an image or a PDF for the model to open.
+type File struct {
+	Name      string
+	MediaType string
+	Data      []byte
+}
+
+// dataURL is how the APIs in the style of OpenAI receive a file.
+func (f File) dataURL() string {
+	return "data:" + f.MediaType + ";base64," + base64.StdEncoding.EncodeToString(f.Data)
 }
 
 // ToolSpec describes a tool the model may call. Schema is a JSON Schema object.

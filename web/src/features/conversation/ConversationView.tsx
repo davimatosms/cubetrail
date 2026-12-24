@@ -4,12 +4,14 @@ import { useLive } from "../../api/liveContext";
 import { useSendMessage } from "../../api/useSendMessage";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
+import { addFiles } from "../../domain/attachment";
 import { describeApproval } from "../../domain/approval";
 import type { FileChange } from "../../domain/fileChange";
 import { buildTimeline } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
 import { ConversationHeader } from "./ConversationHeader";
+import { FileDropZone } from "./FileDropZone";
 import { MessageComposer } from "./MessageComposer";
 import { MessageQueue } from "./MessageQueue";
 import { ThreadBar } from "./ThreadBar";
@@ -29,11 +31,13 @@ interface ConversationViewProps {
 export function ConversationView({ agent, agents, thread, agentThreads }: ConversationViewProps) {
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
+  const [chosen, setChosen] = useState<ReturnType<typeof addFiles>>({ files: [], problem: null });
   const { sendMessage, error } = useSendMessage(agent.id, thread);
+  const attach = (added: File[]) => setChosen(({ files }) => addFiles(files, added));
 
   return (
     <>
-      <main className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel">
+      <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel" onDrop={attach}>
         <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
         {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} /> : <NewConversation agent={agent} />}
         {error !== null && (
@@ -43,12 +47,20 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         )}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer
-          agentName={agent.name}
+          agent={agent}
+          files={chosen.files}
+          fileProblem={chosen.problem}
+          onAttach={attach}
+          onRemoveFile={(file) => setChosen(({ files }) => ({ files: files.filter((other) => other !== file), problem: null }))}
           isBusy={thread?.busy ?? false}
-          onSend={sendMessage}
+          onSend={async (text) => {
+            const wasSent = await sendMessage(text, chosen.files);
+            if (wasSent) setChosen({ files: [], problem: null });
+            return wasSent;
+          }}
           onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
         />
-      </main>
+      </FileDropZone>
       {openFiles.length > 0 && <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => setOpenFiles([])} />}
     </>
   );

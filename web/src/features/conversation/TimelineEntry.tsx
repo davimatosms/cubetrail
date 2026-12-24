@@ -20,7 +20,7 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles }: TimelineEntr
     case "message": {
       const isGuest = item.author === "agent" && item.agentId !== owner.id;
       const authorName = isGuest ? (agents.find(({ id }) => id === item.agentId)?.name ?? "Another agent") : undefined;
-      return <MessageBubble author={item.author} text={item.text} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} />;
+      return <MessageBubble author={item.author} text={item.text} attachments={item.attachments} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} />;
     }
     case "event":
       return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;

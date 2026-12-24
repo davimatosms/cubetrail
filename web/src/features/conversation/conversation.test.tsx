@@ -16,7 +16,7 @@ it("cria a conversa na primeira mensagem e envia o texto", async () => {
     .on("GET /api/threads/t9/messages", { messages: [], has_more: false });
   const user = renderApp(server, "/agents/coder");
   await user.type(await screen.findByLabelText("Message Coder"), "  Run the tests{Enter}");
-  await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t9", payload: { content: "Run the tests" } }]));
+  await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t9", payload: { content: "Run the tests", attachment_ids: [] } }]));
   expect(server.requests).toEqual([{ route: "POST /api/threads", body: { agent_id: "coder", title: "Run the tests" } }]);
 });
 
@@ -47,7 +47,7 @@ it("aceita mensagens com o agente trabalhando e deixa mudar a fila", async () =>
     .on("POST /api/threads/t1/queue/q1/send", undefined);
   const user = renderApp(server, "/agents/coder");
   await user.type(await screen.findByLabelText("Message Coder"), "One more{Enter}");
-  await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t1", payload: { content: "One more" } }]));
+  await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t1", payload: { content: "One more", attachment_ids: [] } }]));
 
   await user.click(await screen.findByRole("button", { name: "Edit queued message" }));
   await user.type(screen.getByLabelText("Queued message"), " too");
@@ -93,4 +93,22 @@ it("troca de conversa e só descarta trabalho depois de avisar", async () => {
   await user.click(await screen.findByRole("button", { name: "Delete and lose the changes" }));
   expect(await screen.findByText("Hi")).toBeInTheDocument();
   expect(attempts).toBe(2);
+});
+
+it("envia arquivos escolhidos e avisa quando o modelo não abre imagens", async () => {
+  const server = serverWithThread(false)
+    .on("GET /api/agents/coder/vision", { model: "qwen3:8b", images: false, pdfs: false })
+    .on("POST /api/threads/t1/attachments", { id: "f1", name: "tela.png", media_type: "image/png", size: 3 });
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByLabelText("Message Coder");
+  await user.upload(screen.getByLabelText("Files to attach"), [new File(["png"], "tela.png", { type: "image/png" }), new File(["x"], "log.txt", { type: "text/plain" })]);
+  expect(await screen.findByText(/qwen3:8b can't open images/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Remove log.txt" }));
+  await user.click(screen.getByRole("button", { name: "Send message" }));
+  await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t1", payload: { content: "", attachment_ids: ["f1"] } }]));
+  expect(server.requests).toEqual([{ route: "POST /api/threads/t1/attachments", body: "tela.png" }]);
+  await waitFor(() => expect(screen.queryByLabelText("Attached files")).not.toBeInTheDocument());
+
+  server.emit("message.created", "t1", buildMessage({ id: "m9", position: 9, role: "user", content: "", attachments: [{ id: "f1", name: "tela.png", media_type: "image/png", size: 3 }] }));
+  expect(await screen.findByRole("img", { name: "tela.png" })).toHaveAttribute("src", "/api/attachments/f1");
 });

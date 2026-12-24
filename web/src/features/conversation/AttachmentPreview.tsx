@@ -1,0 +1,56 @@
+import { FileText, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { buildAttachmentUrl } from "../../api/attachments";
+import { describeFile, isImage, type Attachment } from "../../domain/attachment";
+
+/** Um arquivo que já faz parte da conversa. */
+export function SentAttachment({ attachment }: { attachment: Attachment }) {
+  const url = buildAttachmentUrl(attachment.id);
+  if (isImage(attachment.media_type)) {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line">
+        <img src={url} alt={attachment.name} className="max-h-72 min-h-12 max-w-full object-contain" />
+      </a>
+    );
+  }
+  return (
+    <a href={url} download={attachment.name} className="block max-w-full rounded-xl hover:brightness-125">
+      <FileCard name={attachment.name} note={describeFile(attachment.media_type, attachment.size)} />
+    </a>
+  );
+}
+
+/** Um arquivo escolhido, antes do envio. */
+export function ChosenFile({ file, onRemove }: { file: File; onRemove: () => void }) {
+  return (
+    <li className="relative">
+      {isImage(file.type) ? <Thumbnail file={file} /> : <FileCard name={file.name} note={describeFile(file.type, file.size)} />}
+      <button type="button" onClick={onRemove} aria-label={`Remove ${file.name}`} className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-line bg-canvas">
+        <X size={12} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+function Thumbnail({ file }: { file: File }) {
+  const [source, setSource] = useState<string>();
+  useEffect(() => {
+    const reader = new FileReader();
+    reader.onload = () => setSource(reader.result as string);
+    reader.readAsDataURL(file);
+    return () => reader.abort();
+  }, [file]);
+  return <img src={source} alt={file.name} className="h-18 w-22 rounded-xl border border-line object-cover" />;
+}
+
+function FileCard({ name, note }: { name: string; note: string }) {
+  return (
+    <span className="flex max-w-56 items-center gap-3 rounded-xl border border-line bg-card px-3 py-2.5 text-[13px]">
+      <FileText size={20} className="shrink-0 text-ink-muted" aria-hidden="true" />
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{name}</span>
+        <span className="block text-xs text-ink-muted">{note}</span>
+      </span>
+    </span>
+  );
+}

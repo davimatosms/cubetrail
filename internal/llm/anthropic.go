@@ -70,6 +70,7 @@ type anthropicMessage struct {
 type anthropicBlock struct {
 	Type         string                 `json:"type"`
 	Text         string                 `json:"text,omitempty"`
+	Source       *anthropicSource       `json:"source,omitempty"`
 	Thinking     *string                `json:"thinking,omitempty"`
 	Signature    string                 `json:"signature,omitempty"`
 	Data         string                 `json:"data,omitempty"`
@@ -119,7 +120,7 @@ func newAnthropicRequest(request Request) (anthropicRequest, string) {
 		case RoleTool:
 			content = []anthropicBlock{{Type: "tool_result", ToolUseID: anthropicToolID(message.ToolCallID), Content: &message.Content}}
 		default:
-			content = textBlocks(message.Content)
+			content = append(fileBlocks(message.Files), textBlocks(message.Content)...)
 		}
 		if len(content) == 0 {
 			continue
@@ -145,6 +146,24 @@ func textBlocks(text string) []anthropicBlock {
 		return nil // The API refuses blank text.
 	}
 	return []anthropicBlock{{Type: "text", Text: text}}
+}
+
+type anthropicSource struct {
+	Type      string `json:"type"`
+	MediaType string `json:"media_type"`
+	Data      []byte `json:"data"` // Encoded as base64.
+}
+
+func fileBlocks(files []File) []anthropicBlock {
+	var blocks []anthropicBlock
+	for _, file := range files {
+		kind := "image"
+		if file.MediaType == domain.MediaTypePDF {
+			kind = "document"
+		}
+		blocks = append(blocks, anthropicBlock{Type: kind, Source: &anthropicSource{Type: "base64", MediaType: file.MediaType, Data: file.Data}})
+	}
+	return blocks
 }
 
 func assistantBlocks(message Message, prefix string) []anthropicBlock {

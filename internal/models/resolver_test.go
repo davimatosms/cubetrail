@@ -55,7 +55,7 @@ func newCloud(t *testing.T) *httptest.Server {
 func newTestResolver(cloudURL string, settings domain.Settings) (*Resolver, mapVault) {
 	vault := mapVault{}
 	resolver := NewResolver(fixedSettings(settings), vault, nil, nil, "http://127.0.0.1:0")
-	resolver.keyProviders = []keyProvider{openAICompatible("openai", "OpenAI", cloudURL)}
+	resolver.keyProviders = []keyProvider{openAICompatible("openai", "OpenAI", cloudURL, true)}
 	return resolver, vault
 }
 

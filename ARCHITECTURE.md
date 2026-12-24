@@ -274,3 +274,15 @@ Em uma regra que permite, `*` não cobre `;`, `|`, `$( )` e outros sinais que ju
 `workspace.ProjectRules` lê `AGENTS.md` e `CLAUDE.md` da raiz do repositório até a pasta do projeto, e o texto entra no fim da instrução de sistema. A mais específica vem por último e vence. Links para fora do repositório e arquivos de segredos são ignorados, e o total é limitado a 24.000 caracteres, com aviso ao modelo sobre o corte.
 
 Essas regras orientam, mas não autorizam: permissões e isolamento são decididos no código (seções 15 e 16), então um repositório malicioso não libera ações escrevendo isso no arquivo. Um agente com worktree próprio lê a versão que está no commit, e não vê um arquivo ignorado pelo Git.
+
+## 18. Anexos (V2-05)
+
+Os arquivos ficam na tabela `attachments`, presos à conversa, e são apagados com ela. A tela envia cada um antes da mensagem. O que não for usado por nenhuma mensagem é removido depois de um dia. O tipo vem do conteúdo, nunca do nome.
+
+| Tipo | Como chega ao modelo |
+|---|---|
+| Texto | Dentro da mensagem, até 40.000 caracteres |
+| Imagem | No formato de cada provedor. No Ollama, só se o modelo declara `vision` |
+| PDF | Anthropic, Claude Code e Gemini |
+
+Quando o modelo não abre o arquivo, ele recebe um aviso no lugar, e a tela avisa a pessoa antes do envio. Cada pedido leva até 14 MB de imagens e PDFs, começando pelos mais recentes.
