@@ -22,6 +22,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 )
@@ -34,6 +35,7 @@ type Options struct {
 	DataDir      string
 	Store        *memory.Store
 	Identities   *memory.IdentityStore
+	Skills       *skills.Library
 	Hub          *events.Hub
 	Runner       *orchestrator.Runner
 	Models       *models.Resolver
@@ -54,6 +56,7 @@ type Server struct {
 	logger      *slog.Logger
 	store       *memory.Store
 	identities  *memory.IdentityStore
+	skills      *skills.Library
 	hub         *events.Hub
 	runner      *orchestrator.Runner
 	models      *models.Resolver
@@ -83,6 +86,7 @@ func NewServer(options Options) *Server {
 		mux:         http.NewServeMux(),
 		store:       options.Store,
 		identities:  options.Identities,
+		skills:      options.Skills,
 		hub:         options.Hub,
 		runner:      options.Runner,
 		models:      options.Models,
@@ -115,6 +119,7 @@ func NewServer(options Options) *Server {
 	server.registerSearchRoutes()
 	server.registerWorktreeRoutes()
 	server.registerConnectionRoutes()
+	server.registerSkillRoutes()
 	server.registerScheduleRoutes()
 	server.registerActivityRoutes()
 	server.registerSettingsRoutes()

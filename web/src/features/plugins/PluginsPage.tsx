@@ -11,6 +11,7 @@ import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
 import { ConnectAppDialog } from "./ConnectAppDialog";
 import { ManageConnectionDialog } from "./ManageConnectionDialog";
+import { PluginTabs } from "./PluginTabs";
 
 export function PluginsPage() {
   const connections = useConnections();
@@ -49,6 +50,7 @@ export function PluginsPage() {
         </label>
       }
     >
+      <PluginTabs />
       <div className="flex flex-col gap-8">
         {loadError && <ErrorNotice error={loadError} />}
         {login.data?.in_progress && (

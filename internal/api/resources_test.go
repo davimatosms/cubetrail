@@ -19,6 +19,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 	"github.com/davimatosms/cubetrail/internal/secrets"
+	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 	"github.com/zalando/go-keyring"
 )
@@ -41,11 +42,15 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 	localModels := ollama.NewClient("http://127.0.0.1:0")
 	downloads := ollama.NewDownloads(localModels, hub)
 	t.Cleanup(downloads.Close)
+	library, err := skills.Open(store, filepath.Join(t.TempDir(), "skills"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
-		Models: resolver,
+		Models: resolver, Skills: library,
 	})
-	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads}), store
+	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

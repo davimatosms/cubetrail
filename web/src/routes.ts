@@ -6,6 +6,7 @@ export const ROUTES = {
   newAgent: "/new-agent",
   schedules: "/scheduled",
   plugins: "/plugins",
+  skills: "/plugins/skills",
   activity: "/activity",
   settings: "/settings",
   onboarding: "/welcome",

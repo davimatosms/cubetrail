@@ -97,6 +97,11 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 | `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `app` (vazio: comando), `pattern` e `effect` (`allow` ou `deny`) |
 | `POST /api/permission-rules` | Cria uma regra de comando: `{agent_id, pattern, effect}`. `*` vale por qualquer texto |
 | `DELETE /api/permission-rules/{id}` | Remove a regra |
+| `GET /api/skills` | `skills`, com `name`, `description`, `steps`, `origin` (vazio: da pessoa; senão, a pasta do projeto) e `agent_ids` (quem pode usar) |
+| `POST /api/skills` | Cria uma skill da pessoa: `{name, description, steps}`. Começa ligada para todos os agentes |
+| `PUT /api/skills/{name}` | Troca `{description, steps}` de uma skill da pessoa |
+| `DELETE /api/skills/{name}` | Apaga a pasta de uma skill da pessoa |
+| `PUT /api/skills/{name}/agents` | Define quem pode usar: `{agent_ids}`. Vale também para as do projeto |
 
 Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`), `created_at` e `can_always_allow`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps.
 

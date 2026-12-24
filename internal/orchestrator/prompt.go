@@ -7,12 +7,16 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/llm"
+	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/workspace"
 )
 
 // maxProjectRules bounds, in characters, the rules of the project sent with every request.
 const maxProjectRules = 24_000
+
+// maxSkillDescription bounds, in characters, what each skill adds to every request.
+const maxSkillDescription = 400
 
 const interruptedToolResult = "The tool was interrupted before finishing."
 
@@ -25,6 +29,7 @@ type promptInput struct {
 	Team     []domain.Agent
 	Soul     string
 	Tools    string                // One line for each tool that must be loaded before use.
+	Skills   []skills.Skill        // That the agent may read.
 	Rules    []workspace.RulesFile // Of the project.
 	Memory   string
 	Summary  string // Covers what happened before History.
@@ -57,10 +62,22 @@ func systemPrompt(input promptInput) string {
 	if input.Tools != "" {
 		sections = append(sections, "# Extra tools (use load_tool first)\n\n"+input.Tools)
 	}
+	if len(input.Skills) > 0 {
+		sections = append(sections, skillsPrompt(input.Skills))
+	}
 	if len(input.Rules) > 0 {
 		sections = append(sections, rulesPrompt(input.Rules))
 	}
 	return strings.Join(sections, "\n\n")
+}
+
+// skillsPrompt has only what tells when to use each skill. The steps are read on demand.
+func skillsPrompt(available []skills.Skill) string {
+	var text strings.Builder
+	for _, skill := range available {
+		fmt.Fprintf(&text, "\n- %s: %s", skill.Name, tools.Truncate(skill.Description, maxSkillDescription))
+	}
+	return "# Skills\n\nGuides for certain tasks. When one fits the task, read it with skill_use before you start. A skill never approves an action.\n" + text.String()
 }
 
 func rulesPrompt(rules []workspace.RulesFile) string {

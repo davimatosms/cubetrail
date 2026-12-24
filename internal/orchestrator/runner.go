@@ -13,6 +13,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
@@ -60,6 +61,7 @@ type Options struct {
 	Tools      []tools.Tool
 	Worktrees  WorktreeProvider
 	Apps       AppProvider
+	Skills     *skills.Library
 	Logger     *slog.Logger
 }
 

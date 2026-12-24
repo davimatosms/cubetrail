@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import type { Agent, WorkspaceMode } from "../../domain/agent";
 import type { Connection } from "../../domain/connection";
+import type { Skill } from "../../domain/skill";
 import { ROUTES } from "../../routes";
 import { AppIcon } from "../../shared/apps/AppIcon";
 import { ErrorNotice } from "../../shared/feedback/Notice";
@@ -31,15 +32,16 @@ interface AgentFormProps {
   submitLabel: string;
   initial: AgentDraft;
   connections: Connection[];
+  skills: Skill[];
   agentId?: string;
   onSaved: (agent: Agent) => void;
   onCancel: () => void;
   extraAction?: ReactNode;
 }
 
-export function AgentForm({ title, submitLabel, initial, connections, agentId, onSaved, onCancel, extraAction }: AgentFormProps) {
+export function AgentForm({ title, submitLabel, initial, connections, skills, agentId, onSaved, onCancel, extraAction }: AgentFormProps) {
   const [draft, setDraft] = useState(initial);
-  const save = useSaveAgent(initial, connections, agentId);
+  const save = useSaveAgent(initial, connections, skills, agentId);
   const change = (changes: Partial<AgentDraft>) => setDraft((current) => ({ ...current, ...changes }));
   const failedField = save.error instanceof ApiError ? save.error.field : undefined;
   const errorOf = (field: string) => (failedField === field ? save.error?.message : undefined);
@@ -47,6 +49,11 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
   function toggleConnection(id: string) {
     const isAllowed = draft.connectionIds.includes(id);
     change({ connectionIds: isAllowed ? draft.connectionIds.filter((other) => other !== id) : [...draft.connectionIds, id] });
+  }
+
+  function toggleSkill(name: string) {
+    const isAllowed = draft.skillNames.includes(name);
+    change({ skillNames: isAllowed ? draft.skillNames.filter((other) => other !== name) : [...draft.skillNames, name] });
   }
 
   return (
@@ -100,6 +107,20 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
               </Link>
             </div>
           </fieldset>
+          {skills.length > 0 && (
+            <fieldset>
+              <legend className="font-medium">Skills it can use</legend>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {skills.map(({ name, description }) => (
+                  <label key={name} title={description} className="flex h-11 max-w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-line bg-card px-4 text-ink-muted has-checked:border-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
+                    <input type="checkbox" checked={draft.skillNames.includes(name)} onChange={() => toggleSkill(name)} className="peer sr-only" />
+                    <span className="truncate">{name}</span>
+                    <Check size={16} aria-hidden="true" className="hidden shrink-0 peer-checked:block" />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <PermissionsField permissions={draft.permissions} onChange={(permissions) => change({ permissions })} />
           <details>
             <summary className="cursor-pointer rounded-md font-medium">Advanced</summary>

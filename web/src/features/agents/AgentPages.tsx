@@ -6,6 +6,7 @@ import { useConnections } from "../../api/connections";
 import { useAgents } from "../../api/conversations";
 import { queryKeys } from "../../api/queryKeys";
 import { useSettings } from "../../api/settings";
+import { useSkills } from "../../api/skills";
 import { useDeleteWithWork } from "../../api/useDeleteWithWork";
 import type { Agent } from "../../domain/agent";
 import { buildAgentPath } from "../../routes";
@@ -19,16 +20,18 @@ export function NewAgentPage() {
   const navigate = useNavigate();
   const settings = useSettings();
   const connections = useConnections();
-  const error = settings.error ?? connections.error;
+  const skills = useSkills();
+  const error = settings.error ?? connections.error ?? skills.error;
   if (error) return <LoadFailure error={error} />;
-  if (!settings.data || !connections.data) return <Loading />;
+  if (!settings.data || !connections.data || !skills.data) return <Loading />;
 
   return (
     <AgentForm
       title="New agent"
       submitLabel="Create agent"
-      initial={createBlankDraft(settings.data.max_steps)}
+      initial={createBlankDraft(settings.data.max_steps, skills.data.map(({ name }) => name))}
       connections={connections.data}
+      skills={skills.data}
       onSaved={(agent) => void navigate(buildAgentPath(agent.id))}
       onCancel={() => void navigate("/")}
     />
@@ -48,10 +51,11 @@ function EditAgent({ agent }: { agent: Agent }) {
   const soul = useIdentityText(agent.id, "soul");
   const memory = useIdentityText(agent.id, "memory");
   const connections = useConnections();
+  const skills = useSkills();
   const [isDeleting, setIsDeleting] = useState(false);
-  const error = soul.error ?? memory.error ?? connections.error;
+  const error = soul.error ?? memory.error ?? connections.error ?? skills.error;
   if (error) return <LoadFailure error={error} />;
-  if (soul.data === undefined || memory.data === undefined || !connections.data) return <Loading />;
+  if (soul.data === undefined || memory.data === undefined || !connections.data || !skills.data) return <Loading />;
 
   const goBack = () => void navigate(buildAgentPath(agent.id));
   return (
@@ -65,8 +69,10 @@ function EditAgent({ agent }: { agent: Agent }) {
           instructions: soul.data,
           memory: memory.data,
           connectionIds: connections.data.filter(({ agent_ids }) => agent_ids.includes(agent.id)).map((connection) => connection.id),
+          skillNames: skills.data.filter(({ agent_ids }) => agent_ids.includes(agent.id)).map(({ name }) => name),
         }}
         connections={connections.data}
+        skills={skills.data}
         onSaved={goBack}
         onCancel={goBack}
         extraAction={

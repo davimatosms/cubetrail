@@ -186,12 +186,16 @@ func (t splitWork) runPart(ctx context.Context, parent tools.Scope, thread domai
 	if err != nil {
 		return "", err
 	}
+	skillTools, err := r.skillTools(ctx, scope)
+	if err != nil {
+		return "", err
+	}
 	if err := r.appendMessage(ctx, domain.Message{
 		ThreadID: thread.ID, Role: domain.RoleUser, Content: task.instructions + "\n\n" + task.Prompt, Status: domain.StatusComplete,
 	}); err != nil {
 		return "", err
 	}
-	report, err := r.work(ctx, scope, selection, tools.NewToolbox(slices.Concat(r.Tools, appTools)), t.settings, t.limits.fork())
+	report, err := r.work(ctx, scope, selection, tools.NewToolbox(slices.Concat(r.Tools, skillTools, appTools)), t.settings, t.limits.fork())
 	if !task.Writes {
 		return report, err
 	}

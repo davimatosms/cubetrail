@@ -29,6 +29,7 @@ export class FakeServer {
     this.on("GET /api/permission-rules", { rules: [] });
     this.on("GET /api/onboarding", { done: true, project: { dir: "/projeto", valid: true, git: true }, ready_providers: ["ollama"], missing: [] });
     this.on("GET /api/connections", { connections: [] });
+    this.on("GET /api/skills", { skills: [] });
     this.on("GET /api/claude-code", { installed: false, signed_in: false });
     this.on("GET /api/chatgpt", { signed_in: false, plan_allowed: false, signing_in: false, usage_page: "https://chatgpt.com" });
     this.on("GET /api/ollama", { state: "ready", version: "1" });

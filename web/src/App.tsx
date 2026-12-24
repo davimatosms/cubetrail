@@ -5,6 +5,7 @@ import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ConversationPage } from "./features/conversation/ConversationPage";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { PluginsPage } from "./features/plugins/PluginsPage";
+import { SkillsPage } from "./features/plugins/SkillsPage";
 import { SchedulesPage } from "./features/schedules/SchedulesPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { AppLayout } from "./layout/AppLayout";
@@ -22,6 +23,7 @@ export function App() {
         <Route path={ROUTES.editAgent} element={<EditAgentPage />} />
         <Route path={ROUTES.schedules} element={<SchedulesPage />} />
         <Route path={ROUTES.plugins} element={<PluginsPage />} />
+        <Route path={ROUTES.skills} element={<SkillsPage />} />
         <Route path={ROUTES.activity} element={<ActivityPage />} />
         <Route path={ROUTES.settings} element={<SettingsPage />} />
         <Route path="*" element={<OpenFirstAgent />} />

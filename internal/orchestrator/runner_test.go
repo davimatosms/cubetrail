@@ -15,6 +15,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
+	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
@@ -59,9 +60,13 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	}
 	t.Cleanup(func() { identities.Close() })
 	hub := events.NewHub()
+	library, err := skills.Open(store, filepath.Join(t.TempDir(), "skills"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	runner := NewRunner(Options{
 		Store: store, Identities: identities, Hub: hub, Models: resolver, Logger: slog.New(slog.DiscardHandler),
-		Tools: tools.Builtin(identities, tools.Sandbox{}, tools.NewBackgroundCommands(func(string) {})), Apps: noApps{},
+		Tools: tools.Builtin(identities, tools.Sandbox{}, tools.NewBackgroundCommands(func(string) {})), Apps: noApps{}, Skills: library,
 	})
 	t.Cleanup(func() {
 		runner.Close()

@@ -87,7 +87,11 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	} else if current.PlanMode {
 		own = append(own, tools.SubmitPlan{Leave: func(ctx context.Context, threadID string) error { return r.SetPlanMode(ctx, threadID, false) }})
 	}
-	return r.work(ctx, scope, selection, tools.NewToolbox(slices.Concat(r.Tools, own, appTools)), settings, limits)
+	skillTools, err := r.skillTools(ctx, scope)
+	if err != nil {
+		return "", err
+	}
+	return r.work(ctx, scope, selection, tools.NewToolbox(slices.Concat(r.Tools, own, skillTools, appTools)), settings, limits)
 }
 
 // work repeats the calls to the model until it has nothing else to do.
@@ -203,7 +207,11 @@ func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection
 			return nil, err
 		}
 	}
-	input := promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Rules: rules, Memory: learned}
+	available, err := r.Skills.For(ctx, agent.ID, scope.Dir)
+	if err != nil {
+		return nil, err
+	}
+	input := promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Skills: available, Rules: rules, Memory: learned}
 	limit, err := r.historyLimit(ctx, selection, buildPrompt(input), specs)
 	if err != nil {
 		return nil, err
