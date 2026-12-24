@@ -197,6 +197,10 @@ func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection
 	if err != nil {
 		return nil, err
 	}
+	shared, err := r.Identities.Read(memory.SharedSlug, memory.MemoryFile)
+	if err != nil {
+		return nil, err
+	}
 	team, err := r.Store.Agents(ctx)
 	if err != nil {
 		return nil, err
@@ -211,7 +215,7 @@ func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection
 	if err != nil {
 		return nil, err
 	}
-	input := promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Skills: available, Rules: rules, Memory: learned}
+	input := promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Skills: available, Rules: rules, Memory: learned, Shared: shared}
 	limit, err := r.historyLimit(ctx, selection, buildPrompt(input), specs)
 	if err != nil {
 		return nil, err

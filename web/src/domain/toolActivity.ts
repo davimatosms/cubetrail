@@ -23,6 +23,7 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   git_commit: () => "Made a commit",
   git_push: () => "Pushed the commits",
   memory_save: () => "Saved to memory",
+  memory_forget: () => "Removed a note from memory",
 };
 
 /** Detalhes internos: carregar uma ferramenta e atualizar os passos, que têm lugar próprio na tela. */

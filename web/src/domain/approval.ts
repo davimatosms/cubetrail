@@ -57,6 +57,9 @@ export function describeApproval(approval: Approval): ApprovalDescription {
 }
 
 const FACT_LABELS: Record<string, string> = {
+  note: "Note",
+  topic: "Topic",
+  replaces: "Replaces",
   command: "Command",
   dir: "Folder",
   reason: "Why",

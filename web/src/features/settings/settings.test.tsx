@@ -104,3 +104,13 @@ it("diz quais regras do projeto os agentes seguem", async () => {
   renderApp(server, "/settings");
   expect(await screen.findByText("Agents follow AGENTS.md, web/CLAUDE.md")).toBeInTheDocument();
 });
+
+it("edita a memória da equipe", async () => {
+  const server = new FakeServer().on("GET /api/memory", { content: "- Uses tabs" }).on("PUT /api/memory", { content: "- Uses tabs!" });
+  const user = renderApp(server, "/settings");
+  const field = await screen.findByLabelText("What every agent knows");
+  expect(field).toHaveValue("- Uses tabs");
+  await user.type(field, "!");
+  await user.click(screen.getByRole("button", { name: "Save memory" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "PUT /api/memory", body: { content: "- Uses tabs!" } }]));
+});

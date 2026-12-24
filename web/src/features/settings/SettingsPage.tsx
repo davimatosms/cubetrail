@@ -7,6 +7,7 @@ import { NotificationsSection } from "./NotificationsSection";
 import { OllamaSection } from "../aiProviders/OllamaSection";
 import { PermissionRulesSection } from "./PermissionRulesSection";
 import { ProjectSection } from "./ProjectSection";
+import { SharedMemorySection } from "./SharedMemorySection";
 
 export function SettingsPage() {
   return (
@@ -20,6 +21,7 @@ export function SettingsPage() {
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <ProjectSection />
+          <SharedMemorySection />
           <PermissionRulesSection />
           <LimitsSection />
           <NotificationsSection />

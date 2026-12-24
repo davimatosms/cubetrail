@@ -54,7 +54,8 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `PATCH /api/agents/{id}` | Edita |
 | `DELETE /api/agents/{id}` | Apaga o agente e suas conversas. Ver "Trabalho não salvo" |
 | `GET /api/agents/{id}/soul` e `PUT /api/agents/{id}/soul` | Instruções, em `{content}` |
-| `GET /api/agents/{id}/memory` e `PUT /api/agents/{id}/memory` | Memória, em `{content}` |
+| `GET /api/agents/{id}/memory` e `PUT /api/agents/{id}/memory` | Memória, em `{content}`. As linhas `## ` separam os temas |
+| `GET /api/memory` e `PUT /api/memory` | Memória comum a todos os agentes, em `{content}` |
 
 ## Conversas
 

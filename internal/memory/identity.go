@@ -124,20 +124,6 @@ func (s *IdentityStore) write(slug string, file IdentityFile, content string) er
 	return nil
 }
 
-// AppendMemory adds one note to the end of the agent's memory.
-func (s *IdentityStore) AppendMemory(slug, note string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	current, err := s.Read(slug, MemoryFile)
-	if err != nil {
-		return err
-	}
-	if current = strings.TrimRight(current, "\n"); current != "" {
-		current += "\n"
-	}
-	return s.write(slug, MemoryFile, current+"- "+note+"\n")
-}
-
 // Remove deletes every identity file of an agent, so that a future agent with the same
 // name does not inherit its memory.
 func (s *IdentityStore) Remove(slug string) error {
@@ -161,7 +147,7 @@ func validateIdentity(content string) error {
 }
 
 func checkSlug(slug string) error {
-	if slug == "" || domain.Slugify(slug) != slug {
+	if slug != SharedSlug && (slug == "" || domain.Slugify(slug) != slug) {
 		return fmt.Errorf("invalid agent identifier: %q", slug)
 	}
 	return nil

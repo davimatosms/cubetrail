@@ -121,6 +121,7 @@ export function AgentForm({ title, submitLabel, initial, connections, skills, ag
               </div>
             </fieldset>
           )}
+          {agentId && <TextArea label="Memory" hint="What the agent saved to remember later" value={draft.memory} onChange={(event) => change({ memory: event.target.value })} />}
           <PermissionsField permissions={draft.permissions} onChange={(permissions) => change({ permissions })} />
           <details>
             <summary className="cursor-pointer rounded-md font-medium">Advanced</summary>
@@ -136,7 +137,6 @@ export function AgentForm({ title, submitLabel, initial, connections, skills, ag
                   ))}
                 </Select>
               </label>
-              {agentId && <TextArea label="Memory" hint="What the agent saved to remember later" value={draft.memory} onChange={(event) => change({ memory: event.target.value })} />}
             </div>
           </details>
           {save.error && !FIELDS_WITH_ERROR.includes(failedField ?? "") && <ErrorNotice error={save.error} />}

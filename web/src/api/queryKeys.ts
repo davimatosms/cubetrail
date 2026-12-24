@@ -27,4 +27,5 @@ export const queryKeys = {
   appLogin: ["app-login"],
   soul: (agentId: string) => ["soul", agentId],
   memory: (agentId: string) => ["memory", agentId],
+  sharedMemory: ["shared-memory"],
 } as const;

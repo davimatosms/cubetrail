@@ -73,6 +73,8 @@ func (s *Server) registerAgentRoutes() {
 	s.handle("GET /api/agents/{id}", s.getAgent)
 	s.handle("PATCH /api/agents/{id}", s.updateAgent)
 	s.handle("DELETE /api/agents/{id}", s.deleteAgent)
+	s.handle("GET /api/memory", s.readIdentity(memory.MemoryFile))
+	s.handle("PUT /api/memory", s.writeIdentity(memory.MemoryFile))
 	for path, file := range map[string]memory.IdentityFile{"soul": memory.SoulFile, "memory": memory.MemoryFile} {
 		s.handle("GET /api/agents/{id}/"+path, s.readIdentity(file))
 		s.handle("PUT /api/agents/{id}/"+path, s.writeIdentity(file))
@@ -139,13 +141,23 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// identitySlug is the one of the team in routes without an agent.
+func (s *Server) identitySlug(r *http.Request) (string, error) {
+	id := r.PathValue("id")
+	if id == "" {
+		return memory.SharedSlug, nil
+	}
+	agent, err := s.store.Agent(r.Context(), id)
+	return agent.Slug, err
+}
+
 func (s *Server) readIdentity(file memory.IdentityFile) handlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		agent, err := s.store.Agent(r.Context(), r.PathValue("id"))
+		slug, err := s.identitySlug(r)
 		if err != nil {
 			return err
 		}
-		content, err := s.identities.Read(agent.Slug, file)
+		content, err := s.identities.Read(slug, file)
 		if err != nil {
 			return err
 		}
@@ -160,11 +172,11 @@ func (s *Server) writeIdentity(file memory.IdentityFile) handlerFunc {
 		if err := readJSON(w, r, &body); err != nil {
 			return err
 		}
-		agent, err := s.store.Agent(r.Context(), r.PathValue("id"))
+		slug, err := s.identitySlug(r)
 		if err != nil {
 			return err
 		}
-		if err := s.identities.Write(agent.Slug, file, body.Content); err != nil {
+		if err := s.identities.Write(slug, file, body.Content); err != nil {
 			return err
 		}
 		writeJSON(w, http.StatusOK, body)
