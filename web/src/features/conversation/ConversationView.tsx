@@ -11,6 +11,7 @@ import type { FileChange } from "../../domain/fileChange";
 import { buildTimeline } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
+import { BackgroundCommands } from "./BackgroundCommands";
 import { ConversationHeader } from "./ConversationHeader";
 import { FileDropZone } from "./FileDropZone";
 import { MessageComposer } from "./MessageComposer";
@@ -46,6 +47,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
             <ErrorNotice error={error} />
           </div>
         )}
+        {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer
           agent={agent}

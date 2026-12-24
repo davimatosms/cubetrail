@@ -12,7 +12,7 @@ import (
 func protectedCommand(t *testing.T) RunCommand {
 	t.Helper()
 	root := newProject(t, map[string]string{"home/.ssh/id": "secret", "home/notes.txt": "nota", "home/data/ade.db": "secret", "cache/x": ""}).Dir
-	return RunCommand{Sandbox{Home: filepath.Join(root, "home"), DataDir: filepath.Join(root, "home", "data"), CacheDir: filepath.Join(root, "cache")}}
+	return RunCommand{Sandbox: Sandbox{Home: filepath.Join(root, "home"), DataDir: filepath.Join(root, "home", "data"), CacheDir: filepath.Join(root, "cache")}}
 }
 
 func requireDarwin(t *testing.T) {

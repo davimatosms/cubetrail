@@ -70,6 +70,9 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
 | `GET /api/agents/{id}/vision` | `model`, `images` e `pdfs`: o que o modelo do agente consegue abrir |
+| `GET /api/threads/{id}/background` | `commands`: comandos em segundo plano, do mais antigo ao mais novo. `running` diz se ainda roda; `exit_code` é -1 quando foi parado |
+| `GET /api/threads/{id}/background/{command}/output` | `output`: o começo e o fim do que o comando escreveu |
+| `POST /api/threads/{id}/background/{command}/stop` | Para o comando e os processos que ele abriu |
 | `GET /api/threads/{id}/queue` | `messages`: o que a pessoa escreveu e nenhum agente leu ainda, na ordem de entrega. `steer` diz que entra no trabalho em andamento |
 | `PATCH /api/threads/{id}/queue/{message}` | Muda o texto: `{content}` |
 | `DELETE /api/threads/{id}/queue/{message}` | Tira da fila |
@@ -189,6 +192,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |
+| `background.updated` | `commands`: todos os comandos em segundo plano da conversa |
 | `queue.updated` | `messages`: a fila inteira da conversa |
 | `tool.call` | `tool_call_id`, `agent_id`, `tool_name`, `args` |
 | `tool.result` | `tool_call_id`, `status`, `preview` |

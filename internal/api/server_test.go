@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
 const testToken = "token-de-teste"
@@ -17,6 +18,9 @@ func newTestServer(options Options) *Server {
 	options.SessionToken = testToken
 	if options.Hub == nil {
 		options.Hub = events.NewHub()
+	}
+	if options.Background == nil {
+		options.Background = tools.NewBackgroundCommands(func(string) {})
 	}
 	return NewServer(options)
 }

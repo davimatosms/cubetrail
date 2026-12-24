@@ -50,6 +50,7 @@ const FACT_LABELS: Record<string, string> = {
   dir: "Folder",
   reason: "Why",
   unprotected: "Can read and change any file on this computer",
+  background: "Keeps running until you or the agent stops it",
   path: "File",
   app: "App",
   tool: "Tool",

@@ -112,3 +112,19 @@ it("envia arquivos escolhidos e avisa quando o modelo não abre imagens", async 
   server.emit("message.created", "t1", buildMessage({ id: "m9", position: 9, role: "user", content: "", attachments: [{ id: "f1", name: "tela.png", media_type: "image/png", size: 3 }] }));
   expect(await screen.findByRole("img", { name: "tela.png" })).toHaveAttribute("src", "/api/attachments/f1");
 });
+
+it("mostra os comandos em segundo plano, a saída e para todos", async () => {
+  const command = { id: "b1", command: "npm run dev", running: true, exit_code: 0 };
+  const server = serverWithThread()
+    .on("GET /api/threads/t1/background", { commands: [command, { ...command, id: "b2", command: "npm run watch" }] })
+    .on("GET /api/threads/t1/background/b1/output", { output: "ready on 5173" })
+    .on("POST /api/threads/t1/background/b1/stop", undefined)
+    .on("POST /api/threads/t1/background/b2/stop", undefined);
+  const user = renderApp(server, "/agents/coder");
+  await user.click(await screen.findByRole("button", { name: "npm run dev" }));
+  expect(await screen.findByText("ready on 5173")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Stop all" }));
+  await waitFor(() => expect(server.requests.map(({ route }) => route)).toEqual(["POST /api/threads/t1/background/b1/stop", "POST /api/threads/t1/background/b2/stop"]));
+  server.emit("background.updated", "t1", { commands: [{ ...command, running: false, exit_code: -1 }] });
+  await waitFor(() => expect(screen.queryByText("npm run dev")).not.toBeInTheDocument());
+});

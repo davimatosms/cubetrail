@@ -68,3 +68,12 @@ export interface QueuedMessage {
   steer: boolean;
   created_at: string;
 }
+
+/** Um comando que continua rodando enquanto a conversa segue. */
+export interface BackgroundCommand {
+  id: string;
+  command: string;
+  running: boolean;
+  /** -1 quando foi parado. */
+  exit_code: number;
+}

@@ -111,6 +111,7 @@ func (s *Server) deleteThread(w http.ResponseWriter, r *http.Request) error {
 	threadID := r.PathValue("id")
 	s.runner.Stop(threadID)
 	err := s.runner.WhileIdle(threadID, func() error {
+		s.background.StopThread(threadID)
 		if err := s.removeWorktreeIfAny(r.Context(), threadID, confirmsDiscard(r)); err != nil {
 			return err
 		}

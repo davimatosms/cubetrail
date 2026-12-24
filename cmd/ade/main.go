@@ -109,10 +109,15 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 			schedules.Close() // After the runner, which ends the tasks in progress.
 		}
 	}()
+	var background *tools.BackgroundCommands
+	background = tools.NewBackgroundCommands(func(threadID string) {
+		hub.Publish(events.Event{Type: events.BackgroundUpdated, ThreadID: threadID, Payload: events.BackgroundUpdatedPayload{Commands: background.List(threadID)}})
+	})
+	defer background.Close() // After the runner, which could still start one.
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Worktrees: worktrees, Apps: connectedApps,
-		Tools: tools.Builtin(identities, sandbox),
+		Tools: tools.Builtin(identities, sandbox, background),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 
@@ -124,7 +129,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
 	logger.Info("server started", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

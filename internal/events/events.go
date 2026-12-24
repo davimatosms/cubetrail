@@ -9,26 +9,28 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
 // Type names an event of the WebSocket contract. See ARCHITECTURE.md, section 7.
 type Type string
 
 const (
-	MessageCreated   Type = "message.created"
-	MessageStart     Type = "message.start"
-	MessageDelta     Type = "message.delta"
-	MessageEnd       Type = "message.end"
-	ThreadStatus     Type = "thread.status"
-	QueueUpdated     Type = "queue.updated"
-	ToolCall         Type = "tool.call"
-	ToolResult       Type = "tool.result"
-	ApprovalRequired Type = "approval.required"
-	ApprovalResolved Type = "approval.resolved"
-	OllamaDownload   Type = "ollama.download"
-	ScheduleRun      Type = "schedule.run"
-	AgentError       Type = "agent.error"
-	CommandError     Type = "command.error"
+	MessageCreated    Type = "message.created"
+	MessageStart      Type = "message.start"
+	MessageDelta      Type = "message.delta"
+	MessageEnd        Type = "message.end"
+	ThreadStatus      Type = "thread.status"
+	QueueUpdated      Type = "queue.updated"
+	BackgroundUpdated Type = "background.updated"
+	ToolCall          Type = "tool.call"
+	ToolResult        Type = "tool.result"
+	ApprovalRequired  Type = "approval.required"
+	ApprovalResolved  Type = "approval.resolved"
+	OllamaDownload    Type = "ollama.download"
+	ScheduleRun       Type = "schedule.run"
+	AgentError        Type = "agent.error"
+	CommandError      Type = "command.error"
 )
 
 // Event is the envelope sent to the interface.
@@ -86,6 +88,11 @@ func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
 		payload.Messages[index] = QueuedMessagePayload{ID: message.ID, Content: message.Content, Attachments: message.Attachments, Steer: message.Steer, CreatedAt: message.CreatedAt}
 	}
 	return payload
+}
+
+// BackgroundUpdatedPayload carries every background command of a thread, oldest first.
+type BackgroundUpdatedPayload struct {
+	Commands []tools.BackgroundCommand `json:"commands"`
 }
 
 // ToolCallPayload announces that an agent is about to use a tool.
