@@ -42,6 +42,11 @@ export function ProjectPicker({ project }: { project: Project }) {
           {choose.isPending ? "Choose in the window" : project.dir ? "Change folder" : "Choose folder"}
         </Button>
       </CardRow>
+      {project.valid && (
+        <p className="pb-4 text-[13px] wrap-anywhere text-ink-muted">
+          {project.rules_files?.length ? `Agents follow ${project.rules_files.join(", ")}` : "Add an AGENTS.md or CLAUDE.md to tell agents how to work here."}
+        </p>
+      )}
       {failure && (
         <div className="pb-3">
           <ErrorNotice error={failure} />

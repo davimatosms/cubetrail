@@ -38,7 +38,7 @@ func (r *Runner) runLoopOnce(ctx context.Context, loop llm.AgentLoop, scope tool
 		return "", err
 	}
 	// The loop receives every schema at once, so there is nothing left to load.
-	prompt, err := r.preparePrompt(ctx, scope.ThreadID, scope.Agent, selection, "")
+	prompt, err := r.preparePrompt(ctx, scope, selection, "")
 	if err != nil {
 		return "", err
 	}

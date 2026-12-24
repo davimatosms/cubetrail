@@ -11,6 +11,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/llm"
+	"github.com/davimatosms/cubetrail/internal/workspace"
 )
 
 func toolCall(id string) domain.ToolCall {
@@ -20,7 +21,7 @@ func toolCall(id string) domain.ToolCall {
 func TestPromptGoesFromStableToVolatile(t *testing.T) {
 	coder, reviewer := domain.Agent{ID: "coder", Name: "Coder"}, domain.Agent{ID: "revisor", Name: "Reviewer"}
 	prompt := buildPrompt(promptInput{
-		Agent: coder, Team: []domain.Agent{coder, reviewer}, Soul: "Alma", Memory: "Lembrança", Summary: "Antes",
+		Agent: coder, Team: []domain.Agent{coder, reviewer}, Soul: "Alma", Rules: []workspace.RulesFile{{Name: "AGENTS.md", Content: "Use tabs"}}, Memory: "Lembrança", Summary: "Antes",
 		History: []domain.Message{
 			{Role: domain.RoleUser, Content: "oi"},
 			{Role: domain.RoleAgent, AgentID: "coder", ToolCalls: []domain.ToolCall{toolCall("a"), toolCall("b")}},
@@ -33,7 +34,7 @@ func TestPromptGoesFromStableToVolatile(t *testing.T) {
 	for _, message := range prompt {
 		got = append(got, string(message.Role)+":"+message.Content)
 	}
-	if !strings.Contains(got[0], "Alma") || strings.Contains(got[0], "Lembrança") || !strings.Contains(got[1], "Lembrança") || !strings.Contains(got[1], "Antes") {
+	if !strings.Contains(got[0], "Alma") || !strings.HasSuffix(got[0], "## AGENTS.md\n\nUse tabs") || strings.Contains(got[0], "Lembrança") || !strings.Contains(got[1], "Lembrança") || !strings.Contains(got[1], "Antes") {
 		t.Fatalf("unexpected beginning: %q", got[:2])
 	}
 	want := []string{"user:oi", "assistant:", "tool:achei", "tool:" + interruptedToolResult, "user:[Reviewer]: revisei"}

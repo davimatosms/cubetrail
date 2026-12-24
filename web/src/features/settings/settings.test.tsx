@@ -97,3 +97,10 @@ it("mostra, cria e remove regras de permissão", async () => {
     { route: "DELETE /api/permission-rules/r1", body: undefined },
   ]);
 });
+
+it("diz quais regras do projeto os agentes seguem", async () => {
+  const project = { dir: "/projeto", valid: true, git: true, rules_files: ["AGENTS.md", "web/CLAUDE.md"] };
+  const server = new FakeServer().on("GET /api/onboarding", { done: true, project, ready_providers: ["ollama"], missing: [] });
+  renderApp(server, "/settings");
+  expect(await screen.findByText("Agents follow AGENTS.md, web/CLAUDE.md")).toBeInTheDocument();
+});

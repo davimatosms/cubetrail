@@ -12,6 +12,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/tools"
+	"github.com/davimatosms/cubetrail/internal/workspace"
 )
 
 var errTooManyHandoffs = errors.New("the agents handed the task to each other too many times, say how you want to continue")
@@ -133,8 +134,8 @@ func (r *Runner) workingDir(ctx context.Context, thread domain.Thread, agent dom
 
 // callModel streams one response and saves it.
 func (r *Runner) callModel(ctx context.Context, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox) (llm.Response, error) {
-	threadID, agent := scope.ThreadID, scope.Agent
-	prompt, err := r.preparePrompt(ctx, threadID, agent, selection, toolbox.Catalog())
+	threadID := scope.ThreadID
+	prompt, err := r.preparePrompt(ctx, scope, selection, toolbox.Catalog())
 	if err != nil {
 		return llm.Response{}, err
 	}
@@ -171,7 +172,8 @@ func (r *Runner) finishMessage(ctx context.Context, message domain.Message, resp
 	return err
 }
 
-func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domain.Agent, selection models.Selection, catalog string) ([]llm.Message, error) {
+func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection models.Selection, catalog string) ([]llm.Message, error) {
+	agent := scope.Agent
 	soul, err := r.Identities.Read(agent.Slug, memory.SoulFile)
 	if err != nil {
 		return nil, err
@@ -184,11 +186,17 @@ func (r *Runner) preparePrompt(ctx context.Context, threadID string, agent domai
 	if err != nil {
 		return nil, err
 	}
-	summary, history, err := r.loadHistory(ctx, threadID, agent, selection)
+	summary, history, err := r.loadHistory(ctx, scope.ThreadID, agent, selection)
 	if err != nil {
 		return nil, err
 	}
-	return buildPrompt(promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Memory: learned, Summary: summary, History: history}), nil
+	var rules []workspace.RulesFile
+	if scope.Dir != "" {
+		if rules, err = workspace.ProjectRules(ctx, scope.Dir); err != nil {
+			return nil, err
+		}
+	}
+	return buildPrompt(promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Rules: rules, Memory: learned, Summary: summary, History: history}), nil
 }
 
 func statusOf(ctx context.Context, err error) domain.MessageStatus {

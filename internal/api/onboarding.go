@@ -28,6 +28,8 @@ type projectResponse struct {
 	Reason string `json:"reason,omitempty"` // Why the folder is not valid.
 	Git    bool   `json:"git"`
 	Branch string `json:"branch,omitempty"`
+	// RulesFiles are the ones agents follow, such as AGENTS.md.
+	RulesFiles []string `json:"rules_files,omitempty"`
 }
 
 func (s *Server) registerOnboardingRoutes() {
@@ -112,7 +114,14 @@ func (s *Server) describeProject(ctx context.Context, dir string) (projectRespon
 		project.Git = true
 		project.Branch, _ = git.CurrentBranch(ctx, resolved) // Empty outside of a branch.
 	}
-	return project, ctx.Err()
+	rules, err := workspace.ProjectRules(ctx, resolved)
+	if err != nil {
+		return projectResponse{}, err
+	}
+	for _, file := range rules {
+		project.RulesFiles = append(project.RulesFiles, file.Name)
+	}
+	return project, nil
 }
 
 // readyProviders returns the providers that can answer now, the free one first. A provider

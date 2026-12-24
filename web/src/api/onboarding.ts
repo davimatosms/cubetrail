@@ -9,6 +9,8 @@ export interface Project {
   reason?: string;
   git: boolean;
   branch?: string;
+  /** Arquivos como AGENTS.md, que os agentes seguem. */
+  rules_files?: string[];
 }
 
 export interface Onboarding {

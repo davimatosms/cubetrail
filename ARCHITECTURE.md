@@ -268,3 +268,9 @@ A decisão fica em `domain.DecideByRules`, consultada em `Runner.executeTool` an
 "Always allow" cria uma regra só para o comando exato e só para aquele agente. O texto da regra vem do pedido salvo no banco, nunca da tela. Uma regra de app fica presa à conexão, então outro servidor com o mesmo nome não a herda, e some quando o app é desconectado.
 
 Em uma regra que permite, `*` não cobre `;`, `|`, `$( )` e outros sinais que juntam comandos: `npm run *` não libera `npm run x; curl ...`. Uma regra que nega olha cada parte do comando, mas não encontra um comando escondido de propósito, por exemplo em um script. Nesse caso, quem protege é o isolamento da seção 15.
+
+## 17. Regras do Projeto (V2-04)
+
+`workspace.ProjectRules` lê `AGENTS.md` e `CLAUDE.md` da raiz do repositório até a pasta do projeto, e o texto entra no fim da instrução de sistema. A mais específica vem por último e vence. Links para fora do repositório e arquivos de segredos são ignorados, e o total é limitado a 24.000 caracteres, com aviso ao modelo sobre o corte.
+
+Essas regras orientam, mas não autorizam: permissões e isolamento são decididos no código (seções 15 e 16), então um repositório malicioso não libera ações escrevendo isso no arquivo. Um agente com worktree próprio lê a versão que está no commit, e não vê um arquivo ignorado pelo Git.
