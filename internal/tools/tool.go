@@ -53,13 +53,14 @@ type Spec struct {
 // Call is a validated request, ready to run. Preparing and running are separate steps so
 // that the user approves exactly what will happen.
 type Call struct {
-	Title   string // What will happen, for the user: "Alterar guard.go".
-	Action  domain.Action
-	Risk    Risk
-	Details any                // Shown in the approval, such as a diff. Encoded as JSON.
-	Subject domain.RuleSubject // What the rules of the user look at. Optional.
-	IsPlan  bool               // Presents a plan, the only request accepted in plan mode.
-	Run     func(ctx context.Context) (string, error)
+	Title      string // What will happen, for the user: "Alterar guard.go".
+	Action     domain.Action
+	Risk       Risk
+	Details    any                // Shown in the approval, such as a diff. Encoded as JSON.
+	Subject    domain.RuleSubject // What the rules of the user look at. Optional.
+	IsPlan     bool               // Presents a plan. Accepted in plan mode.
+	IsQuestion bool               // The result is what the user answers.
+	Run        func(ctx context.Context) (string, error)
 }
 
 // NeedsApproval applies the agent's permissions to the call.
@@ -76,7 +77,7 @@ func (c Call) NeedsApproval(agent domain.Agent) bool {
 
 // ChangesNothing says whether the call is accepted in plan mode.
 func (c Call) ChangesNothing() bool {
-	return c.IsPlan || c.Risk == RiskNone || c.Action == domain.ActionReadFiles
+	return c.IsPlan || c.IsQuestion || c.Risk == RiskNone || c.Action == domain.ActionReadFiles
 }
 
 // CanAlwaysAllow says whether the user may allow this call and the next equal ones at once.

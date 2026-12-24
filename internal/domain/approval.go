@@ -20,7 +20,7 @@ const (
 type ApprovalAnswer struct {
 	Decision ApprovalStatus `json:"decision"`
 	Always   bool           `json:"always"`  // Approve the next equal requests too.
-	Comment  string         `json:"comment"` // Tells the agent what to do instead.
+	Comment  string         `json:"comment"` // The answer to a question, or what to do instead.
 }
 
 const maxApprovalComment = 4000
@@ -32,8 +32,6 @@ func (a ApprovalAnswer) Validate() error {
 		return invalid("decision", "the decision must be approved or rejected")
 	case a.Always && a.Decision != ApprovalApproved:
 		return invalid("always", "only an approval can be repeated")
-	case a.Comment != "" && a.Decision != ApprovalRejected:
-		return invalid("comment", "only a rejection has a comment")
 	case utf8.RuneCountInString(a.Comment) > maxApprovalComment:
 		return invalid("comment", "use up to 4000 characters")
 	}
@@ -51,7 +49,7 @@ type Approval struct {
 	Details    json.RawMessage `json:"details"`
 	Status     ApprovalStatus  `json:"status"`
 	CreatedAt  time.Time       `json:"created_at"`
-	// Comment is what the user wrote when rejecting.
+	// Comment is what the user answered.
 	Comment string `json:"comment,omitempty"`
 	// CanAlwaysAllow means that Rule can become a rule, so the user is not asked again.
 	CanAlwaysAllow bool        `json:"can_always_allow"`

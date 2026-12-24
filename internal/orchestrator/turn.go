@@ -81,7 +81,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}}, r.subtaskTools(complexity, settings, limits)...)
+	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}, tools.AskUser{}}, r.subtaskTools(complexity, settings, limits)...)
 	if current, err := r.Store.Thread(ctx, thread.ID); err != nil {
 		return "", err
 	} else if current.PlanMode {

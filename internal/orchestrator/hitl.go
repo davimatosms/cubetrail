@@ -38,11 +38,11 @@ func newApprovalGate(store *memory.Store, hub *events.Hub) *approvalGate {
 	return &approvalGate{store: store, hub: hub, timeout: ApprovalTimeout, waiting: map[string]chan domain.ApprovalAnswer{}}
 }
 
-// ask returns nil only when the user approved.
-func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domain.ToolCall, call tools.Call) error {
+// ask returns what the user wrote, and no error only when they approved.
+func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domain.ToolCall, call tools.Call) (string, error) {
 	details, err := json.Marshal(call.Details)
 	if err != nil {
-		return fmt.Errorf("build approval request: %w", err)
+		return "", fmt.Errorf("build approval request: %w", err)
 	}
 	approval := domain.Approval{
 		ID: domain.NewID(), ThreadID: scope.Conversation(), AgentID: scope.Agent.ID, ToolCallID: request.ID, ToolName: request.Name,
@@ -62,7 +62,7 @@ func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domai
 		g.mu.Unlock()
 	}()
 	if err := g.store.CreateApproval(ctx, approval); err != nil {
-		return err
+		return "", err
 	}
 	g.hub.Publish(events.Event{Type: events.ApprovalRequired, ThreadID: approval.ThreadID, Payload: approval})
 
@@ -70,19 +70,20 @@ func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domai
 	defer timeout.Stop()
 	select {
 	case answer := <-decided:
-		return decisionError(answer)
+		return answer.Comment, decisionError(answer)
 	case <-ctx.Done():
 	case <-timeout.C:
 	}
 	// Whoever reaches the database first wins, the user or the expiration.
 	_, err = g.resolve(context.WithoutCancel(ctx), approval.ID, domain.ApprovalAnswer{Decision: domain.ApprovalExpired})
 	if ctx.Err() != nil {
-		return ctx.Err()
+		return "", ctx.Err()
 	}
 	if errors.Is(err, domain.ErrConflict) {
-		return decisionError(<-decided)
+		answer := <-decided
+		return answer.Comment, decisionError(answer)
 	}
-	return errors.Join(errApprovalExpired, err)
+	return "", errors.Join(errApprovalExpired, err)
 }
 
 func decisionError(answer domain.ApprovalAnswer) error {

@@ -14,6 +14,7 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   agent_ask: (target) => `Asked ${target || "a colleague"}`,
   subtasks_run: () => "Split the work into parts",
   subtask_apply: () => "Applied the changes of a part",
+  ask_user: () => "Asked you a question",
   plan_submit: () => "Presented a plan",
   git_status: () => "Checked the Git status",
   git_diff: () => "Checked the Git changes",

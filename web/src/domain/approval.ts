@@ -16,7 +16,7 @@ export interface Approval {
   created_at: string;
   /** "Permitir sempre" cria uma regra só para este pedido exato. */
   can_always_allow: boolean;
-  /** O que a pessoa escreveu ao recusar. */
+  /** O que a pessoa respondeu. */
   comment?: string;
 }
 
@@ -33,6 +33,8 @@ export interface ApprovalDescription {
   files: FileChange[];
   /** Plano em Markdown, no modo plano. */
   plan?: string;
+  /** Respostas sugeridas, quando o pedido é uma pergunta. */
+  options?: string[];
 }
 
 /** Transforma o pedido em uma pergunta e no que a pessoa precisa conferir antes de responder. */
@@ -41,6 +43,9 @@ export function describeApproval(approval: Approval): ApprovalDescription {
   const question = `Can I ${lowerFirst(approval.title)}?`;
 
   if (isFileChange(details)) return { question, facts: [], files: [details] };
+  if (typeof details.question === "string" && Array.isArray(details.options)) {
+    return { question: details.question, facts: [], files: [], options: details.options.map(String) };
+  }
   if (typeof details.plan === "string") return { question, facts: [], files: [], plan: details.plan };
   if (Array.isArray(details.files)) return describeFiles(question, details);
 

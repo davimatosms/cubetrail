@@ -88,3 +88,15 @@ it("liga o modo plano da conversa", async () => {
   server.emit("plan_mode.changed", "t1", { plan_mode: true });
   await waitFor(() => expect(screen.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-pressed", "true"));
 });
+
+it.each([
+  { how: "uma opção", act: async (user: ReturnType<typeof renderApp>) => user.click(screen.getByRole("button", { name: "SQLite" })), comment: "SQLite" },
+  { how: "outra resposta", act: async (user: ReturnType<typeof renderApp>) => user.type(screen.getByLabelText("Another answer"), "A file{Enter}"), comment: "A file" },
+])("responde a pergunta do agente com $how", async ({ act, comment }) => {
+  const approval = buildApproval({ tool_name: "ask_user", title: "Ask a question", details: { question: "Which database?", options: ["SQLite", "Postgres"] } });
+  const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", buildApproval({ ...approval, status: "approved", comment }));
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByRole("heading", { name: "Which database?" });
+  await act(user);
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved", comment } }]));
+});

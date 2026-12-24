@@ -93,7 +93,7 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 |---|---|
 | `GET /api/approvals` | As que esperam resposta |
 | `GET /api/threads/{id}/approvals` | Todas de uma conversa |
-| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. Na recusa, `comment` diz ao agente o que fazer |
+| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. `comment` responde à pergunta do agente (`ask_user`) ou, na recusa, diz o que fazer |
 | `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `app` (vazio: comando), `pattern` e `effect` (`allow` ou `deny`) |
 | `POST /api/permission-rules` | Cria uma regra de comando: `{agent_id, pattern, effect}`. `*` vale por qualquer texto |
 | `DELETE /api/permission-rules/{id}` | Remove a regra |

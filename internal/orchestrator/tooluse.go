@@ -67,8 +67,12 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	}
 	isAllowedByRule := effect == domain.RuleAllow && call.Risk != tools.RiskAlwaysAsk
 	if call.NeedsApproval(scope.Agent) && !isAllowedByRule {
-		if err := r.approvals.ask(ctx, scope, request, call); err != nil {
+		answer, err := r.approvals.ask(ctx, scope, request, call)
+		if err != nil {
 			return "", err
+		}
+		if call.IsQuestion {
+			return "The user answered: " + answer, nil
 		}
 	}
 	return call.Run(ctx)

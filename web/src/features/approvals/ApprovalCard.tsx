@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDecideApproval } from "../../api/useDecideApproval";
-import { describeApproval, type Approval, type ApprovalStatus } from "../../domain/approval";
+import { describeApproval, type Approval, type ApprovalDecision, type ApprovalStatus } from "../../domain/approval";
 import { describeFileChanges, type FileChange } from "../../domain/fileChange";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
@@ -12,6 +12,8 @@ const OUTCOMES: Record<Exclude<ApprovalStatus, "pending">, { text: string; class
   expired: { text: "Expired without an answer", className: "text-ink-muted" },
 };
 
+const QUESTION_OUTCOMES = { approved: "Answered", rejected: "Skipped", expired: "Expired without an answer" };
+
 interface ApprovalCardProps {
   approval: Approval;
   onOpenFiles: (files: FileChange[]) => void;
@@ -19,7 +21,7 @@ interface ApprovalCardProps {
 
 export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const decide = useDecideApproval();
-  const { question, facts, files, plan } = describeApproval(approval);
+  const { question, facts, files, plan, options } = describeApproval(approval);
   const [comment, setComment] = useState("");
   const isPending = approval.status === "pending";
   const isCommand = approval.tool_name === "shell_exec";
@@ -50,7 +52,9 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
           ))}
         </dl>
       )}
-      {approval.status === "pending" ? (
+      {approval.status === "pending" && options ? (
+        <QuestionForm options={options} isWorking={decide.isPending} onAnswer={(answer) => decide.mutate({ approvalId: approval.id, ...answer })} />
+      ) : approval.status === "pending" ? (
         <>
           {approval.can_always_allow && (
             <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only this {isCommand ? "command" : "action"}, for this agent. You can undo it in Settings.</p>
@@ -81,7 +85,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
           </div>
         </>
       ) : (
-        <p className={`mt-3 text-[13px] font-medium wrap-anywhere ${OUTCOMES[approval.status].className}`}>{OUTCOMES[approval.status].text}{approval.comment ? `: ${approval.comment}` : ""}</p>
+        <p className={`mt-3 text-[13px] font-medium wrap-anywhere ${OUTCOMES[approval.status].className}`}>{options ? QUESTION_OUTCOMES[approval.status] : OUTCOMES[approval.status].text}{approval.comment ? `: ${approval.comment}` : ""}</p>
       )}
       {decide.error && (
         <div className="mt-3">
@@ -89,5 +93,51 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
         </div>
       )}
     </section>
+  );
+}
+
+interface QuestionFormProps {
+  options: string[];
+  isWorking: boolean;
+  onAnswer: (answer: { decision: ApprovalDecision; comment?: string }) => void;
+}
+
+function QuestionForm({ options, isWorking, onAnswer }: QuestionFormProps) {
+  const [text, setText] = useState("");
+  const answer = text.trim();
+
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      {options.map((option) => (
+        <Button key={option} variant="secondary" disabled={isWorking} onClick={() => onAnswer({ decision: "approved", comment: option })} className="h-auto min-h-10 py-2 text-left wrap-anywhere whitespace-normal">
+          {option}
+        </Button>
+      ))}
+      <form
+        className="mt-1 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (answer) onAnswer({ decision: "approved", comment: answer });
+        }}
+      >
+        <input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={4000}
+          aria-label="Another answer"
+          placeholder="Another answer"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] outline-none placeholder:text-ink-muted focus:border-ink-muted"
+        />
+        {answer ? (
+          <Button type="submit" disabled={isWorking}>
+            Send
+          </Button>
+        ) : (
+          <Button variant="secondary" disabled={isWorking} onClick={() => onAnswer({ decision: "rejected" })}>
+            Skip
+          </Button>
+        )}
+      </form>
+    </div>
   );
 }
