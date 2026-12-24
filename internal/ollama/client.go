@@ -134,6 +134,45 @@ func (c *Client) SeesImages(ctx context.Context, model string) (bool, error) {
 	return slices.Contains(reply.Capabilities, "vision"), nil
 }
 
+// ContextWindow returns how many tokens fit in a model. Ollama chooses it when loading, by the
+// memory of the computer, and it is usually much less than the model supports. What does not
+// fit is dropped without an error.
+func (c *Client) ContextWindow(ctx context.Context, model string) (int, error) {
+	if size, err := c.loadedContext(ctx, model); size > 0 || err != nil {
+		return size, err
+	}
+	// Without a prompt, this only loads the model, which the next call would do anyway.
+	if err := c.call(ctx, http.MethodPost, "/api/generate", map[string]any{"model": model, "stream": false}, nil); err != nil {
+		return 0, err
+	}
+	size, err := c.loadedContext(ctx, model)
+	if size == 0 && err == nil {
+		err = fmt.Errorf("Ollama did not say the context of %s", model)
+	}
+	return size, err
+}
+
+// loadedContext returns 0 when the model is not in memory.
+func (c *Client) loadedContext(ctx context.Context, model string) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	defer cancel()
+	var reply struct {
+		Models []struct {
+			Name          string `json:"name"`
+			ContextLength int    `json:"context_length"`
+		} `json:"models"`
+	}
+	if err := c.call(ctx, http.MethodGet, "/api/ps", nil, &reply); err != nil {
+		return 0, err
+	}
+	for _, loaded := range reply.Models {
+		if loaded.Name == model || loaded.Name == model+":latest" {
+			return loaded.ContextLength, nil
+		}
+	}
+	return 0, nil
+}
+
 // Delete removes a model from the disk.
 func (c *Client) Delete(ctx context.Context, model string) error {
 	return c.call(ctx, http.MethodDelete, "/api/delete", map[string]string{"model": model}, nil)

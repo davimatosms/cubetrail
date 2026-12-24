@@ -31,6 +31,21 @@ type Selection struct {
 	Model        string
 	SeesImages   bool
 	ReadsPDFs    bool
+	// ContextWindow returns how many tokens fit in one request. It may load a local model.
+	ContextWindow func(ctx context.Context) int
+}
+
+// shortcut: safe minimums, because most providers do not inform the size of each model. Read
+// it from the provider when a longer history is worth its price.
+const (
+	defaultContextWindow = 128_000
+	claudeContextWindow  = 200_000
+	// smallestOllamaContext is what Ollama uses in computers with less memory.
+	smallestOllamaContext = 4_096
+)
+
+func fixedContext(tokens int) func(context.Context) int {
+	return func(context.Context) int { return tokens }
 }
 
 // Resolver finds the provider of each agent.
@@ -83,13 +98,19 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity C
 	if provider == ProviderOllama {
 		// Without an answer, the files stay out: the call that follows explains the failure.
 		seesImages, _ := r.ollama.SeesImages(ctx, model)
-		return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model, SeesImages: seesImages}, nil
+		return Selection{Provider: llm.NewOpenAICompatible(r.ollamaURL+"/v1", "", r.client), ProviderName: provider, Model: model, SeesImages: seesImages, ContextWindow: func(ctx context.Context) int {
+			size, err := r.ollama.ContextWindow(ctx, model)
+			if err != nil {
+				return smallestOllamaContext
+			}
+			return size
+		}}, nil
 	}
 	if provider == ProviderClaudeCode {
-		return Selection{Provider: r.claudeCode, ProviderName: provider, Model: model, SeesImages: true, ReadsPDFs: true}, nil
+		return Selection{Provider: r.claudeCode, ProviderName: provider, Model: model, SeesImages: true, ReadsPDFs: true, ContextWindow: fixedContext(claudeContextWindow)}, nil
 	}
 	if provider == ProviderChatGPT {
-		return Selection{Provider: r.chatGPT, ProviderName: provider, Model: model, SeesImages: true}, nil
+		return Selection{Provider: r.chatGPT, ProviderName: provider, Model: model, SeesImages: true, ContextWindow: fixedContext(defaultContextWindow)}, nil
 	}
 	cloud, err := r.keyProvider(provider)
 	if err != nil {
@@ -99,7 +120,7 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity C
 	if err != nil {
 		return Selection{}, err
 	}
-	return Selection{Provider: cloud.connect(cloud.baseURL, key, r.client), ProviderName: provider, Model: model, SeesImages: cloud.seesImages, ReadsPDFs: cloud.readsPDFs}, nil
+	return Selection{Provider: cloud.connect(cloud.baseURL, key, r.client), ProviderName: provider, Model: model, SeesImages: cloud.seesImages, ReadsPDFs: cloud.readsPDFs, ContextWindow: fixedContext(cloud.contextWindow)}, nil
 }
 
 // ResolveWeakestVision returns, between the models that may answer for the agent, the one that

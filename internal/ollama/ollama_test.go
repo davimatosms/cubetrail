@@ -133,3 +133,30 @@ func TestDownloads(t *testing.T) {
 		t.Fatal("downloads survived the shutdown")
 	}
 }
+
+func TestContextWindowLoadsTheModelOnlyWhenNeeded(t *testing.T) {
+	loads := 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/ps", func(w http.ResponseWriter, _ *http.Request) {
+		if loads == 0 {
+			_, _ = w.Write([]byte(`{"models":[{"name":"outro:1b","context_length":9}]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"models":[{"name":"qwen3:latest","context_length":4096}]}`))
+	})
+	mux.HandleFunc("POST /api/generate", func(w http.ResponseWriter, _ *http.Request) {
+		loads++
+		_, _ = w.Write([]byte(`{"done":true}`))
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+	client := NewClient(server.URL)
+	for range 2 {
+		if size, err := client.ContextWindow(t.Context(), "qwen3"); err != nil || size != 4096 {
+			t.Fatalf("got %d, %v", size, err)
+		}
+	}
+	if loads != 1 {
+		t.Errorf("loaded %d times", loads)
+	}
+}

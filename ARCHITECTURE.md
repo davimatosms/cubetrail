@@ -300,3 +300,20 @@ Cada palavra digitada vai entre aspas para o FTS5, então nada do que a pessoa e
 | `Cmd+,` | Configurações |
 
 Fora do Mac, `Ctrl` no lugar de `Cmd`. Os atalhos param enquanto uma janela está aberta.
+
+## 20. Resumo por modelo (V2-07)
+
+O histórico mais antigo vira resumo antes de cada chamada que não caberia no modelo. O limite do histórico é o menor destes dois valores:
+
+- **Contexto do modelo:** três quartos dele, menos as instruções e as ferramentas. O resto fica para a resposta.
+- **Um décimo do limite de tokens por tarefa:** cada passo envia o histórico de novo, então um histórico maior esgotaria o limite em poucos passos. Com o padrão de 200.000, são 20.000 tokens.
+
+| Provedor | Contexto usado |
+|---|---|
+| Ollama | O que ele escolheu ao carregar o modelo, lido em `/api/ps`. Se não informar, 4.096 |
+| Claude Code e Anthropic | 200.000 |
+| Outros | 128.000 |
+
+Os valores da nuvem são mínimos seguros, não o máximo de cada modelo. O Ollama usa 4.096 em computadores com menos de 24 GB de memória de vídeo e corta em silêncio o que passar disso. O endereço compatível com a OpenAI não permite mudar esse valor por pedido: a pessoa aumenta nos ajustes do Ollama.
+
+Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nele. A conversa mostra o aviso no ponto em que o resumo aconteceu, e as mensagens originais continuam lá.

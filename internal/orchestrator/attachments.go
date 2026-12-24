@@ -27,8 +27,9 @@ type attachedFile struct {
 	text string
 }
 
-// loadAttachments reads the files of the history, by attachment.
-func (r *Runner) loadAttachments(ctx context.Context, history []domain.Message, selection models.Selection) (map[string]attachedFile, error) {
+// loadAttachments reads the files of the history, by attachment. A text is shortened to fit
+// in historyLimit.
+func (r *Runner) loadAttachments(ctx context.Context, history []domain.Message, selection models.Selection, historyLimit int) (map[string]attachedFile, error) {
 	loaded := map[string]attachedFile{}
 	remaining := maxAttachedBytes
 	for index := len(history) - 1; index >= 0; index-- {
@@ -47,7 +48,7 @@ func (r *Runner) loadAttachments(ctx context.Context, history []domain.Message, 
 				return nil, err
 			}
 			if isText {
-				loaded[attachment.ID] = attachedFile{text: fmt.Sprintf("[File attached by the user: %q]\n%s\n[End of the file]", attachment.Name, tools.Truncate(string(content), maxAttachedText))}
+				loaded[attachment.ID] = attachedFile{text: fmt.Sprintf("[File attached by the user: %q]\n%s\n[End of the file]", attachment.Name, tools.Truncate(string(content), min(maxAttachedText, maxPieceSize(historyLimit))))}
 				continue
 			}
 			remaining -= attachment.Size

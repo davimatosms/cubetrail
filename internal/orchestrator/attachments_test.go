@@ -53,7 +53,7 @@ func TestAttachmentsReachTheModelThatOpensThem(t *testing.T) {
 	model.release <- llm.Response{Text: "r2"}
 	f.waitUntilIdle(t)
 
-	loaded, err := f.runner.loadAttachments(t.Context(), f.messages(t), models.Selection{SeesImages: true})
+	loaded, err := f.runner.loadAttachments(t.Context(), f.messages(t), models.Selection{SeesImages: true}, 1000)
 	if err != nil || loaded[image].file == nil || string(loaded[image].file.Data) != tinyPNG {
 		t.Fatalf("got %+v, %v", loaded[image], err)
 	}

@@ -31,11 +31,12 @@ type keyProvider struct {
 	parseModels func(body []byte) ([]string, error)
 	// What the models of the provider open. The rare older ones that do not refuse the request.
 	seesImages, readsPDFs bool
+	contextWindow         int
 }
 
 func openAICompatible(id, name, baseURL string, seesImages bool) keyProvider {
 	return keyProvider{
-		seesImages: seesImages, id: id, name: name, baseURL: baseURL, modelsPath: "/models", parseModels: parseDataList,
+		seesImages: seesImages, contextWindow: defaultContextWindow, id: id, name: name, baseURL: baseURL, modelsPath: "/models", parseModels: parseDataList,
 		connect: func(baseURL, key string, client *http.Client) llm.Provider {
 			return llm.NewOpenAICompatible(baseURL, key, client)
 		},
@@ -45,7 +46,7 @@ func openAICompatible(id, name, baseURL string, seesImages bool) keyProvider {
 
 func anthropic() keyProvider {
 	return keyProvider{
-		seesImages: true, readsPDFs: true, id: "anthropic", name: "Anthropic", baseURL: "https://api.anthropic.com/v1", modelsPath: "/models?limit=1000", parseModels: parseDataList,
+		seesImages: true, readsPDFs: true, contextWindow: claudeContextWindow, id: "anthropic", name: "Anthropic", baseURL: "https://api.anthropic.com/v1", modelsPath: "/models?limit=1000", parseModels: parseDataList,
 		connect: func(baseURL, key string, client *http.Client) llm.Provider {
 			return llm.NewAnthropic(baseURL, key, client)
 		},
@@ -55,7 +56,7 @@ func anthropic() keyProvider {
 
 func gemini() keyProvider {
 	return keyProvider{
-		seesImages: true, readsPDFs: true, id: "gemini", name: "Google Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta", modelsPath: "/models?pageSize=1000",
+		seesImages: true, readsPDFs: true, contextWindow: defaultContextWindow, id: "gemini", name: "Google Gemini", baseURL: "https://generativelanguage.googleapis.com/v1beta", modelsPath: "/models?pageSize=1000",
 		parseModels: parseGeminiModels,
 		connect: func(baseURL, key string, client *http.Client) llm.Provider {
 			return llm.NewGemini(baseURL, key, client)

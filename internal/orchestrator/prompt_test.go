@@ -11,6 +11,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/llm"
+	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/workspace"
 )
 
@@ -63,7 +64,7 @@ func TestCompactionKeepsToolResultsWithTheirCall(t *testing.T) {
 
 func TestLongHistoryIsSummarizedOnce(t *testing.T) {
 	summaries, failSummary := 0, true
-	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
+	f := newFixture(t, sizedModel{18_000, func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
 		if request.Messages[0].Content != summaryInstructions {
 			last := request.Messages[len(request.Messages)-1].Content
 			return llm.Response{Text: "respondi " + last}, nil
@@ -73,7 +74,7 @@ func TestLongHistoryIsSummarizedOnce(t *testing.T) {
 			return llm.Response{}, errors.New("sem memória")
 		}
 		return llm.Response{Text: "resumo", Usage: domain.Usage{TokensIn: 7}}, nil
-	}))
+	}})
 	for range 5 {
 		_, err := f.store.AppendMessage(t.Context(), domain.Message{
 			ID: domain.NewID(), ThreadID: f.thread.ID, Role: domain.RoleUser, Content: strings.Repeat("x", 3000*3), Status: domain.StatusComplete, CreatedAt: time.Now(),
@@ -99,5 +100,68 @@ func TestLongHistoryIsSummarizedOnce(t *testing.T) {
 	thread, err := f.store.Thread(t.Context(), f.thread.ID)
 	if err != nil || thread.Summary != "resumo" {
 		t.Fatalf("summary=%q err=%v", thread.Summary, err)
+	}
+}
+
+// sizedModel is a scriptedModel with a known window.
+type sizedModel struct {
+	window int
+	scriptedModel
+}
+
+func (m sizedModel) Resolve(context.Context, domain.Agent, models.Complexity) (models.Selection, error) {
+	return models.Selection{Provider: m.scriptedModel, ProviderName: "fake", Model: "fake-1", ContextWindow: func(context.Context) int { return m.window }}, nil
+}
+
+// A long history written with a large model has to fit when the user changes to a small one.
+func TestEveryRequestFitsInASmallModel(t *testing.T) {
+	const window = 4_096
+	summaries := 0
+	f := newFixture(t, sizedModel{window, func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
+		size := 0
+		for _, message := range request.Messages {
+			size += len(message.Content)
+		}
+		if size/bytesPerToken > window {
+			t.Errorf("a request with %d tokens does not fit", size/bytesPerToken)
+		}
+		if request.Messages[0].Content == summaryInstructions {
+			summaries++
+			return llm.Response{Text: "resumo"}, nil
+		}
+		return llm.Response{Text: "fim"}, nil
+	}})
+	for index := range 12 {
+		message := domain.Message{ID: domain.NewID(), ThreadID: f.thread.ID, Role: domain.RoleUser, Content: strings.Repeat("x", 2_400), Status: domain.StatusComplete, CreatedAt: time.Now()}
+		if index == 11 {
+			message.Role, message.ToolCallID, message.Content = domain.RoleTool, "c", strings.Repeat("y", 60_000)
+		}
+		if _, err := f.store.AppendMessage(t.Context(), message); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.send(t, "continue")
+	f.waitUntilIdle(t)
+	if summaries < 2 {
+		t.Errorf("got %d summaries, want the history in parts", summaries)
+	}
+	notices := 0
+	for _, message := range f.messages(t) {
+		if message.Role == domain.RoleEvent && strings.Contains(message.Content, "summarized to fit the model") {
+			notices++
+		}
+	}
+	if notices != 1 {
+		t.Errorf("got %d notices, want 1", notices)
+	}
+}
+
+func TestHistoryLimitFollowsTheModelAndTheBudget(t *testing.T) {
+	f := newFixture(t, nil)
+	for window, want := range map[int]int{4_096: 3_072 - 100, 200_000: 20_000, 1_000: minHistoryTokens} {
+		got, err := f.runner.historyLimit(t.Context(), models.Selection{ContextWindow: func(context.Context) int { return window }}, []llm.Message{{Content: strings.Repeat("a", 300)}}, nil)
+		if err != nil || got != want {
+			t.Errorf("window %d: got %d, %v, want %d", window, got, err, want)
+		}
 	}
 }

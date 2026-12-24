@@ -135,7 +135,7 @@ func (r *Runner) workingDir(ctx context.Context, thread domain.Thread, agent dom
 // callModel streams one response and saves it.
 func (r *Runner) callModel(ctx context.Context, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox) (llm.Response, error) {
 	threadID := scope.ThreadID
-	prompt, err := r.preparePrompt(ctx, scope, selection, toolbox.Catalog())
+	prompt, err := r.preparePrompt(ctx, scope, selection, toolbox.Catalog(), toolbox.Specs())
 	if err != nil {
 		return llm.Response{}, err
 	}
@@ -172,7 +172,7 @@ func (r *Runner) finishMessage(ctx context.Context, message domain.Message, resp
 	return err
 }
 
-func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection models.Selection, catalog string) ([]llm.Message, error) {
+func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection models.Selection, catalog string, specs []llm.ToolSpec) ([]llm.Message, error) {
 	agent := scope.Agent
 	soul, err := r.Identities.Read(agent.Slug, memory.SoulFile)
 	if err != nil {
@@ -186,21 +186,26 @@ func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection
 	if err != nil {
 		return nil, err
 	}
-	summary, history, err := r.loadHistory(ctx, scope.ThreadID, agent, selection)
-	if err != nil {
-		return nil, err
-	}
 	var rules []workspace.RulesFile
 	if scope.Dir != "" {
 		if rules, err = workspace.ProjectRules(ctx, scope.Dir); err != nil {
 			return nil, err
 		}
 	}
-	attached, err := r.loadAttachments(ctx, history, selection)
+	input := promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Rules: rules, Memory: learned}
+	limit, err := r.historyLimit(ctx, selection, buildPrompt(input), specs)
 	if err != nil {
 		return nil, err
 	}
-	return buildPrompt(promptInput{Agent: agent, Provider: selection.ProviderName, Model: selection.Model, Team: team, Soul: soul, Tools: catalog, Rules: rules, Memory: learned, Summary: summary, History: history, Attached: attached}), nil
+	input.Summary, input.History, err = r.loadHistory(ctx, scope.ThreadID, agent, selection, limit)
+	if err != nil {
+		return nil, err
+	}
+	input.Attached, err = r.loadAttachments(ctx, input.History, selection, limit)
+	if err != nil {
+		return nil, err
+	}
+	return buildPrompt(input), nil
 }
 
 func statusOf(ctx context.Context, err error) domain.MessageStatus {
