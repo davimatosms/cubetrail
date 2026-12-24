@@ -28,16 +28,17 @@ func TestProtectedCommandKeepsAwayFromSecrets(t *testing.T) {
 	// The temporary folder is writable, so the outside of the project is a system folder.
 	home := command.Sandbox.Home
 	for text, allowed := range map[string]bool{
-		"echo x > b.txt && cat b.txt":               true,
-		"cat " + home + "/notes.txt":                true,
-		"cat " + home + "/.ssh/id":                  false,
-		"echo x > " + home + "/.ssh/novo":           false,
-		"cat " + home + "/data/ade.db":              false,
-		"ln -s " + home + "/.ssh s; cat s/id":       false,
-		"echo x > /usr/local/cubetrail-test":        false,
-		"echo x > ~/cubetrail-test":                 false,
-		"kill -0 " + "$PPID":                        false,
-		"sleep 5 & kill $!":                         true,
+		"echo x > b.txt && cat b.txt":         true,
+		"cat " + home + "/notes.txt":          true,
+		"cat " + home + "/.ssh/id":            false,
+		"echo x > " + home + "/.ssh/novo":     false,
+		"cat " + home + "/data/ade.db":        false,
+		"ln -s " + home + "/.ssh s; cat s/id": false,
+		"echo x > /usr/local/cubetrail-test":  false,
+		"echo x > ~/cubetrail-test":           false,
+		// A plain kill always asks, so the name is hidden here.
+		"k=kill; $k -0 $PPID":                       false,
+		"k=kill; sleep 5 & $k $!":                   true,
 		"/usr/bin/security list-keychains":          false,
 		"/usr/bin/open -g -a Calculator":            false,
 		"/bin/launchctl submit -l cubex -- /bin/ls": false,

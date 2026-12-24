@@ -42,7 +42,16 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	if err != nil {
 		return "", err
 	}
-	if call.NeedsApproval(scope.Agent) {
+	rules, err := r.Store.PermissionRules(ctx)
+	if err != nil {
+		return "", err
+	}
+	effect, rule := domain.DecideByRules(rules, scope.Agent.ID, call.Subject)
+	if effect == domain.RuleDeny {
+		return "", fmt.Errorf("a rule of the user never allows %q. Do not look for another way to do it", rule.Pattern)
+	}
+	isAllowedByRule := effect == domain.RuleAllow && call.Risk != tools.RiskAlwaysAsk
+	if call.NeedsApproval(scope.Agent) && !isAllowedByRule {
 		if err := r.approvals.ask(ctx, scope, request, call); err != nil {
 			return "", err
 		}

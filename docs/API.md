@@ -83,9 +83,12 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 |---|---|
 | `GET /api/approvals` | As que esperam resposta |
 | `GET /api/threads/{id}/approvals` | Todas de uma conversa |
-| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected` |
+| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra |
+| `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `app` (vazio: comando), `pattern` e `effect` (`allow` ou `deny`) |
+| `POST /api/permission-rules` | Cria uma regra de comando: `{agent_id, pattern, effect}`. `*` vale por qualquer texto |
+| `DELETE /api/permission-rules/{id}` | Remove a regra |
 
-Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`) e `created_at`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps.
+Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`), `created_at` e `can_always_allow`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps.
 
 ## Inteligência artificial
 
@@ -170,7 +173,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | Tipo | `payload` |
 |---|---|
 | `user.message` | `{content}`. `@coder` no texto chama outro agente. Com um agente trabalhando, a mensagem entra na fila, que anda sozinha quando ele termina bem |
-| `approval.decision` | `{approval_id, decision}` |
+| `approval.decision` | `{approval_id, decision, always}` |
 | `thread.stop` | `{}` |
 
 ### Eventos

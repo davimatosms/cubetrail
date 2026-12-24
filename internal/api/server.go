@@ -104,6 +104,7 @@ func NewServer(options Options) *Server {
 	server.handle("GET /auth", server.guard.startSession)
 	server.registerAgentRoutes()
 	server.registerThreadRoutes()
+	server.registerPermissionRoutes()
 	server.registerQueueRoutes()
 	server.registerWorktreeRoutes()
 	server.registerConnectionRoutes()

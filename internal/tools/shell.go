@@ -27,6 +27,10 @@ const (
 // always asks and runs outside the sandbox. A push hidden in a script stays inside, without them.
 var gitPush = regexp.MustCompile(`\bgit\b[^;&|\n]*\bpush\b`)
 
+// dangerousCommand finds what is hard to undo. It always asks, but stays in the sandbox.
+var dangerousCommand = regexp.MustCompile("(^|[\\s;&|(){}`'\"/\\\\])(rm|rmdir|unlink|shred|dd|truncate|sudo|doas|su|chmod|chown|kill|killall|pkill|diskutil)([\\s;&|)`'\"]|$)" +
+	`|\bgit\b[^;&|\n]*\b(clean|reset\b[^;&|\n]*--hard)\b|\s-delete\b`)
+
 // RunCommand runs a shell command in the project folder, confined to it. Leaving the sandbox
 // gives the command the same power as the user, so it always needs an approval of its own.
 type RunCommand struct{ Sandbox Sandbox }
@@ -75,17 +79,22 @@ func (t RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage)
 	if arguments.TimeoutSeconds > 0 {
 		timeout = min(time.Duration(min(arguments.TimeoutSeconds, 3600))*time.Second, maxCommandTimeout)
 	}
+	subject := domain.RuleSubject{Text: strings.TrimSpace(arguments.Command)}
 	if arguments.Unprotected || gitPush.MatchString(arguments.Command) || !t.Sandbox.Protects(scope.Dir) {
 		return Call{
-			Title: "Run a command with full access", Action: domain.ActionRunCommands, Risk: RiskAlwaysAsk,
+			Title: "Run a command with full access", Action: domain.ActionRunCommands, Risk: RiskAlwaysAsk, Subject: subject,
 			Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir, Unprotected: true, Reason: arguments.Reason},
 			Run: func(ctx context.Context) (string, error) {
 				return runCommand(ctx, scope.Dir, timeout, nil, "/bin/sh", "-c", arguments.Command)
 			},
 		}, nil
 	}
+	risk := RiskFollowsPolicy
+	if dangerousCommand.MatchString(arguments.Command) {
+		risk = RiskAlwaysAsk
+	}
 	return Call{
-		Title: "Run a command", Action: domain.ActionRunCommands, Risk: RiskFollowsPolicy,
+		Title: "Run a command", Action: domain.ActionRunCommands, Risk: risk, Subject: subject,
 		Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir},
 		Run: func(ctx context.Context) (string, error) {
 			program, programArguments, err := t.Sandbox.wrap(ctx, scope.Dir, arguments.Command)

@@ -74,3 +74,26 @@ it("mostra o limite recusado no próprio campo", async () => {
   expect(await screen.findByText("use 1 to 50 steps")).toBeInTheDocument();
   expect(field).toHaveAttribute("aria-invalid", "true");
 });
+
+it("mostra, cria e remove regras de permissão", async () => {
+  const server = new FakeServer()
+    .on("GET /api/permission-rules", {
+      rules: [
+        { id: "r1", agent_id: "coder", app: "", pattern: "npm test", effect: "allow", created_at: "2026-01-01T12:00:00Z" },
+        { id: "r2", agent_id: "", app: "", pattern: "curl *", effect: "deny", created_at: "2026-01-01T12:00:00Z" },
+      ],
+    })
+    .on("POST /api/permission-rules", undefined)
+    .on("DELETE /api/permission-rules/r1", undefined);
+  const user = renderApp(server, "/settings");
+  expect(await screen.findByText("Coder can run without asking")).toBeInTheDocument();
+  expect(screen.getByText("No agent can run")).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("What the rule does"), "allow");
+  await user.type(screen.getByLabelText("Command"), "npm run *{Enter}");
+  await waitFor(() => expect(screen.getByLabelText("Command")).toHaveValue(""));
+  await user.click(screen.getByRole("button", { name: "Remove rule npm test" }));
+  expect(server.requests).toEqual([
+    { route: "POST /api/permission-rules", body: { agent_id: "", pattern: "npm run *", effect: "allow" } },
+    { route: "DELETE /api/permission-rules/r1", body: undefined },
+  ]);
+});

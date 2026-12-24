@@ -10,13 +10,13 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 )
 
-const approvalColumns = "id, thread_id, agent_id, tool_call_id, tool_name, title, details, status, created_at"
+const approvalColumns = "id, thread_id, agent_id, tool_call_id, tool_name, title, details, status, created_at, rule_connection_id, rule_pattern"
 
 // CreateApproval saves a pending request.
 func (s *Store) CreateApproval(ctx context.Context, approval domain.Approval) error {
-	_, err := s.db.ExecContext(ctx, "INSERT INTO approvals ("+approvalColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+	_, err := s.db.ExecContext(ctx, "INSERT INTO approvals ("+approvalColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		approval.ID, approval.ThreadID, approval.AgentID, approval.ToolCallID, approval.ToolName, approval.Title,
-		string(approval.Details), approval.Status, approval.CreatedAt.UnixMilli())
+		string(approval.Details), approval.Status, approval.CreatedAt.UnixMilli(), approval.Rule.ConnectionID, approval.Rule.Text)
 	if err != nil {
 		return fmt.Errorf("save approval request: %w", err)
 	}
@@ -24,16 +24,38 @@ func (s *Store) CreateApproval(ctx context.Context, approval domain.Approval) er
 }
 
 // ResolveApproval records the first decision. Later ones get domain.ErrConflict, which
-// guarantees that a request is never both approved and rejected.
-func (s *Store) ResolveApproval(ctx context.Context, id string, status domain.ApprovalStatus) (domain.Approval, error) {
-	row := s.db.QueryRowContext(ctx, "UPDATE approvals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending' RETURNING "+approvalColumns,
+// guarantees that a request is never both approved and rejected. With always, the rule of the
+// request is saved in the same step.
+func (s *Store) ResolveApproval(ctx context.Context, id string, status domain.ApprovalStatus, always bool) (domain.Approval, error) {
+	var approval domain.Approval
+	err := s.inTransaction(ctx, func(tx *sql.Tx) (err error) {
+		approval, err = resolvePendingApproval(ctx, tx, id, status)
+		if err != nil || !always {
+			return err
+		}
+		if !approval.CanAlwaysAllow {
+			return &domain.ValidationError{Field: "always", Message: "this request can only be approved once"}
+		}
+		return insertPermissionRule(ctx, tx, domain.PermissionRule{
+			ID: domain.NewID(), AgentID: approval.AgentID, ConnectionID: approval.Rule.ConnectionID, Pattern: approval.Rule.Text,
+			Effect: domain.RuleAllow, CreatedAt: time.Now().UTC(),
+		})
+	})
+	if err != nil {
+		return domain.Approval{}, err
+	}
+	return approval, nil
+}
+
+func resolvePendingApproval(ctx context.Context, tx *sql.Tx, id string, status domain.ApprovalStatus) (domain.Approval, error) {
+	row := tx.QueryRowContext(ctx, "UPDATE approvals SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending' RETURNING "+approvalColumns,
 		status, time.Now().UnixMilli(), id)
 	approval, err := scanApproval(row)
 	if !errors.Is(err, sql.ErrNoRows) {
 		return approval, err
 	}
 	var exists bool
-	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM approvals WHERE id = ?)", id).Scan(&exists); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM approvals WHERE id = ?)", id).Scan(&exists); err != nil {
 		return domain.Approval{}, fmt.Errorf("read approval request: %w", err)
 	}
 	if exists {
@@ -84,10 +106,11 @@ func scanApproval(row interface{ Scan(...any) error }) (domain.Approval, error) 
 	var details string
 	var createdAt int64
 	err := row.Scan(&approval.ID, &approval.ThreadID, &approval.AgentID, &approval.ToolCallID, &approval.ToolName, &approval.Title,
-		&details, &approval.Status, &createdAt)
+		&details, &approval.Status, &createdAt, &approval.Rule.ConnectionID, &approval.Rule.Text)
 	if err != nil {
 		return domain.Approval{}, fmt.Errorf("read approval request: %w", err)
 	}
 	approval.Details, approval.CreatedAt = []byte(details), time.UnixMilli(createdAt).UTC()
+	approval.CanAlwaysAllow = approval.Rule.Text != ""
 	return approval, nil
 }

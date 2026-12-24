@@ -19,6 +19,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const decide = useDecideApproval();
   const { question, facts, files } = describeApproval(approval);
   const isPending = approval.status === "pending";
+  const isCommand = approval.tool_name === "shell_exec";
 
   return (
     <section aria-label={question} className="w-full max-w-lg self-start rounded-[20px] border border-line bg-card p-4">
@@ -42,14 +43,24 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
         </dl>
       )}
       {approval.status === "pending" ? (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <Button disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved" })}>
-            Approve
-          </Button>
-          <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "rejected" })}>
-            Reject
-          </Button>
-        </div>
+        <>
+          {approval.can_always_allow && (
+            <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only this {isCommand ? "command" : "action"}, for this agent. You can undo it in Settings.</p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-3 *:flex-1">
+            <Button disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved" })}>
+              {approval.can_always_allow ? "Allow once" : "Approve"}
+            </Button>
+            {approval.can_always_allow && (
+              <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved", always: true })}>
+                Always allow
+              </Button>
+            )}
+            <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "rejected" })}>
+              Reject
+            </Button>
+          </div>
+        </>
       ) : (
         <p className={`mt-3 text-[13px] font-medium ${OUTCOMES[approval.status].className}`}>{OUTCOMES[approval.status].text}</p>
       )}

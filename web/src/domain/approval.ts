@@ -14,6 +14,8 @@ export interface Approval {
   details: unknown;
   status: ApprovalStatus;
   created_at: string;
+  /** "Permitir sempre" cria uma regra só para este pedido exato. */
+  can_always_allow: boolean;
 }
 
 export interface ApprovalFact {

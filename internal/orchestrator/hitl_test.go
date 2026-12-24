@@ -52,7 +52,7 @@ func TestSimultaneousDecisionsCountOnce(t *testing.T) {
 			decision = domain.ApprovalRejected
 		}
 		group.Go(func() {
-			_, err := f.runner.Decide(t.Context(), id, decision)
+			_, err := f.runner.Decide(t.Context(), id, decision, false)
 			if err == nil {
 				accepted.Add(1)
 			} else if !errors.Is(err, domain.ErrConflict) {
@@ -79,10 +79,10 @@ func TestRejectionIsToldToTheModel(t *testing.T) {
 	f, runs := newDangerousFixture(t)
 	f.send(t, "faça")
 	id := f.waitFor(t, events.ApprovalRequired)["id"].(string)
-	if _, err := f.runner.Decide(t.Context(), id, "talvez"); err == nil {
+	if _, err := f.runner.Decide(t.Context(), id, "talvez", false); err == nil {
 		t.Fatal("unknown decision accepted")
 	}
-	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalRejected); err != nil {
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalRejected, false); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
@@ -99,7 +99,7 @@ func TestApprovalsExpire(t *testing.T) {
 		if err != nil || len(approvals) != 1 || approvals[0].Status != domain.ApprovalExpired || runs.Load() != 0 {
 			t.Fatalf("approvals=%+v runs=%d err=%v", approvals, runs.Load(), err)
 		}
-		if _, err := f.runner.Decide(t.Context(), approvals[0].ID, domain.ApprovalApproved); !errors.Is(err, domain.ErrConflict) {
+		if _, err := f.runner.Decide(t.Context(), approvals[0].ID, domain.ApprovalApproved, false); !errors.Is(err, domain.ErrConflict) {
 			t.Fatalf("late approval: %v", err)
 		}
 	}
@@ -129,4 +129,70 @@ func TestApprovalsExpire(t *testing.T) {
 		}
 		expired(t, f, runs)
 	})
+}
+
+// ruledTool is a dangerousTool that the rules of the user can see.
+type ruledTool struct {
+	dangerousTool
+	risk tools.Risk
+}
+
+func (r ruledTool) Prepare(ctx context.Context, scope tools.Scope, raw json.RawMessage) (tools.Call, error) {
+	call, err := r.dangerousTool.Prepare(ctx, scope, raw)
+	call.Risk, call.Subject = r.risk, domain.RuleSubject{Text: "npm test"}
+	return call, err
+}
+
+func newRuledFixture(t *testing.T, risk tools.Risk) (*fixture, *atomic.Int32) {
+	runs := &atomic.Int32{}
+	var requests []llm.Request
+	f := newFixture(t, scriptedAnswers(t, &requests, callTool("danger", `{}`), llm.Response{Text: "a"}, callTool("danger", `{}`), llm.Response{Text: "b"}))
+	f.runner.Tools = []tools.Tool{ruledTool{dangerousTool{runs}, risk}}
+	return f, runs
+}
+
+func TestAlwaysAllowAsksOnlyOnce(t *testing.T) {
+	f, runs := newRuledFixture(t, tools.RiskAskUnlessRule)
+	f.send(t, "faça")
+	required := f.waitFor(t, events.ApprovalRequired)
+	if required["can_always_allow"] != true {
+		t.Fatalf("got %v", required)
+	}
+	if _, err := f.runner.Decide(t.Context(), required["id"].(string), domain.ApprovalApproved, true); err != nil {
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	f.send(t, "de novo")
+	f.waitUntilIdle(t)
+	approvals, err := f.store.ThreadApprovals(t.Context(), f.thread.ID)
+	if err != nil || len(approvals) != 1 || runs.Load() != 2 {
+		t.Fatalf("approvals=%d runs=%d, %v", len(approvals), runs.Load(), err)
+	}
+}
+
+func TestRulesNeverSkipWhatAlwaysAsks(t *testing.T) {
+	f, runs := newRuledFixture(t, tools.RiskAlwaysAsk)
+	allow := domain.PermissionRule{ID: "1", Pattern: "npm *", Effect: domain.RuleAllow, CreatedAt: time.Now()}
+	if err := f.store.CreatePermissionRule(t.Context(), allow); err != nil {
+		t.Fatal(err)
+	}
+	f.send(t, "faça")
+	id := f.waitFor(t, events.ApprovalRequired)["id"].(string)
+	var refused *domain.ValidationError
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalApproved, true); !errors.As(err, &refused) {
+		t.Fatalf("got %v", err)
+	}
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalApproved, false); err != nil { // Still pending.
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	deny := domain.PermissionRule{ID: "2", Pattern: "npm test", Effect: domain.RuleDeny, CreatedAt: time.Now()}
+	if err := f.store.CreatePermissionRule(t.Context(), deny); err != nil {
+		t.Fatal(err)
+	}
+	f.send(t, "de novo")
+	f.waitUntilIdle(t)
+	if runs.Load() != 1 {
+		t.Fatalf("a denied call ran: %d", runs.Load())
+	}
 }

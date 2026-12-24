@@ -255,3 +255,16 @@ No Mac, `shell_exec` roda dentro do `sandbox-exec`, com o perfil escrito em `int
 * **Outros sistemas:** ainda não há isolamento, então todo comando pede aprovação.
 
 A Apple marca o `sandbox-exec` como obsoleto, mas ele continua no sistema e é usado por outras ferramentas de agentes. Se for removido, os comandos falham em vez de rodar sem proteção.
+
+## 16. Regras de Permissão (V2-03)
+
+A decisão fica em `domain.DecideByRules`, consultada em `Runner.executeTool` antes de qualquer pedido de aprovação. A ordem é:
+
+1. **Nunca:** uma regra que nega recusa a ação sem perguntar, e vence qualquer regra que permite.
+2. **Sempre perguntar:** apagar arquivos, comandos de administrador, `git push` e acesso total pedem aprovação mesmo com regra ou permissão liberada.
+3. **Permitir:** uma regra que permite dispensa a pergunta.
+4. **Permissão do agente:** sem regra, vale o que está na ficha dele.
+
+"Always allow" cria uma regra só para o comando exato e só para aquele agente. O texto da regra vem do pedido salvo no banco, nunca da tela. Uma regra de app fica presa à conexão, então outro servidor com o mesmo nome não a herda, e some quando o app é desconectado.
+
+Em uma regra que permite, `*` não cobre `;`, `|`, `$( )` e outros sinais que juntam comandos: `npm run *` não libera `npm run x; curl ...`. Uma regra que nega olha cada parte do comando, mas não encontra um comando escondido de propósito, por exemplo em um script. Nesse caso, quem protege é o isolamento da seção 15.

@@ -5,6 +5,7 @@ import { KeysSection } from "../aiProviders/KeysSection";
 import { LimitsSection } from "./LimitsSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { OllamaSection } from "../aiProviders/OllamaSection";
+import { PermissionRulesSection } from "./PermissionRulesSection";
 import { ProjectSection } from "./ProjectSection";
 
 export function SettingsPage() {
@@ -19,6 +20,7 @@ export function SettingsPage() {
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <ProjectSection />
+          <PermissionRulesSection />
           <LimitsSection />
           <NotificationsSection />
         </div>

@@ -2,6 +2,7 @@ export const queryKeys = {
   agents: ["agents"],
   threads: ["threads"],
   messages: (threadId: string) => ["messages", threadId],
+  permissionRules: ["permission-rules"],
   queue: (threadId: string) => ["queue", threadId],
   draft: (threadId: string) => ["draft", threadId],
   pendingApprovals: ["approvals", "pending"],

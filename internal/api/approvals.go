@@ -35,11 +35,12 @@ func (s *Server) listThreadApprovals(w http.ResponseWriter, r *http.Request) err
 func (s *Server) decideApproval(w http.ResponseWriter, r *http.Request) error {
 	var request struct {
 		Decision domain.ApprovalStatus `json:"decision"`
+		Always   bool                  `json:"always"`
 	}
 	if err := readJSON(w, r, &request); err != nil {
 		return err
 	}
-	approval, err := s.runner.Decide(r.Context(), r.PathValue("id"), request.Decision)
+	approval, err := s.runner.Decide(r.Context(), r.PathValue("id"), request.Decision, request.Always)
 	if err != nil {
 		return err
 	}
@@ -52,10 +53,11 @@ func (s *Server) decideApprovalCommand(ctx context.Context, command Command) err
 	var payload struct {
 		ApprovalID string                `json:"approval_id"`
 		Decision   domain.ApprovalStatus `json:"decision"`
+		Always     bool                  `json:"always"`
 	}
 	if err := json.Unmarshal(command.Payload, &payload); err != nil {
 		return badRequest("invalid payload")
 	}
-	_, err := s.runner.Decide(ctx, payload.ApprovalID, payload.Decision)
+	_, err := s.runner.Decide(ctx, payload.ApprovalID, payload.Decision, payload.Always)
 	return err
 }

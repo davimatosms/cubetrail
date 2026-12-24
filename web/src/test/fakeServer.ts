@@ -26,6 +26,7 @@ export class FakeServer {
     this.on("GET /api/agents", { agents: [buildAgent("arquiteto", "Architect"), buildAgent("coder", "Coder")] });
     this.on("GET /api/threads", { threads: [] });
     this.on("GET /api/approvals", { approvals: [] });
+    this.on("GET /api/permission-rules", { rules: [] });
     this.on("GET /api/onboarding", { done: true, project: { dir: "/projeto", valid: true, git: true }, ready_providers: ["ollama"], missing: [] });
     this.on("GET /api/connections", { connections: [] });
     this.on("GET /api/claude-code", { installed: false, signed_in: false });
@@ -128,7 +129,7 @@ export function buildMessage(changes: Partial<Message>): Message {
 
 export function buildApproval(changes: Partial<Approval> = {}): Approval {
   return {
-    id: "a1", thread_id: "t1", agent_id: "coder", tool_call_id: "c1", tool_name: "fs_edit", title: "Change guard.go", status: "pending", created_at: "2026-01-01T12:00:00Z",
+    id: "a1", thread_id: "t1", agent_id: "coder", tool_call_id: "c1", tool_name: "fs_edit", title: "Change guard.go", status: "pending", can_always_allow: false, created_at: "2026-01-01T12:00:00Z",
     details: { path: "internal/guard.go", created: false, diff: { added: 1, removed: 1, truncated: false, lines: [{ kind: "removed", number: 5, text: "steps int" }, { kind: "added", number: 5, text: "maxSteps int" }] } },
     ...changes,
   };

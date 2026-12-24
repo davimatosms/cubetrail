@@ -74,12 +74,13 @@ func (t appTool) Prepare(ctx context.Context, scope tools.Scope, raw json.RawMes
 	if err := t.checkPermission(ctx, scope); err != nil {
 		return tools.Call{}, err
 	}
-	risk := tools.RiskAlwaysAsk
+	risk := tools.RiskAskUnlessRule
 	if t.tool.ReadOnly && t.connection.TrustsReadOnly {
 		risk = tools.RiskNone
 	}
 	return tools.Call{
 		Title: fmt.Sprintf("Use %s in %s", t.tool.Name, t.connection.Name), Risk: risk,
+		Subject: domain.RuleSubject{ConnectionID: t.connection.ID, Text: t.tool.Name},
 		Details: CallDetails{App: t.connection.Name, Tool: t.tool.Name, Arguments: raw},
 		Run: func(ctx context.Context) (string, error) {
 			// The user may have removed the permission while the approval was waiting.

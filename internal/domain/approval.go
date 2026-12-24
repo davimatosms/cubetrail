@@ -26,4 +26,7 @@ type Approval struct {
 	Details    json.RawMessage `json:"details"`
 	Status     ApprovalStatus  `json:"status"`
 	CreatedAt  time.Time       `json:"created_at"`
+	// CanAlwaysAllow means that Rule can become a rule, so the user is not asked again.
+	CanAlwaysAllow bool        `json:"can_always_allow"`
+	Rule           RuleSubject `json:"-"`
 }

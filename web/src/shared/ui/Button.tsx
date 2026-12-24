@@ -14,5 +14,5 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = "primary", className = "", type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={`h-10 shrink-0 rounded-full px-5 font-semibold disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${className}`} {...props} />;
+  return <button type={type} className={`h-10 shrink-0 rounded-full whitespace-nowrap px-5 font-semibold disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${className}`} {...props} />;
 }

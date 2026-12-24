@@ -17,7 +17,8 @@ import (
 type Risk int
 
 const (
-	RiskAlwaysAsk     Risk = iota // Approval is required whatever the agent's permissions.
+	RiskAlwaysAsk     Risk = iota // Approval is required whatever the agent's permissions and the rules.
+	RiskAskUnlessRule             // Approval is required, unless a rule of the user allows it.
 	RiskFollowsPolicy             // The agent's permission for the action decides.
 	RiskNone                      // Changes nothing the user cares about.
 )
@@ -47,7 +48,8 @@ type Call struct {
 	Title   string // What will happen, for the user: "Alterar guard.go".
 	Action  domain.Action
 	Risk    Risk
-	Details any // Shown in the approval, such as a diff. Encoded as JSON.
+	Details any                // Shown in the approval, such as a diff. Encoded as JSON.
+	Subject domain.RuleSubject // What the rules of the user look at. Optional.
 	Run     func(ctx context.Context) (string, error)
 }
 
@@ -61,6 +63,11 @@ func (c Call) NeedsApproval(agent domain.Agent) bool {
 	default:
 		return true
 	}
+}
+
+// CanAlwaysAllow says whether the user may allow this call and the next equal ones at once.
+func (c Call) CanAlwaysAllow() bool {
+	return c.Risk != RiskAlwaysAsk && c.Subject.CanAlwaysAllow()
 }
 
 // Tool is something an agent can do.
