@@ -97,6 +97,10 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	defer downloads.Close()
 	resolver := models.NewResolver(store, vault, claudeCode, chatGPT, cfg.OllamaURL)
 	worktrees := worktree.NewManager(store, dataDir.Join("worktrees"))
+	sandbox, err := tools.NewSandbox(cfg.DataDir)
+	if err != nil {
+		return fmt.Errorf("prepare the protection of commands: %w", err)
+	}
 	connectedApps := apps.NewManager(store, vault, desktop.OpenBrowser)
 	defer connectedApps.Close()
 	var schedules *scheduler.Scheduler
@@ -108,7 +112,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Worktrees: worktrees, Apps: connectedApps,
-		Tools: tools.Builtin(identities),
+		Tools: tools.Builtin(identities, sandbox),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 

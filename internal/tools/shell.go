@@ -23,39 +23,44 @@ const (
 	pipeGracePeriod = 2 * time.Second
 )
 
-// gitPush finds a push typed directly in a command, because a push always asks.
-// shortcut: a script or an alias can still hide it, confine commands in a sandbox to close that.
+// gitPush finds a push typed directly in a command. It needs the user's credentials, so it
+// always asks and runs outside the sandbox. A push hidden in a script stays inside, without them.
 var gitPush = regexp.MustCompile(`\bgit\b[^;&|\n]*\bpush\b`)
 
-// RunCommand runs a shell command in the project folder.
-//
-// The command has the same power as the user: it is not confined to the project folder.
-// What protects the user is the approval, which is on by default.
-type RunCommand struct{}
+// RunCommand runs a shell command in the project folder, confined to it. Leaving the sandbox
+// gives the command the same power as the user, so it always needs an approval of its own.
+type RunCommand struct{ Sandbox Sandbox }
 
 // CommandDetails is what the user sees before approving a command.
 type CommandDetails struct {
 	Command string `json:"command"`
 	Dir     string `json:"dir"`
+	// Unprotected means that the command can change any file of the user.
+	Unprotected bool   `json:"unprotected,omitempty"`
+	Reason      string `json:"reason,omitempty"`
 }
 
 // Spec implements Tool.
 func (RunCommand) Spec() Spec {
 	return Spec{
 		Name:    "shell_exec",
-		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands, and nothing keeps running after it ends",
+		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands, and nothing keeps running after it ends. Commands only write inside the project, and cannot reach credentials or other programs. If that blocks something the task really needs, call again with unprotected and the reason, and the user will decide",
 		Schema: json.RawMessage(`{"type":"object","properties":{
 			"command":{"type":"string"},
-			"timeout_seconds":{"type":"integer","description":"Default 120, maximum 600"}},"required":["command"]}`),
+			"timeout_seconds":{"type":"integer","description":"Default 120, maximum 600"},
+			"unprotected":{"type":"boolean","description":"Run with full access to the computer. Only after a protected run was blocked"},
+			"reason":{"type":"string","description":"One short sentence for the user: why it needs full access"}},"required":["command"]}`),
 		Core: true,
 	}
 }
 
 // Prepare implements Tool.
-func (RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (Call, error) {
+func (t RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (Call, error) {
 	arguments, err := decodeArguments[struct {
 		Command        string `json:"command"`
 		TimeoutSeconds int    `json:"timeout_seconds"`
+		Unprotected    bool   `json:"unprotected"`
+		Reason         string `json:"reason"`
 	}](raw)
 	if err != nil {
 		return Call{}, err
@@ -70,28 +75,41 @@ func (RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (
 	if arguments.TimeoutSeconds > 0 {
 		timeout = min(time.Duration(min(arguments.TimeoutSeconds, 3600))*time.Second, maxCommandTimeout)
 	}
-	risk := RiskFollowsPolicy
-	if gitPush.MatchString(arguments.Command) {
-		risk = RiskAlwaysAsk
+	if arguments.Unprotected || gitPush.MatchString(arguments.Command) || !t.Sandbox.Protects(scope.Dir) {
+		return Call{
+			Title: "Run a command with full access", Action: domain.ActionRunCommands, Risk: RiskAlwaysAsk,
+			Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir, Unprotected: true, Reason: arguments.Reason},
+			Run: func(ctx context.Context) (string, error) {
+				return runCommand(ctx, scope.Dir, timeout, nil, "/bin/sh", "-c", arguments.Command)
+			},
+		}, nil
 	}
 	return Call{
-		Title: "Run a command", Action: domain.ActionRunCommands, Risk: risk,
+		Title: "Run a command", Action: domain.ActionRunCommands, Risk: RiskFollowsPolicy,
 		Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir},
 		Run: func(ctx context.Context) (string, error) {
-			return runCommand(ctx, scope.Dir, timeout, "/bin/sh", "-c", arguments.Command)
+			program, programArguments, err := t.Sandbox.wrap(ctx, scope.Dir, arguments.Command)
+			if err != nil {
+				return "", fmt.Errorf("protect command: %w", err)
+			}
+			output, err := runCommand(ctx, scope.Dir, timeout, t.Sandbox.environment(), program, programArguments...)
+			if err != nil && strings.Contains(output, "not permitted") {
+				output += "\n[The protection of the computer may have blocked this command]\n"
+			}
+			return output, err
 		},
 	}, nil
 }
 
 // runCommand returns the combined output. A non-zero exit is an error that still carries it.
-func runCommand(ctx context.Context, dir string, timeout time.Duration, name string, args ...string) (string, error) {
+func runCommand(ctx context.Context, dir string, timeout time.Duration, variables []string, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	var output boundedBuffer
 	command := exec.CommandContext(ctx, name, args...)
 	command.Dir = dir
-	command.Env = safeEnvironment(os.Environ())
+	command.Env = append(safeEnvironment(os.Environ()), variables...)
 	command.Stdout, command.Stderr = &output, &output
 	// A process group of its own lets the children be killed together with the command.
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

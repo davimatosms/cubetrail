@@ -44,3 +44,16 @@ it("lista no commit os arquivos sem comparação", () => {
   expect(files.map(({ path }) => path)).toEqual(["a.go"]);
   expect(facts.at(-1)?.value).toBe("logo.png");
 });
+
+it("avisa quando o comando roda sem proteção", () => {
+  const { question, facts } = describeApproval(
+    buildApproval({ title: "Run a command with full access", details: { command: "ls", dir: "/projeto", unprotected: true, reason: "Needs Docker" } }),
+  );
+  expect(question).toBe("Can I run a command with full access?");
+  expect(facts.map(({ label, value }) => `${label}: ${value}`)).toEqual([
+    "Command: ls",
+    "Folder: /projeto",
+    "Can read and change any file on this computer: yes",
+    "Why: Needs Docker",
+  ]);
+});

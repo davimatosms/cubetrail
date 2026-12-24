@@ -241,3 +241,17 @@ O protótipo rodou o binário oficial com a assinatura do usuário e confirmou q
 * **Uso de tokens:** a mensagem `result` traz `usage` e `num_turns`. A entrada total é a soma de `input_tokens`, `cache_creation_input_tokens` e `cache_read_input_tokens`.
 * **Segredos:** a configuração MCP leva um token próprio de cada execução, em arquivo com permissão `0600`, nunca nos argumentos do processo. As variáveis `ANTHROPIC_*` e `CLAUDE*` do ambiente são removidas, para usar o plano e não uma chave perdida no ambiente.
 * **Limite conhecido:** o orçamento de tokens só pode ser conferido entre mensagens do fluxo, não antes de cada chamada interna.
+
+## 15. Isolamento de Comandos (V2-02)
+
+No Mac, `shell_exec` roda dentro do `sandbox-exec`, com o perfil escrito em `internal/tools/sandbox.go`.
+
+* **Gravação:** só no projeto, no repositório Git dele, nas pastas temporárias e em um cache próprio (`~/Library/Caches/CubeTrail/commands`), para onde vão os downloads de npm, Go, Cargo e outros.
+* **Leitura:** livre, menos nas pastas de segredos (`.ssh`, `.aws`, chaves, navegadores) e nos dados do CubeTrail.
+* **Git:** os ganchos e a configuração do repositório não podem ser alterados, porque o próximo comando `git` da pessoa executaria o que estivesse neles.
+* **Serviços do sistema:** só os da lista. Sem ela, um comando grava preferências, abre programas ou consulta o Keychain por meio de outro processo.
+* **Rede:** aberta, porque instalar pacotes precisa dela. Um comando ainda pode enviar para fora o que consegue ler.
+* **Sair do isolamento:** o agente pede com `unprotected` e um motivo, e isso sempre exige aprovação, mesmo que comandos estejam liberados. `git push` segue o mesmo caminho, porque usa as credenciais da pessoa.
+* **Outros sistemas:** ainda não há isolamento, então todo comando pede aprovação.
+
+A Apple marca o `sandbox-exec` como obsoleto, mas ele continua no sistema e é usado por outras ferramentas de agentes. Se for removido, os comandos falham em vez de rodar sem proteção.

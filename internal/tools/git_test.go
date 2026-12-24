@@ -145,7 +145,7 @@ func TestPushAlwaysAsksAndSendsTheApprovedCommit(t *testing.T) {
 		t.Fatalf("sent %s, approved %s", got, approved)
 	}
 	for command, want := range map[string]bool{"git push": true, "cd x && git -C . push -f": true, "git status; echo push": false, "ls": false} {
-		call, err := prepare(t, RunCommand{}, scope, args{"command": command})
+		call, err := prepare(t, protectedCommand(t), scope, args{"command": command})
 		if err != nil || call.NeedsApproval(scope.Agent) != want {
 			t.Errorf("%s: needs approval = %v, %v", command, !want, err)
 		}

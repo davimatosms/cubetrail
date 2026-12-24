@@ -46,6 +46,8 @@ export function describeApproval(approval: Approval): ApprovalDescription {
 const FACT_LABELS: Record<string, string> = {
   command: "Command",
   dir: "Folder",
+  reason: "Why",
+  unprotected: "Can read and change any file on this computer",
   path: "File",
   app: "App",
   tool: "Tool",
@@ -71,7 +73,7 @@ function describeCommit(question: string, details: Record<string, unknown>): App
 
 function formatValue(value: unknown): string {
   if (typeof value === "string") return revealHiddenCharacters(value);
-  if (value === true) return "sim";
+  if (value === true) return "yes";
   if (Array.isArray(value) && value.every((item) => typeof item === "string")) return revealHiddenCharacters(value.join("\n"));
   return revealHiddenCharacters(JSON.stringify(value, null, 2));
 }
