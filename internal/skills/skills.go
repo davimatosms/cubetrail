@@ -104,7 +104,7 @@ func (l *Library) For(ctx context.Context, agentID, dir string) ([]Skill, error)
 
 // Create saves a new skill of the user.
 func (l *Library) Create(skill Skill) error {
-	if err := validate(skill); err != nil {
+	if err := skill.Validate(); err != nil {
 		return err
 	}
 	l.mu.Lock()
@@ -121,7 +121,7 @@ func (l *Library) Create(skill Skill) error {
 
 // Update replaces the text of a skill of the user.
 func (l *Library) Update(skill Skill) error {
-	if err := validate(skill); err != nil {
+	if err := skill.Validate(); err != nil {
 		return err
 	}
 	l.mu.Lock()
@@ -173,7 +173,8 @@ func (l *Library) write(skill Skill) error {
 	return nil
 }
 
-func validate(skill Skill) error {
+// Validate checks what a skill of the user needs.
+func (skill Skill) Validate() error {
 	fail := func(field, message string) error { return &domain.ValidationError{Field: field, Message: message} }
 	switch {
 	case skill.Name == "" || domain.Slugify(skill.Name) != skill.Name || len(skill.Name) > maxName:

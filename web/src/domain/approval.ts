@@ -31,8 +31,8 @@ export interface ApprovalDescription {
   question: string;
   facts: ApprovalFact[];
   files: FileChange[];
-  /** Plano em Markdown, no modo plano. */
-  plan?: string;
+  /** Texto em Markdown que a pessoa revisa: um plano ou uma skill. */
+  draft?: string;
   /** Respostas sugeridas, quando o pedido é uma pergunta. */
   options?: string[];
 }
@@ -46,7 +46,8 @@ export function describeApproval(approval: Approval): ApprovalDescription {
   if (typeof details.question === "string" && Array.isArray(details.options)) {
     return { question: details.question, facts: [], files: [], options: details.options.map(String) };
   }
-  if (typeof details.plan === "string") return { question, facts: [], files: [], plan: details.plan };
+  if (typeof details.plan === "string") return { question, facts: [], files: [], draft: details.plan };
+  if (isRecord(details.skill)) return { question, facts: [], files: [], draft: `**When to use it:** ${String(details.skill.description)}\n\n${String(details.skill.steps)}` };
   if (Array.isArray(details.files)) return describeFiles(question, details);
 
   const facts = Object.entries(details)

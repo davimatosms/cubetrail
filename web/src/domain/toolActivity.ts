@@ -12,6 +12,7 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   shell_output: () => "Checked a background command",
   shell_stop: () => "Stopped a background command",
   agent_ask: (target) => `Asked ${target || "a colleague"}`,
+  skill_save: () => "Saved a skill",
   skill_use: () => "Read a skill",
   subtasks_run: () => "Split the work into parts",
   subtask_apply: () => "Applied the changes of a part",

@@ -21,7 +21,7 @@ interface ApprovalCardProps {
 
 export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const decide = useDecideApproval();
-  const { question, facts, files, plan, options } = describeApproval(approval);
+  const { question, facts, files, draft, options } = describeApproval(approval);
   const [comment, setComment] = useState("");
   const isPending = approval.status === "pending";
   const isCommand = approval.tool_name === "shell_exec";
@@ -37,9 +37,9 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
           View change: {describeFileChanges(files)}
         </button>
       )}
-      {plan !== undefined && (
+      {draft !== undefined && (
         <div className="mt-3 max-h-[28rem] overflow-auto rounded-lg bg-canvas px-4 py-3 text-[13px]">
-          <MarkdownText text={plan} />
+          <MarkdownText text={draft} />
         </div>
       )}
       {facts.length > 0 && (
@@ -59,13 +59,13 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
           {approval.can_always_allow && (
             <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only this {isCommand ? "command" : "action"}, for this agent. You can undo it in Settings.</p>
           )}
-          {plan !== undefined && (
+          {draft !== undefined && (
             <textarea
               value={comment}
               onChange={(event) => setComment(event.target.value)}
               maxLength={4000}
               rows={2}
-              aria-label="What should change in the plan?"
+              aria-label="What should change?"
               placeholder="What should change? (optional)"
               className="mt-3 field-sizing-content max-h-40 w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] outline-none placeholder:text-ink-muted focus:border-ink-muted"
             />

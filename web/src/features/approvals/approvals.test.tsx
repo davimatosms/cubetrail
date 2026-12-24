@@ -74,7 +74,7 @@ it("mostra o plano e devolve o que a pessoa quer mudar", async () => {
   const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", buildApproval({ ...approval, status: "rejected" }));
   const user = renderApp(server, "/agents/coder");
   expect(await screen.findByRole("heading", { name: "Steps" })).toBeInTheDocument();
-  await user.type(screen.getByLabelText("What should change in the plan?"), "Use Go");
+  await user.type(screen.getByLabelText("What should change?"), "Use Go");
   await user.click(screen.getByRole("button", { name: "Send changes" }));
   expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "rejected", comment: "Use Go" } }]);
 });
@@ -99,4 +99,15 @@ it.each([
   await screen.findByRole("heading", { name: "Which database?" });
   await act(user);
   await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved", comment } }]));
+});
+
+it("mostra o rascunho da skill antes de salvar", async () => {
+  const approval = buildApproval({ tool_name: "skill_save", title: "Save the skill notes", details: { skill: { name: "notes", description: "Writes notes", steps: "## First\n\nGo" } } });
+  const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", buildApproval({ ...approval, status: "approved" }));
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByRole("heading", { name: "Can I save the skill notes?" });
+  expect(screen.getByRole("heading", { name: "First" })).toBeInTheDocument();
+  expect(screen.getByText("Writes notes")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Approve" }));
+  expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved" } }]);
 });

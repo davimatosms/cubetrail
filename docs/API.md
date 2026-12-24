@@ -103,7 +103,7 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 | `DELETE /api/skills/{name}` | Apaga a pasta de uma skill da pessoa |
 | `PUT /api/skills/{name}/agents` | Define quem pode usar: `{agent_ids}`. Vale também para as do projeto |
 
-Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`), `created_at` e `can_always_allow`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps.
+Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`), `created_at` e `can_always_allow`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps, `skill` com `name`, `description` e `steps` para o rascunho que o agente quer salvar (`skill_save`).
 
 ## Inteligência artificial
 

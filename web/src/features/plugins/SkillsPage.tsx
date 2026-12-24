@@ -24,7 +24,7 @@ export function SkillsPage() {
         {error && <ErrorNotice error={error} />}
         {isSuccess && (
           <>
-            <SkillList title="Yours" skills={own} onOpen={setOpen} empty="No skills yet. Create one for something you explain to your agents often." />
+            <SkillList title="Yours" skills={own} onOpen={setOpen} empty="No skills yet. Create one, or tell an agent to save what it just did as a skill." />
             <SkillList title="From this project" skills={shared} onOpen={setOpen} empty="CubeTrail reads the ones in .claude/skills and .agents/skills." />
             <p className="-mt-4 text-[13px] text-ink-muted">Every agent can use a skill, unless you turn it off when you edit the agent.</p>
           </>

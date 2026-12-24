@@ -13,13 +13,17 @@ import (
 // useSkill gives an agent the steps of a skill, which the prompt only names.
 type useSkill struct{ available []skills.Skill }
 
-// skillTools is empty for an agent without skills.
+// skillTools leaves out the reading for an agent without skills.
 func (r *Runner) skillTools(ctx context.Context, scope tools.Scope) ([]tools.Tool, error) {
 	available, err := r.Skills.For(ctx, scope.Agent.ID, scope.Dir)
-	if err != nil || len(available) == 0 {
+	if err != nil {
 		return nil, err
 	}
-	return []tools.Tool{useSkill{available}}, nil
+	own := []tools.Tool{saveSkill{r.Skills}}
+	if len(available) > 0 {
+		own = append(own, useSkill{available})
+	}
+	return own, nil
 }
 
 // Spec implements tools.Tool.
