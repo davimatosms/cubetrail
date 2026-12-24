@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -15,9 +16,9 @@ func (s *Store) CreateScheduledTask(ctx context.Context, task domain.ScheduledTa
 		if err := insertThread(ctx, tx, thread); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO scheduled_tasks (id, thread_id, title, prompt, cron, timezone, enabled, next_run_at, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			task.ID, thread.ID, task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.CreatedAt.UnixMilli())
+		_, err := tx.ExecContext(ctx, `INSERT INTO scheduled_tasks (id, thread_id, title, prompt, cron, timezone, enabled, next_run_at, created_at, trigger_on)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			task.ID, thread.ID, task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.CreatedAt.UnixMilli(), encodeTrigger(task.Trigger))
 		if err != nil {
 			return fmt.Errorf("save scheduled task: %w", err)
 		}
@@ -25,10 +26,12 @@ func (s *Store) CreateScheduledTask(ctx context.Context, task domain.ScheduledTa
 	})
 }
 
-// UpdateScheduledTask replaces everything the user can change.
+// UpdateScheduledTask replaces everything the user can change. A new trigger, or one that was
+// paused, starts to watch from now.
 func (s *Store) UpdateScheduledTask(ctx context.Context, task domain.ScheduledTask) error {
-	result, err := s.db.ExecContext(ctx, "UPDATE scheduled_tasks SET title = ?, prompt = ?, cron = ?, timezone = ?, enabled = ?, next_run_at = ? WHERE id = ?",
-		task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.ID)
+	result, err := s.db.ExecContext(ctx, `UPDATE scheduled_tasks SET title = ?1, prompt = ?2, cron = ?3, timezone = ?4, enabled = ?5, next_run_at = ?6, trigger_on = ?7,
+		trigger_state = CASE WHEN trigger_on = ?7 AND enabled = 1 THEN trigger_state ELSE '' END, trigger_error = '' WHERE id = ?8`,
+		task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), encodeTrigger(task.Trigger), task.ID)
 	if err := requireAffectedRow(result, err); err != nil {
 		return fmt.Errorf("save scheduled task: %w", err)
 	}
@@ -62,7 +65,7 @@ func (s *Store) ScheduledTasks(ctx context.Context) ([]domain.ScheduledTask, err
 }
 
 func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...any) ([]domain.ScheduledTask, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT task.id, task.thread_id, thread.agent_id, task.title, task.prompt, task.cron, task.timezone, task.enabled, task.next_run_at, task.created_at
+	rows, err := s.db.QueryContext(ctx, `SELECT task.id, task.thread_id, thread.agent_id, task.title, task.prompt, task.cron, task.timezone, task.enabled, task.next_run_at, task.created_at, task.trigger_on, task.trigger_state, task.trigger_error
 		FROM scheduled_tasks AS task JOIN threads AS thread ON thread.id = task.thread_id `+where+`
 		ORDER BY task.next_run_at IS NULL, task.next_run_at, task.created_at, task.rowid`, args...)
 	if err != nil {
@@ -74,8 +77,14 @@ func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...a
 		var task domain.ScheduledTask
 		var nextRunAt sql.NullInt64
 		var createdAt int64
-		if err := rows.Scan(&task.ID, &task.ThreadID, &task.AgentID, &task.Title, &task.Prompt, &task.Cron, &task.Timezone, &task.Enabled, &nextRunAt, &createdAt); err != nil {
+		var trigger string
+		if err := rows.Scan(&task.ID, &task.ThreadID, &task.AgentID, &task.Title, &task.Prompt, &task.Cron, &task.Timezone, &task.Enabled, &nextRunAt, &createdAt, &trigger, &task.TriggerState, &task.TriggerError); err != nil {
 			return nil, fmt.Errorf("read scheduled tasks: %w", err)
+		}
+		if trigger != "" {
+			if err := json.Unmarshal([]byte(trigger), &task.Trigger); err != nil {
+				return nil, fmt.Errorf("read trigger: %w", err)
+			}
 		}
 		if nextRunAt.Valid {
 			task.NextRunAt = time.UnixMilli(nextRunAt.Int64).UTC()
@@ -84,6 +93,25 @@ func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...a
 		tasks = append(tasks, task)
 	}
 	return tasks, rows.Err()
+}
+
+// SaveTriggerState records what a check saw, unless the user changed the trigger meanwhile.
+func (s *Store) SaveTriggerState(ctx context.Context, task domain.ScheduledTask, state, failure string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE scheduled_tasks SET trigger_state = ?, trigger_error = ? WHERE id = ? AND trigger_on = ? AND enabled = 1",
+		state, failure, task.ID, encodeTrigger(task.Trigger))
+	if err != nil {
+		return fmt.Errorf("save trigger: %w", err)
+	}
+	return nil
+}
+
+// encodeTrigger is empty for a task that starts at its times.
+func encodeTrigger(trigger domain.Trigger) string {
+	if trigger.Kind == "" {
+		return ""
+	}
+	encoded, _ := json.Marshal(trigger) // Validated, so the arguments are JSON.
+	return string(encoded)
 }
 
 func optionalTime(moment time.Time) sql.NullInt64 {

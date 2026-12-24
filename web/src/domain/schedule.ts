@@ -1,3 +1,5 @@
+import type { Connection } from "./connection";
+
 export type RunStatus = "running" | "waiting_approval" | "done" | "failed" | "interrupted";
 
 export interface ScheduledRun {
@@ -9,6 +11,8 @@ export interface ScheduledRun {
   finished_at: string | null;
 }
 
+export type Trigger = { kind: "project" } | { kind: "app"; connection_id: string; tool: string; arguments: Record<string, unknown> };
+
 /** Os campos que a pessoa define em uma tarefa agendada. */
 export interface ScheduleFields {
   title: string;
@@ -16,6 +20,8 @@ export interface ScheduleFields {
   cron: string;
   timezone: string;
   enabled: boolean;
+  /** Sem ele, a tarefa começa nos horários do cron. Com ele, o cron diz quando conferir. */
+  trigger?: Trigger | null;
 }
 
 export interface Schedule extends ScheduleFields {
@@ -24,6 +30,8 @@ export interface Schedule extends ScheduleFields {
   agent_id: string;
   next_run_at: string | null;
   last_run: ScheduledRun | null;
+  /** Por que a última conferência falhou. */
+  trigger_error?: string;
 }
 
 export function isRunning({ last_run }: Schedule): boolean {
@@ -65,6 +73,17 @@ export function toCron({ kind, time, days, cron }: Frequency): string {
   const [hour, minute] = time.split(":").map(Number);
   const weekdays = { daily: "*", weekdays: "1-5", weekly: days.toSorted((first, second) => first - second).join(",") }[kind];
   return `${minute} ${hour} * * ${weekdays}`;
+}
+
+export const CHECK_INTERVALS = { "*/10 * * * *": "every 10 minutes", "*/30 * * * *": "every 30 minutes", "0 * * * *": "every hour" };
+
+/** O que faz a tarefa começar, para o meio de uma frase. */
+export function describeStart({ cron, trigger }: Pick<ScheduleFields, "cron" | "trigger">, connections: Pick<Connection, "id" | "name">[]): string {
+  if (!trigger) return describeFrequency(cron);
+  const every = Object.entries(CHECK_INTERVALS).find(([interval]) => interval === cron)?.[1] ?? describeFrequency(cron);
+  if (trigger.kind === "project") return `when the project changes, checked ${every}`;
+  const app = connections.find(({ id }) => id === trigger.connection_id)?.name ?? "a disconnected app";
+  return `when ${app} has news, checked ${every}`;
 }
 
 /** Texto para o meio de uma frase: "weekdays at 9:00". */

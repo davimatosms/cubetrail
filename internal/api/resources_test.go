@@ -21,6 +21,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/scheduler"
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/skills"
+	"github.com/davimatosms/cubetrail/internal/triggers"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 	"github.com/zalando/go-keyring"
 )
@@ -51,7 +52,7 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Skills: library,
 	})
-	schedules, err := scheduler.Start(t.Context(), store, runner, hub, logger)
+	schedules, err := scheduler.Start(t.Context(), store, runner, triggers.Watcher{Store: store}, hub, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -28,6 +28,10 @@ type ScheduledTask struct {
 	// NextRunAt is zero while the task is paused.
 	NextRunAt time.Time
 	CreatedAt time.Time
+
+	Trigger      Trigger
+	TriggerState string // What the last check saw. Empty before the first one.
+	TriggerError string // Why the last check failed.
 }
 
 // Plan validates the task and calculates the next time it runs.
@@ -39,6 +43,9 @@ func (t *ScheduledTask) Plan(now time.Time) error {
 	t.Title, t.Prompt, t.Cron = title, strings.TrimSpace(t.Prompt), strings.Join(strings.Fields(t.Cron), " ")
 	if t.Prompt == "" || utf8.RuneCountInString(t.Prompt) > maxPromptLength {
 		return invalid("prompt", "say what the agent should do, in up to 20,000 characters")
+	}
+	if err := t.Trigger.validate(); err != nil {
+		return err
 	}
 	next, err := t.Next(now)
 	if err != nil {

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -15,10 +16,16 @@ type scheduleRequest struct {
 	Cron     string `json:"cron"`
 	Timezone string `json:"timezone"`
 	Enabled  bool   `json:"enabled"`
+	// Trigger is null in a task that starts at its times.
+	Trigger *domain.Trigger `json:"trigger"`
 }
 
 func (request scheduleRequest) applyTo(task *domain.ScheduledTask) error {
 	task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled = request.Title, request.Prompt, request.Cron, request.Timezone, request.Enabled
+	task.Trigger = domain.Trigger{}
+	if request.Trigger != nil {
+		task.Trigger = *request.Trigger
+	}
 	return task.Plan(time.Now())
 }
 
@@ -34,6 +41,9 @@ type scheduleResponse struct {
 	NextRunAt *time.Time   `json:"next_run_at"` // null while paused.
 	LastRun   *runResponse `json:"last_run"`    // Only in the list, null before the first one.
 	CreatedAt time.Time    `json:"created_at"`
+
+	Trigger      *domain.Trigger `json:"trigger"`
+	TriggerError string          `json:"trigger_error,omitempty"`
 }
 
 type runResponse struct {
@@ -56,7 +66,10 @@ func newRunResponse(run domain.ScheduledRun) runResponse {
 func newScheduleResponse(task domain.ScheduledTask) scheduleResponse {
 	response := scheduleResponse{
 		ID: task.ID, ThreadID: task.ThreadID, AgentID: task.AgentID, Title: task.Title, Prompt: task.Prompt,
-		Cron: task.Cron, Timezone: task.Timezone, Enabled: task.Enabled, CreatedAt: task.CreatedAt,
+		Cron: task.Cron, Timezone: task.Timezone, Enabled: task.Enabled, CreatedAt: task.CreatedAt, TriggerError: task.TriggerError,
+	}
+	if task.Trigger.Kind != "" {
+		response.Trigger = &task.Trigger
 	}
 	if !task.NextRunAt.IsZero() {
 		response.NextRunAt = &task.NextRunAt
@@ -130,6 +143,9 @@ func (s *Server) createSchedule(w http.ResponseWriter, r *http.Request) error {
 	if err := request.applyTo(&task); err != nil {
 		return err
 	}
+	if err := s.checkTrigger(r.Context(), request.AgentID, task); err != nil {
+		return err
+	}
 	thread, err := domain.NewThread(request.AgentID, task.Title, now)
 	if err != nil {
 		return err
@@ -139,6 +155,17 @@ func (s *Server) createSchedule(w http.ResponseWriter, r *http.Request) error {
 	}
 	task.ThreadID, task.AgentID = thread.ID, thread.AgentID
 	writeJSON(w, http.StatusCreated, newScheduleResponse(task))
+	return nil
+}
+
+// checkTrigger lets a paused task keep an app that is gone, so that the user can pause it.
+func (s *Server) checkTrigger(ctx context.Context, agentID string, task domain.ScheduledTask) error {
+	if task.Trigger.Kind != domain.TriggerApp || !task.Enabled {
+		return nil
+	}
+	if err := s.apps.CheckReadable(ctx, agentID, task.Trigger); err != nil {
+		return &domain.ValidationError{Field: "trigger", Message: err.Error()}
+	}
 	return nil
 }
 
@@ -153,6 +180,9 @@ func (s *Server) updateSchedule(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if err := request.applyTo(&task); err != nil {
+		return err
+	}
+	if err := s.checkTrigger(r.Context(), task.AgentID, task); err != nil {
 		return err
 	}
 	if err := s.store.UpdateScheduledTask(r.Context(), task); err != nil {

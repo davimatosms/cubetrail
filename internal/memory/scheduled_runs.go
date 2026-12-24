@@ -44,8 +44,28 @@ func (s *Store) StartScheduledRun(ctx context.Context, task domain.ScheduledTask
 	return started, nil
 }
 
-// StartManualRun records an execution that the user asked for, without changing the next
-// time. It returns domain.ErrConflict while another one is active.
+// MoveScheduledTask moves a task to its next time without an execution. It reports false when
+// the user changed the task in the meantime.
+func (s *Store) MoveScheduledTask(ctx context.Context, task domain.ScheduledTask, next time.Time) (bool, error) {
+	result, err := s.db.ExecContext(ctx, "UPDATE scheduled_tasks SET next_run_at = ? WHERE id = ? AND next_run_at = ?", next.UnixMilli(), task.ID, task.NextRunAt.UnixMilli())
+	err = requireAffectedRow(result, err)
+	if errors.Is(err, domain.ErrNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// CountScheduledRuns returns how many executions of a task started since a moment.
+func (s *Store) CountScheduledRuns(ctx context.Context, taskID string, since time.Time) (count int, err error) {
+	err = s.db.QueryRowContext(ctx, "SELECT count(*) FROM scheduled_runs WHERE task_id = ? AND started_at > ?", taskID, since.UnixMilli()).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count scheduled runs: %w", err)
+	}
+	return count, nil
+}
+
+// StartManualRun records an execution outside the times of the task, without changing the
+// next one. It returns domain.ErrConflict while another one is active.
 func (s *Store) StartManualRun(ctx context.Context, run domain.ScheduledRun) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO scheduled_runs (id, task_id, scheduled_for, status, error, started_at) VALUES (?, ?, ?, 'running', '', ?)",
 		run.ID, run.TaskID, run.ScheduledFor.UnixMilli(), run.StartedAt.UnixMilli())

@@ -16,7 +16,7 @@ export function useCreateSchedule() {
 
 /** O servidor substitui todos os campos, então sempre vão todos. */
 export function useUpdateSchedule(id: string) {
-  return useScheduleAction(({ title, prompt, cron, timezone, enabled }: ScheduleFields) => request("PUT", `/schedules/${id}`, { title, prompt, cron, timezone, enabled }));
+  return useScheduleAction(({ title, prompt, cron, timezone, enabled, trigger }: ScheduleFields) => request("PUT", `/schedules/${id}`, { title, prompt, cron, timezone, enabled, trigger }));
 }
 
 export function useDeleteSchedule(id: string) {

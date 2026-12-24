@@ -155,7 +155,7 @@ Campos: `title`, `prompt`, `cron` (cinco campos), `timezone` (como `America/Sao_
 | Rota | O que faz |
 |---|---|
 | `GET /api/schedules` | Lista, com `next_run_at` e `last_run` |
-| `POST /api/schedules` | Cria, com `agent_id`. As respostas vão para uma conversa nova |
+| `POST /api/schedules` | Cria, com `agent_id`. As respostas vão para uma conversa nova. `trigger` é opcional: `{kind: "project"}` ou `{kind: "app", connection_id, tool, arguments}`. Com ele, o `cron` diz quando conferir, e a tarefa só começa se algo mudou, até 3 vezes por hora. Em apps, só vale ferramenta de leitura que o agente usa sem perguntar. `trigger_error` diz por que a última conferência falhou |
 | `GET /api/schedules/{id}` | Uma tarefa |
 | `PUT /api/schedules/{id}` | Substitui todos os campos. `enabled: false` pausa |
 | `DELETE /api/schedules/{id}` | Apaga a tarefa e mantém a conversa |

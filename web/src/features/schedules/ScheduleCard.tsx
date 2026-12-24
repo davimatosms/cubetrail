@@ -1,9 +1,10 @@
 import { Check, Ellipsis, MessageSquare, Pencil, Play, Trash2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { useConnections } from "../../api/connections";
 import { useDeleteSchedule, useTestSchedule, useUpdateSchedule } from "../../api/schedules";
 import type { Agent } from "../../domain/agent";
-import { describeFrequency, isRunning, type Schedule } from "../../domain/schedule";
+import { describeStart, isRunning, type Schedule } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
@@ -15,6 +16,7 @@ import { ScheduleDialog } from "./ScheduleDialog";
 
 export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: Agent }) {
   const navigate = useNavigate();
+  const { data: connections = [] } = useConnections();
   const update = useUpdateSchedule(schedule.id);
   const remove = useDeleteSchedule(schedule.id);
   const test = useTestSchedule(schedule.id);
@@ -30,11 +32,11 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
           <div className="min-w-0">
             <h3 className="font-medium wrap-anywhere">{schedule.title}</h3>
             <p className="text-[13px] text-ink-muted">
-              {agent.name}, {describeFrequency(schedule.cron)}
+              {agent.name}, {describeStart(schedule, connections)}
             </p>
           </div>
         </div>
-        <Detail label="Next">{schedule.next_run_at ? formatMoment(new Date(schedule.next_run_at), new Date()) : <span className="text-ink-muted">Paused</span>}</Detail>
+        <Detail label={schedule.trigger ? "Next check" : "Next"}>{schedule.next_run_at ? formatMoment(new Date(schedule.next_run_at), new Date()) : <span className="text-ink-muted">Paused</span>}</Detail>
         <Detail label="Last run">
           <LastRun schedule={schedule} threadPath={threadPath} />
         </Detail>
@@ -58,6 +60,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
           </Menu>
         </div>
       </div>
+      {schedule.trigger_error && <p className="mt-3 text-[13px] text-attention">The last check failed: {schedule.trigger_error}</p>}
       {error && (
         <div className="mt-3">
           <ErrorNotice error={error} />

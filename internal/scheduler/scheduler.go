@@ -23,24 +23,30 @@ type Runner interface {
 	Start(ctx context.Context, threadID, text string) (<-chan error, error)
 }
 
+// Watcher tells what a trigger sees now, in a text that changes with it.
+type Watcher interface {
+	Fingerprint(ctx context.Context, task domain.ScheduledTask) (string, error)
+}
+
 // Scheduler follows the clock in the background.
 type Scheduler struct {
-	store  *memory.Store
-	runner Runner
-	hub    *events.Hub
-	logger *slog.Logger
+	store   *memory.Store
+	runner  Runner
+	watcher Watcher
+	hub     *events.Hub
+	logger  *slog.Logger
 
 	stop    context.CancelFunc
 	working sync.WaitGroup
 }
 
 // Start closes what the last execution left open and begins to follow the clock.
-func Start(ctx context.Context, store *memory.Store, runner Runner, hub *events.Hub, logger *slog.Logger) (*Scheduler, error) {
+func Start(ctx context.Context, store *memory.Store, runner Runner, watcher Watcher, hub *events.Hub, logger *slog.Logger) (*Scheduler, error) {
 	if err := store.InterruptScheduledRuns(ctx); err != nil {
 		return nil, err
 	}
 	ctx, stop := context.WithCancel(context.WithoutCancel(ctx))
-	scheduler := &Scheduler{store: store, runner: runner, hub: hub, logger: logger, stop: stop}
+	scheduler := &Scheduler{store: store, runner: runner, watcher: watcher, hub: hub, logger: logger, stop: stop}
 	scheduler.working.Go(func() {
 		ticker := time.NewTicker(checkInterval)
 		defer ticker.Stop()
@@ -71,7 +77,11 @@ func (s *Scheduler) runDueTasks(ctx context.Context, now time.Time) {
 		return
 	}
 	for _, task := range tasks {
-		if err := s.run(ctx, task, now); err != nil && ctx.Err() == nil {
+		start := s.run
+		if task.Trigger.Kind != "" {
+			start = s.watch
+		}
+		if err := start(ctx, task, now); err != nil && ctx.Err() == nil {
 			s.logger.Error("failed to start the scheduled task", "task_id", task.ID, "error", err)
 		}
 	}
@@ -108,12 +118,15 @@ func (s *Scheduler) RunNow(ctx context.Context, taskID string) error {
 	if err != nil {
 		return err
 	}
-	now := time.Now().UTC()
+	return s.startNow(ctx, task, task.Prompt, time.Now().UTC())
+}
+
+func (s *Scheduler) startNow(ctx context.Context, task domain.ScheduledTask, prompt string, now time.Time) error {
 	run := domain.ScheduledRun{ID: domain.NewID(), TaskID: task.ID, ScheduledFor: now, StartedAt: now}
 	if err := s.store.StartManualRun(ctx, run); err != nil {
 		return err
 	}
-	outcome, err := s.runner.Start(ctx, task.ThreadID, task.Prompt)
+	outcome, err := s.runner.Start(ctx, task.ThreadID, prompt)
 	if err != nil {
 		return errors.Join(err, s.store.DeleteScheduledRun(context.WithoutCancel(ctx), run.ID))
 	}
@@ -125,7 +138,9 @@ func (s *Scheduler) RunNow(ctx context.Context, taskID string) error {
 // follow records in the background how an execution ends.
 func (s *Scheduler) follow(ctx context.Context, task domain.ScheduledTask, runID string, next time.Time, outcome <-chan error) {
 	s.working.Go(func() {
-		if err := s.finish(ctx, task, runID, next, <-outcome); err != nil {
+		result := <-outcome
+		s.watchFromNow(ctx, task)
+		if err := s.finish(ctx, task, runID, next, result); err != nil {
 			s.logger.Error("failed to finish the scheduled task", "task_id", task.ID, "error", err)
 		}
 	})

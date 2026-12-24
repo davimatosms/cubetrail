@@ -29,3 +29,20 @@ func TestScheduleRoutes(t *testing.T) {
 	call(t, server, "GET", path, "", 404)
 	call(t, server, "GET", "/api/threads/"+created["thread_id"].(string), "", 200)
 }
+
+func TestScheduleWithTrigger(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	body := func(trigger string) string {
+		return `"title":"Watch","prompt":"Look","cron":"*/10 * * * *","timezone":"UTC","enabled":true,"trigger":` + trigger + `}`
+	}
+	for _, refused := range []string{`{"kind":"other"}`, `{"kind":"app"}`, `{"kind":"app","connection_id":"none","tool":"list","arguments":{}}`, `{"kind":"app","connection_id":"x","tool":"list","arguments":[]}`} {
+		call(t, server, "POST", "/api/schedules", `{"agent_id":"coder",`+body(refused), 400)
+	}
+	created := call(t, server, "POST", "/api/schedules", `{"agent_id":"coder",`+body(`{"kind":"project"}`), 201)
+	if trigger, _ := created["trigger"].(map[string]any); trigger["kind"] != "project" {
+		t.Fatalf("got %v", created)
+	}
+	if plain := call(t, server, "PUT", "/api/schedules/"+created["id"].(string), "{"+body("null"), 200); plain["trigger"] != nil {
+		t.Fatalf("got %v", plain)
+	}
+}

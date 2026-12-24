@@ -46,3 +46,39 @@ it("pausa sem perder os outros campos e mostra quem espera resposta", async () =
   await user.click(within(active).getByRole("switch"));
   await waitFor(() => expect(server.requests[0]?.body).toEqual({ title: "Update", prompt: "Update it.", cron: "*/7 3 * * *", timezone: "America/Sao_Paulo", enabled: false }));
 });
+
+const github = {
+  id: "g1", name: "GitHub", url: "https://api.githubcopilot.com/mcp/", trusts_read_only: true, agent_ids: ["coder"],
+  tools: [{ name: "list_issues", description: "", read_only: true }, { name: "create_issue", description: "", read_only: false }],
+};
+
+it("cria uma tarefa que começa com um evento do GitHub", async () => {
+  const server = new FakeServer().on("GET /api/schedules", { schedules: [] }).on("GET /api/connections", { connections: [github] }).on("POST /api/schedules", undefined);
+  const user = renderApp(server, "/scheduled");
+  await waitFor(() => expect(screen.getByRole("button", { name: "New task" })).toBeEnabled());
+  await user.click(screen.getByRole("button", { name: "New task" }));
+  await user.type(screen.getByLabelText("Name"), "Triage");
+  await user.type(screen.getByLabelText("What to do"), "Sort the new issues.");
+  await user.selectOptions(screen.getByLabelText("Who does it"), "coder");
+  await user.selectOptions(screen.getByLabelText("When it starts"), "app");
+  await user.selectOptions(await screen.findByLabelText("App"), "GitHub");
+  const event = screen.getByLabelText("What to check");
+  expect(within(event).queryByRole("option", { name: "create_issue" })).not.toBeInTheDocument();
+  await user.selectOptions(event, "Issues");
+  expect(screen.getByRole("button", { name: "Create task" })).toBeDisabled();
+  await user.type(screen.getByLabelText("Repository"), "ana/shop");
+  await user.click(screen.getByRole("button", { name: "Create task" }));
+  await waitFor(() =>
+    expect(server.requests[0]).toMatchObject({ body: { cron: "*/10 * * * *", trigger: { kind: "app", connection_id: "g1", tool: "list_issues", arguments: { owner: "ana", repo: "shop" } } } }),
+  );
+});
+
+it("mostra o que a tarefa observa e por que a conferência falhou", async () => {
+  const watching = { ...schedule, cron: "*/30 * * * *", trigger: { kind: "project" }, trigger_error: "the project folder must be a Git repository" };
+  const server = new FakeServer().on("GET /api/schedules", { schedules: [watching] }).on("PUT /api/schedules/s1", undefined);
+  const user = renderApp(server, "/scheduled");
+  expect(await screen.findByText("Coder, when the project changes, checked every 30 minutes")).toBeInTheDocument();
+  expect(screen.getByText(/must be a Git repository/)).toBeInTheDocument();
+  await user.click(screen.getByRole("switch"));
+  await waitFor(() => expect(server.requests[0]).toMatchObject({ body: { enabled: false, trigger: { kind: "project" } } }));
+});

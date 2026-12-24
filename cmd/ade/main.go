@@ -31,6 +31,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
+	"github.com/davimatosms/cubetrail/internal/triggers"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 	"github.com/davimatosms/cubetrail/web"
 )
@@ -130,7 +131,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	if err != nil {
 		return err
 	}
-	if schedules, err = scheduler.Start(ctx, store, runner, hub, logger); err != nil {
+	if schedules, err = scheduler.Start(ctx, store, runner, triggers.Watcher{Store: store, Apps: connectedApps}, hub, logger); err != nil {
 		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()

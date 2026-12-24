@@ -117,7 +117,7 @@ func TestRestartInterruptsOpenRunsWithoutRepeating(t *testing.T) {
 	if started, err := s.store.StartScheduledRun(t.Context(), task, next, run); err != nil || !started {
 		t.Fatalf("got %v, %v", started, err)
 	}
-	restarted, err := Start(t.Context(), s.store, runner, s.hub, s.logger)
+	restarted, err := Start(t.Context(), s.store, runner, &fakeWatcher{}, s.hub, s.logger)
 	if err != nil {
 		t.Fatal(err)
 	}
