@@ -18,10 +18,13 @@ type scheduleRequest struct {
 	Enabled  bool   `json:"enabled"`
 	// Trigger is null in a task that starts at its times.
 	Trigger *domain.Trigger `json:"trigger"`
+	// SuggestTokens makes the task the main agent, which only reads.
+	SuggestTokens int `json:"suggest_tokens"`
 }
 
 func (request scheduleRequest) applyTo(task *domain.ScheduledTask) error {
 	task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled = request.Title, request.Prompt, request.Cron, request.Timezone, request.Enabled
+	task.SuggestTokens = request.SuggestTokens
 	task.Trigger = domain.Trigger{}
 	if request.Trigger != nil {
 		task.Trigger = *request.Trigger
@@ -44,6 +47,8 @@ type scheduleResponse struct {
 
 	Trigger      *domain.Trigger `json:"trigger"`
 	TriggerError string          `json:"trigger_error,omitempty"`
+
+	SuggestTokens int `json:"suggest_tokens"`
 }
 
 type runResponse struct {
@@ -66,7 +71,7 @@ func newRunResponse(run domain.ScheduledRun) runResponse {
 func newScheduleResponse(task domain.ScheduledTask) scheduleResponse {
 	response := scheduleResponse{
 		ID: task.ID, ThreadID: task.ThreadID, AgentID: task.AgentID, Title: task.Title, Prompt: task.Prompt,
-		Cron: task.Cron, Timezone: task.Timezone, Enabled: task.Enabled, CreatedAt: task.CreatedAt, TriggerError: task.TriggerError,
+		Cron: task.Cron, Timezone: task.Timezone, Enabled: task.Enabled, CreatedAt: task.CreatedAt, TriggerError: task.TriggerError, SuggestTokens: task.SuggestTokens,
 	}
 	if task.Trigger.Kind != "" {
 		response.Trigger = &task.Trigger
@@ -178,6 +183,10 @@ func (s *Server) updateSchedule(w http.ResponseWriter, r *http.Request) error {
 	task, err := s.store.ScheduledTask(r.Context(), r.PathValue("id"))
 	if err != nil {
 		return err
+	}
+	// Forgetting the field must not let the main agent change things.
+	if (task.SuggestTokens > 0) != (request.SuggestTokens > 0) {
+		return &domain.ValidationError{Field: "suggest_tokens", Message: "a task cannot become the main agent or stop being it, create another"}
 	}
 	if err := request.applyTo(&task); err != nil {
 		return err

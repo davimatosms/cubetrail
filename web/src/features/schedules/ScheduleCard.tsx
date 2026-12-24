@@ -22,6 +22,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
   const test = useTestSchedule(schedule.id);
   const error = update.error ?? test.error;
   const [openDialog, setOpenDialog] = useState<"edit" | "delete" | null>(null);
+  const isMainAgent = Boolean(schedule.suggest_tokens);
   const threadPath = buildThreadPath(agent.id, schedule.thread_id);
 
   return (
@@ -34,6 +35,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
             <p className="text-[13px] text-ink-muted">
               {agent.name}, {describeStart(schedule, connections)}
             </p>
+            {isMainAgent && <p className="text-[13px] text-ink-muted">Only suggests, up to {schedule.suggest_tokens?.toLocaleString("en-US")} tokens each time</p>}
           </div>
         </div>
         <Detail label={schedule.trigger ? "Next check" : "Next"}>{schedule.next_run_at ? formatMoment(new Date(schedule.next_run_at), new Date()) : <span className="text-ink-muted">Paused</span>}</Detail>

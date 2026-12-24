@@ -32,7 +32,7 @@ type Scope struct {
 	Dir string
 	// ParentID is the conversation that split this work. Empty outside a subtask.
 	ParentID string
-	// ReadOnly is for the subtasks that share the folder with other work.
+	// ReadOnly is for the main agent, and for the subtasks that share the folder with other work.
 	ReadOnly bool
 }
 

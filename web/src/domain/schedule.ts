@@ -22,6 +22,8 @@ export interface ScheduleFields {
   enabled: boolean;
   /** Sem ele, a tarefa começa nos horários do cron. Com ele, o cron diz quando conferir. */
   trigger?: Trigger | null;
+  /** Limite de tokens por vez do agente principal, que só lê e sugere. Zero em uma tarefa comum. */
+  suggest_tokens?: number;
 }
 
 export interface Schedule extends ScheduleFields {
@@ -76,6 +78,14 @@ export function toCron({ kind, time, days, cron }: Frequency): string {
 }
 
 export const CHECK_INTERVALS = { "*/10 * * * *": "every 10 minutes", "*/30 * * * *": "every 30 minutes", "0 * * * *": "every hour" };
+
+/** O pedido fica à vista e a pessoa pode mudar. */
+export const MAIN_AGENT_DRAFT = {
+  title: "Suggestions",
+  prompt:
+    "Look at the project, its latest changes and what you remember about my work. Tell me about any problem you find and suggest up to three useful things to do next, each with the reason. Do not repeat what you already suggested here. If nothing deserves my attention, say so in one line.",
+  suggest_tokens: 50_000,
+};
 
 /** O que faz a tarefa começar, para o meio de uma frase. */
 export function describeStart({ cron, trigger }: Pick<ScheduleFields, "cron" | "trigger">, connections: Pick<Connection, "id" | "name">[]): string {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ApiError } from "../../api/client";
 import { useCreateSchedule, useUpdateSchedule } from "../../api/schedules";
 import type { Agent } from "../../domain/agent";
-import { CHECK_INTERVALS, DEFAULT_FREQUENCY, parseFrequency, toCron, type Schedule } from "../../domain/schedule";
+import { CHECK_INTERVALS, DEFAULT_FREQUENCY, MAIN_AGENT_DRAFT, parseFrequency, toCron, type Schedule } from "../../domain/schedule";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 import { Dialog } from "../../shared/ui/Dialog";
@@ -19,14 +19,18 @@ interface ScheduleDialogProps {
   agents: Agent[];
   /** Sem tarefa, a janela cria uma. */
   schedule?: Schedule;
+  /** Cria o agente principal, que só lê e sugere. */
+  isMainAgent?: boolean;
   onClose: () => void;
 }
 
-export function ScheduleDialog({ agents, schedule, onClose }: ScheduleDialogProps) {
+export function ScheduleDialog({ agents, schedule, isMainAgent = Boolean(schedule?.suggest_tokens), onClose }: ScheduleDialogProps) {
+  const draft = schedule ?? (isMainAgent ? MAIN_AGENT_DRAFT : undefined);
   const [agentId, setAgentId] = useState(schedule?.agent_id ?? agents[0]?.id ?? "");
-  const [title, setTitle] = useState(schedule?.title ?? "");
-  const [prompt, setPrompt] = useState(schedule?.prompt ?? "");
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [prompt, setPrompt] = useState(draft?.prompt ?? "");
   const [frequency, setFrequency] = useState(schedule && !schedule.trigger ? parseFrequency(schedule.cron) : DEFAULT_FREQUENCY);
+  const [tokenLimit, setTokenLimit] = useState(String(draft?.suggest_tokens ?? 0));
   const [start, setStart] = useState<StartKind>(schedule?.trigger?.kind ?? "time");
   const [interval, setInterval] = useState(schedule?.trigger ? schedule.cron : "*/10 * * * *");
   const [appCheck, setAppCheck] = useState(schedule?.trigger?.kind === "app" ? parseAppCheck(schedule.trigger) : EMPTY_APP_CHECK);
@@ -35,18 +39,19 @@ export function ScheduleDialog({ agents, schedule, onClose }: ScheduleDialogProp
   const update = useUpdateSchedule(schedule?.id ?? "");
   const { error, isPending } = schedule ? update : create;
   const isTitleError = error instanceof ApiError && error.field === "title";
+  const isTokenError = error instanceof ApiError && error.field === "suggest_tokens";
   const isMissingField = !title.trim() || !prompt.trim() || (start === "time" && (!frequency.time || (frequency.kind === "weekly" && frequency.days.length === 0))) || (start === "app" && !appTrigger);
 
   function save() {
     const timezone = schedule?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
     const trigger = { time: null, project: { kind: "project" as const }, app: appTrigger }[start];
-    const fields = { title: title.trim(), prompt: prompt.trim(), cron: start === "time" ? toCron(frequency) : interval, trigger, timezone, enabled: schedule?.enabled ?? true };
+    const fields = { title: title.trim(), prompt: prompt.trim(), suggest_tokens: isMainAgent ? Number(tokenLimit) : 0, cron: start === "time" ? toCron(frequency) : interval, trigger, timezone, enabled: schedule?.enabled ?? true };
     if (schedule) update.mutate(fields, { onSuccess: onClose });
     else create.mutate({ ...fields, agent_id: agentId }, { onSuccess: onClose });
   }
 
   return (
-    <Dialog title={schedule ? "Edit task" : "New task"} onClose={onClose}>
+    <Dialog title={isMainAgent ? "Main agent" : schedule ? "Edit task" : "New task"} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -94,10 +99,24 @@ export function ScheduleDialog({ agents, schedule, onClose }: ScheduleDialogProp
             <p className="text-[13px] text-ink-muted">Checking uses no AI. The task starts only when something changed, up to 3 times an hour.</p>
           </>
         )}
-        <p className="text-[13px] text-ink-muted">If the task needs your approval, it stops and waits for you.</p>
-        {error && !isTitleError && <ErrorNotice error={error} />}
+        {isMainAgent && (
+          <TextField
+            label="Token limit each time"
+            type="number"
+            min={1000}
+            max={10_000_000}
+            required
+            value={tokenLimit}
+            onChange={(event) => setTokenLimit(event.target.value)}
+            error={isTokenError ? error.message : undefined}
+          />
+        )}
+        <p className="text-[13px] text-ink-muted">
+          {isMainAgent ? "It only reads. To act on a suggestion, answer it in its conversation." : "If the task needs your approval, it stops and waits for you."}
+        </p>
+        {error && !isTitleError && !isTokenError && <ErrorNotice error={error} />}
         <Button type="submit" className="self-end" disabled={isMissingField || isPending}>
-          {schedule ? "Save" : "Create task"}
+          {schedule ? "Save" : isMainAgent ? "Turn on" : "Create task"}
         </Button>
       </form>
     </Dialog>

@@ -78,7 +78,7 @@ func NewRunner(options Options) *Runner {
 // Send delivers the user's message. When an agent is working, the message waits in the queue.
 // The answer arrives as events.
 func (r *Runner) Send(ctx context.Context, threadID, text string, attachmentIDs ...string) error {
-	_, err := r.start(ctx, threadID, text, attachmentIDs)
+	_, err := r.start(ctx, threadID, text, attachmentIDs, turnLimits{})
 	if errors.Is(err, ErrThreadBusy) {
 		return r.enqueue(ctx, threadID, text, attachmentIDs)
 	}
@@ -88,15 +88,27 @@ func (r *Runner) Send(ctx context.Context, threadID, text string, attachmentIDs 
 // Start is Send for who needs to know how the turn ended, and never queues. The channel gives
 // nil, ErrStopped or the failure, once.
 func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error, error) {
-	return r.start(ctx, threadID, text, nil)
+	return r.start(ctx, threadID, text, nil, turnLimits{})
 }
 
-func (r *Runner) start(ctx context.Context, threadID, text string, attachmentIDs []string) (<-chan error, error) {
+// Suggest is Start for work that nobody asked for now: the agents can only read, and spend up
+// to the smaller of this budget and the one in the settings.
+func (r *Runner) Suggest(ctx context.Context, threadID, text string, tokenBudget int) (<-chan error, error) {
+	return r.start(ctx, threadID, text, nil, turnLimits{readOnly: true, tokenBudget: tokenBudget})
+}
+
+// turnLimits restrict one turn. The zero value adds nothing to the settings.
+type turnLimits struct {
+	readOnly    bool
+	tokenBudget int
+}
+
+func (r *Runner) start(ctx context.Context, threadID, text string, attachmentIDs []string, restricted turnLimits) (<-chan error, error) {
 	text, err := domain.ValidateMessageText(text, len(attachmentIDs))
 	if err != nil {
 		return nil, err
 	}
-	return r.begin(ctx, threadID, func() (domain.Message, error) {
+	return r.begin(ctx, threadID, restricted, func() (domain.Message, error) {
 		return r.Store.AppendUserMessage(ctx, domain.Message{
 			ID: domain.NewID(), ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete, CreatedAt: time.Now().UTC(),
 		}, attachmentIDs)
@@ -104,7 +116,7 @@ func (r *Runner) start(ctx context.Context, threadID, text string, attachmentIDs
 }
 
 // begin runs the turn that answers the message given by save.
-func (r *Runner) begin(ctx context.Context, threadID string, save func() (domain.Message, error)) (<-chan error, error) {
+func (r *Runner) begin(ctx context.Context, threadID string, restricted turnLimits, save func() (domain.Message, error)) (<-chan error, error) {
 	thread, err := r.Store.Thread(ctx, threadID)
 	if err != nil {
 		return nil, err
@@ -139,7 +151,7 @@ func (r *Runner) begin(ctx context.Context, threadID string, save func() (domain
 	r.turns.Add(1) // Close also waits for the check of the queue. The reservation keeps the count above zero.
 	go func() {
 		defer r.turns.Done()
-		err := r.runTurn(turnCtx, thread, recipients(message.Content, team, owner), models.ClassifyRequest(message.Content))
+		err := r.runTurn(turnCtx, thread, recipients(message.Content, team, owner), models.ClassifyRequest(message.Content), restricted)
 		finish()
 		outcome <- err
 		if err == nil { // After a stop or a failure, the user decides what to do with the queue.

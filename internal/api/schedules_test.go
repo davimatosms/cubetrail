@@ -46,3 +46,16 @@ func TestScheduleWithTrigger(t *testing.T) {
 		t.Fatalf("got %v", plain)
 	}
 }
+
+func TestMainAgentStaysReadOnly(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	fields := `"title":"Ideas","prompt":"Look","cron":"0 9 * * *","timezone":"UTC","enabled":true`
+	call(t, server, "POST", "/api/schedules", `{"agent_id":"coder","suggest_tokens":5,`+fields+`}`, 400)
+	created := call(t, server, "POST", "/api/schedules", `{"agent_id":"coder","suggest_tokens":5000,`+fields+`}`, 201)
+	call(t, server, "POST", "/api/schedules", `{"agent_id":"devops","suggest_tokens":5000,`+fields+`}`, 409)
+	path := "/api/schedules/" + created["id"].(string)
+	call(t, server, "PUT", path, `{`+fields+`}`, 400)
+	if saved := call(t, server, "PUT", path, `{"suggest_tokens":9000,`+fields+`}`, 200); saved["suggest_tokens"] != 9000.0 {
+		t.Fatalf("got %v", saved)
+	}
+}

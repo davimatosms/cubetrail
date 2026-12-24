@@ -13,7 +13,7 @@ import (
 
 const toolPreviewLimit = 300
 
-var errReadOnlySubtask = errors.New("this subtask can only read. Describe the change in your report")
+var errReadOnly = errors.New("you can only read now. Describe the change in your answer")
 
 var errPlanMode = errors.New("the conversation is in plan mode, so nothing can change yet. Only read, and present the plan to the user")
 
@@ -55,7 +55,7 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 		return "", errPlanMode
 	}
 	if scope.ReadOnly && !call.ChangesNothing() {
-		return "", errReadOnlySubtask
+		return "", errReadOnly
 	}
 	rules, err := r.Store.PermissionRules(ctx)
 	if err != nil {

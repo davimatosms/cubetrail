@@ -17,6 +17,7 @@ import (
 type fakeRunner struct {
 	refusal error
 	starts  int
+	budget  int // Of the last suggestion.
 	outcome chan error
 }
 
@@ -26,6 +27,11 @@ func (r *fakeRunner) Start(context.Context, string, string) (<-chan error, error
 	}
 	r.starts++
 	return r.outcome, nil
+}
+
+func (r *fakeRunner) Suggest(ctx context.Context, threadID, text string, tokenBudget int) (<-chan error, error) {
+	r.budget = tokenBudget
+	return r.Start(ctx, threadID, text)
 }
 
 // clock is when every test task is due for the first time.
@@ -162,4 +168,24 @@ func TestRunNowKeepsTheNextTime(t *testing.T) {
 	runner.outcome <- nil
 	s.working.Wait()
 	s.check(t, task.ID, 1, domain.RunDone, clock)
+}
+
+func TestMainAgentOnlySuggests(t *testing.T) {
+	s, runner, task := newScheduler(t)
+	task.SuggestTokens = 5_000
+	if err := s.store.UpdateScheduledTask(t.Context(), task); err != nil {
+		t.Fatal(err)
+	}
+	s.runDueTasks(t.Context(), clock)
+	runner.outcome <- nil
+	s.working.Wait()
+	if runner.starts != 1 || runner.budget != 5_000 {
+		t.Fatalf("got %+v", runner)
+	}
+	second := task
+	second.ID = domain.NewID()
+	thread, _ := domain.NewThread("coder", "Outra", clock)
+	if err := s.store.CreateScheduledTask(t.Context(), second, thread); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("got %v, want one main agent only", err)
+	}
 }

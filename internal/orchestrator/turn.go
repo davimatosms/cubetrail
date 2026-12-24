@@ -19,16 +19,19 @@ import (
 var errTooManyHandoffs = errors.New("the agents handed the task to each other too many times, say how you want to continue")
 
 // runTurn makes each agent answer in order, following the tasks they pass to each other.
-func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity) error {
+func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity, restricted turnLimits) error {
 	settings, err := r.Store.Settings(ctx)
 	if err != nil {
 		return r.reportFailure(ctx, thread, queue[0], err)
+	}
+	if restricted.tokenBudget > 0 {
+		settings.TurnTokenBudget = min(settings.TurnTokenBudget, restricted.tokenBudget)
 	}
 	limits := newGuard(settings.TurnTokenBudget)
 	for handoffCount := 0; len(queue) > 0; {
 		agent := queue[0]
 		queue = queue[1:]
-		reply, err := r.answer(ctx, thread, agent, complexity, settings, limits)
+		reply, err := r.answer(ctx, thread, agent, complexity, settings, limits, restricted.readOnly)
 		if err == nil {
 			var next []domain.Agent
 			next, err = r.announceHandoffs(ctx, thread, agent, reply)
@@ -68,7 +71,7 @@ func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, aut
 }
 
 // answer runs the model until it stops asking for tools, and returns its last text.
-func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, complexity models.Complexity, settings domain.Settings, limits *guard) (string, error) {
+func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, complexity models.Complexity, settings domain.Settings, limits *guard, readOnly bool) (string, error) {
 	selection, err := r.Models.Resolve(ctx, agent, complexity)
 	if err != nil {
 		return "", err
@@ -77,7 +80,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir}
+	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir, ReadOnly: readOnly}
 	appTools, err := r.Apps.ToolsFor(ctx, agent.ID)
 	if err != nil {
 		return "", err

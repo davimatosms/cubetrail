@@ -82,3 +82,19 @@ it("mostra o que a tarefa observa e por que a conferência falhou", async () => 
   await user.click(screen.getByRole("switch"));
   await waitFor(() => expect(server.requests[0]).toMatchObject({ body: { enabled: false, trigger: { kind: "project" } } }));
 });
+
+it("liga o agente principal com o limite escolhido e não oferece outro", async () => {
+  const server = new FakeServer().on("GET /api/schedules", { schedules: [] }).on("POST /api/schedules", undefined);
+  const user = renderApp(server, "/scheduled");
+  const invitation = await screen.findByRole("region", { name: "Main agent" });
+  await waitFor(() => expect(within(invitation).getByRole("button")).toBeEnabled());
+  await user.click(within(invitation).getByRole("button"));
+  await user.selectOptions(screen.getByLabelText("Who does it"), "coder");
+  await user.clear(screen.getByLabelText("Token limit each time"));
+  await user.type(screen.getByLabelText("Token limit each time"), "8000");
+  server.on("GET /api/schedules", { schedules: [{ ...schedule, title: "Suggestions", suggest_tokens: 8000 }] });
+  await user.click(screen.getByRole("button", { name: "Turn on" }));
+  await waitFor(() => expect(server.requests[0]).toMatchObject({ body: { agent_id: "coder", title: "Suggestions", suggest_tokens: 8000 } }));
+  expect(await screen.findByText("Only suggests, up to 8,000 tokens each time")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Main agent" })).not.toBeInTheDocument();
+});

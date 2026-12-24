@@ -99,6 +99,9 @@ func (t splitWork) Prepare(_ context.Context, scope tools.Scope, raw json.RawMes
 		if strings.TrimSpace(task.Prompt) == "" {
 			return tools.Call{}, fmt.Errorf("the task %q has no prompt", title)
 		}
+		if task.Writes && scope.ReadOnly {
+			return tools.Call{}, errReadOnly
+		}
 		if task.Writes && scope.Dir == "" {
 			return tools.Call{}, tools.ErrNoProject
 		}
@@ -165,7 +168,7 @@ func (t splitWork) runPart(ctx context.Context, parent tools.Scope, thread domai
 	defer cancel(nil)
 	defer context.AfterFunc(reserved, func() { cancel(context.Cause(reserved)) })()
 
-	scope := tools.Scope{Agent: task.agent, ThreadID: thread.ID, ParentID: parent.ThreadID, Dir: parent.Dir, ReadOnly: !task.Writes}
+	scope := tools.Scope{Agent: task.agent, ThreadID: thread.ID, ParentID: parent.ThreadID, Dir: parent.Dir, ReadOnly: parent.ReadOnly || !task.Writes}
 	if task.agent.ID != parent.Agent.ID {
 		scope.Dir = consultedDir(task.agent, parent.Dir, t.settings.ProjectDir)
 	}

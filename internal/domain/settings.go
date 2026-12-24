@@ -40,12 +40,14 @@ func DefaultSettings() Settings {
 	}
 }
 
+func isTokenBudget(tokens int) bool { return tokens >= 1_000 && tokens <= 10_000_000 }
+
 // Validate checks the limits. The project folder is checked by the workspace package.
 func (s Settings) Validate() error {
 	switch {
 	case s.MaxSteps < 1 || s.MaxSteps > maxStepsLimit:
 		return invalid("max_steps", "the step limit goes from 1 to 100")
-	case s.TurnTokenBudget < 1_000 || s.TurnTokenBudget > 10_000_000:
+	case !isTokenBudget(s.TurnTokenBudget):
 		return invalid("turn_token_budget", "the token limit goes from 1,000 to 10,000,000")
 	case s.ToolOutputLimit < 500 || s.ToolOutputLimit > 100_000:
 		return invalid("tool_output_limit", "the tool output goes from 500 to 100,000 characters")

@@ -21,6 +21,8 @@ const checkInterval = 10 * time.Second
 // Runner starts a turn. The channel gives its outcome once.
 type Runner interface {
 	Start(ctx context.Context, threadID, text string) (<-chan error, error)
+	// Suggest is Start for a turn that only reads, with its own token limit.
+	Suggest(ctx context.Context, threadID, text string, tokenBudget int) (<-chan error, error)
 }
 
 // Watcher tells what a trigger sees now, in a text that changes with it.
@@ -99,7 +101,7 @@ func (s *Scheduler) run(ctx context.Context, task domain.ScheduledTask, now time
 	if err != nil || !started {
 		return err
 	}
-	outcome, err := s.runner.Start(ctx, task.ThreadID, task.Prompt)
+	outcome, err := s.launch(ctx, task, task.Prompt)
 	if errors.Is(err, orchestrator.ErrThreadBusy) || errors.Is(err, orchestrator.ErrStopped) || ctx.Err() != nil && err != nil {
 		// The user is talking in the thread, or CubeTrail is closing. Try again later.
 		return s.store.PostponeScheduledRun(context.WithoutCancel(ctx), task, next, run.ID)
@@ -126,13 +128,20 @@ func (s *Scheduler) startNow(ctx context.Context, task domain.ScheduledTask, pro
 	if err := s.store.StartManualRun(ctx, run); err != nil {
 		return err
 	}
-	outcome, err := s.runner.Start(ctx, task.ThreadID, prompt)
+	outcome, err := s.launch(ctx, task, prompt)
 	if err != nil {
 		return errors.Join(err, s.store.DeleteScheduledRun(context.WithoutCancel(ctx), run.ID))
 	}
 	s.publish(task, run.ID, domain.RunRunning, task.NextRunAt)
 	s.follow(ctx, task, run.ID, task.NextRunAt, outcome)
 	return nil
+}
+
+func (s *Scheduler) launch(ctx context.Context, task domain.ScheduledTask, prompt string) (<-chan error, error) {
+	if task.SuggestTokens > 0 {
+		return s.runner.Suggest(ctx, task.ThreadID, prompt, task.SuggestTokens)
+	}
+	return s.runner.Start(ctx, task.ThreadID, prompt)
 }
 
 // follow records in the background how an execution ends.

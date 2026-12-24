@@ -61,7 +61,7 @@ func (r *Runner) SendQueuedNow(ctx context.Context, threadID, id string) error {
 }
 
 func (r *Runner) startQueued(ctx context.Context, threadID, id string) error {
-	_, err := r.begin(ctx, threadID, func() (domain.Message, error) {
+	_, err := r.begin(ctx, threadID, turnLimits{}, func() (domain.Message, error) {
 		return r.Store.DeliverQueuedMessage(ctx, threadID, id, time.Now().UTC())
 	})
 	if err == nil {

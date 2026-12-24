@@ -12,14 +12,14 @@ import { ScheduleDialog } from "./ScheduleDialog";
 export function SchedulesPage() {
   const { data: schedules, error } = useSchedules();
   const { data: agents = [] } = useAgents();
-  const [isCreating, setIsCreating] = useState(false);
+  const [creating, setCreating] = useState<"task" | "mainAgent" | null>(null);
 
   return (
     <Page
       title="Scheduled"
       description="Tasks your agents do on their own while CubeTrail is open."
       action={
-        <Button className="flex items-center gap-2" disabled={agents.length === 0} onClick={() => setIsCreating(true)}>
+        <Button className="flex items-center gap-2" disabled={agents.length === 0} onClick={() => setCreating("task")}>
           <Plus size={18} aria-hidden="true" /> New task
         </Button>
       }
@@ -28,9 +28,20 @@ export function SchedulesPage() {
         {error && <ErrorNotice error={error} />}
         {schedules?.length === 0 && <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">No tasks yet. For example, ask for a review of new code every morning.</p>}
         <ScheduleList title="Active" schedules={schedules?.filter(({ enabled }) => enabled)} />
+        {schedules && !schedules.some(({ suggest_tokens }) => suggest_tokens) && (
+          <section aria-label="Main agent" className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-line bg-card px-5 py-4.5">
+            <div className="min-w-0 flex-1 basis-72">
+              <h2 className="font-medium">Main agent</h2>
+              <p className="text-[13px] text-ink-muted">One agent looks at the project, warns you about problems and suggests what to do. It never changes your project or your apps. Off for now.</p>
+            </div>
+            <Button variant="secondary" disabled={agents.length === 0} onClick={() => setCreating("mainAgent")}>
+              Choose an agent
+            </Button>
+          </section>
+        )}
         <ScheduleList title="Paused" schedules={schedules?.filter(({ enabled }) => !enabled)} />
       </div>
-      {isCreating && <ScheduleDialog agents={agents} onClose={() => setIsCreating(false)} />}
+      {creating && <ScheduleDialog agents={agents} isMainAgent={creating === "mainAgent"} onClose={() => setCreating(null)} />}
     </Page>
   );
 }

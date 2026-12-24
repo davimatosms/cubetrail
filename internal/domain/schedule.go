@@ -29,6 +29,10 @@ type ScheduledTask struct {
 	NextRunAt time.Time
 	CreatedAt time.Time
 
+	// SuggestTokens is the limit, each time, of the main agent, which only reads and suggests.
+	// It is zero in an ordinary task.
+	SuggestTokens int
+
 	Trigger      Trigger
 	TriggerState string // What the last check saw. Empty before the first one.
 	TriggerError string // Why the last check failed.
@@ -43,6 +47,9 @@ func (t *ScheduledTask) Plan(now time.Time) error {
 	t.Title, t.Prompt, t.Cron = title, strings.TrimSpace(t.Prompt), strings.Join(strings.Fields(t.Cron), " ")
 	if t.Prompt == "" || utf8.RuneCountInString(t.Prompt) > maxPromptLength {
 		return invalid("prompt", "say what the agent should do, in up to 20,000 characters")
+	}
+	if t.SuggestTokens != 0 && !isTokenBudget(t.SuggestTokens) {
+		return invalid("suggest_tokens", "the token limit goes from 1,000 to 10,000,000")
 	}
 	if err := t.Trigger.validate(); err != nil {
 		return err

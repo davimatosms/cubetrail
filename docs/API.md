@@ -155,9 +155,9 @@ Campos: `title`, `prompt`, `cron` (cinco campos), `timezone` (como `America/Sao_
 | Rota | O que faz |
 |---|---|
 | `GET /api/schedules` | Lista, com `next_run_at` e `last_run` |
-| `POST /api/schedules` | Cria, com `agent_id`. As respostas vão para uma conversa nova. `trigger` é opcional: `{kind: "project"}` ou `{kind: "app", connection_id, tool, arguments}`. Com ele, o `cron` diz quando conferir, e a tarefa só começa se algo mudou, até 3 vezes por hora. Em apps, só vale ferramenta de leitura que o agente usa sem perguntar. `trigger_error` diz por que a última conferência falhou |
+| `POST /api/schedules` | Cria, com `agent_id`. As respostas vão para uma conversa nova. `trigger` é opcional: `{kind: "project"}` ou `{kind: "app", connection_id, tool, arguments}`. Com ele, o `cron` diz quando conferir, e a tarefa só começa se algo mudou, até 3 vezes por hora. Em apps, só vale ferramenta de leitura que o agente usa sem perguntar. `trigger_error` diz por que a última conferência falhou. `suggest_tokens` maior que zero cria o agente principal: só lê, sugere e gasta até esse limite por vez. Só existe um, e o segundo responde 409 |
 | `GET /api/schedules/{id}` | Uma tarefa |
-| `PUT /api/schedules/{id}` | Substitui todos os campos. `enabled: false` pausa |
+| `PUT /api/schedules/{id}` | Substitui todos os campos. `enabled: false` pausa. Uma tarefa comum não vira agente principal, nem o contrário |
 | `DELETE /api/schedules/{id}` | Apaga a tarefa e mantém a conversa |
 | `POST /api/schedules/{id}/run` | Testa agora, até pausada, sem mudar o próximo horário. Responde 409 se já estiver rodando |
 | `GET /api/schedules/{id}/runs` | Últimas 50 execuções |

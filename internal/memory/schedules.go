@@ -16,9 +16,12 @@ func (s *Store) CreateScheduledTask(ctx context.Context, task domain.ScheduledTa
 		if err := insertThread(ctx, tx, thread); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO scheduled_tasks (id, thread_id, title, prompt, cron, timezone, enabled, next_run_at, created_at, trigger_on)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			task.ID, thread.ID, task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.CreatedAt.UnixMilli(), encodeTrigger(task.Trigger))
+		_, err := tx.ExecContext(ctx, `INSERT INTO scheduled_tasks (id, thread_id, title, prompt, cron, timezone, enabled, next_run_at, created_at, trigger_on, suggest_tokens)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			task.ID, thread.ID, task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.CreatedAt.UnixMilli(), encodeTrigger(task.Trigger), task.SuggestTokens)
+		if isUniqueViolation(err) {
+			return fmt.Errorf("there is already a main agent: %w", domain.ErrConflict)
+		}
 		if err != nil {
 			return fmt.Errorf("save scheduled task: %w", err)
 		}
@@ -30,8 +33,8 @@ func (s *Store) CreateScheduledTask(ctx context.Context, task domain.ScheduledTa
 // paused, starts to watch from now.
 func (s *Store) UpdateScheduledTask(ctx context.Context, task domain.ScheduledTask) error {
 	result, err := s.db.ExecContext(ctx, `UPDATE scheduled_tasks SET title = ?1, prompt = ?2, cron = ?3, timezone = ?4, enabled = ?5, next_run_at = ?6, trigger_on = ?7,
-		trigger_state = CASE WHEN trigger_on = ?7 AND enabled = 1 THEN trigger_state ELSE '' END, trigger_error = '' WHERE id = ?8`,
-		task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), encodeTrigger(task.Trigger), task.ID)
+		trigger_state = CASE WHEN trigger_on = ?7 AND enabled = 1 THEN trigger_state ELSE '' END, trigger_error = '', suggest_tokens = ?8 WHERE id = ?9`,
+		task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), encodeTrigger(task.Trigger), task.SuggestTokens, task.ID)
 	if err := requireAffectedRow(result, err); err != nil {
 		return fmt.Errorf("save scheduled task: %w", err)
 	}
@@ -65,7 +68,7 @@ func (s *Store) ScheduledTasks(ctx context.Context) ([]domain.ScheduledTask, err
 }
 
 func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...any) ([]domain.ScheduledTask, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT task.id, task.thread_id, thread.agent_id, task.title, task.prompt, task.cron, task.timezone, task.enabled, task.next_run_at, task.created_at, task.trigger_on, task.trigger_state, task.trigger_error
+	rows, err := s.db.QueryContext(ctx, `SELECT task.id, task.thread_id, thread.agent_id, task.title, task.prompt, task.cron, task.timezone, task.enabled, task.next_run_at, task.created_at, task.trigger_on, task.trigger_state, task.trigger_error, task.suggest_tokens
 		FROM scheduled_tasks AS task JOIN threads AS thread ON thread.id = task.thread_id `+where+`
 		ORDER BY task.next_run_at IS NULL, task.next_run_at, task.created_at, task.rowid`, args...)
 	if err != nil {
@@ -78,7 +81,7 @@ func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...a
 		var nextRunAt sql.NullInt64
 		var createdAt int64
 		var trigger string
-		if err := rows.Scan(&task.ID, &task.ThreadID, &task.AgentID, &task.Title, &task.Prompt, &task.Cron, &task.Timezone, &task.Enabled, &nextRunAt, &createdAt, &trigger, &task.TriggerState, &task.TriggerError); err != nil {
+		if err := rows.Scan(&task.ID, &task.ThreadID, &task.AgentID, &task.Title, &task.Prompt, &task.Cron, &task.Timezone, &task.Enabled, &nextRunAt, &createdAt, &trigger, &task.TriggerState, &task.TriggerError, &task.SuggestTokens); err != nil {
 			return nil, fmt.Errorf("read scheduled tasks: %w", err)
 		}
 		if trigger != "" {
