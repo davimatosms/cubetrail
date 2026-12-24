@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { useSendMessage } from "../../api/useSendMessage";
@@ -91,6 +92,17 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles }: ThreadTimelinePr
     [messages.data, approvals, draft, thread.busy],
   );
 
+  // Uma mensagem achada na busca pode estar em uma página que ainda não foi carregada.
+  const location = useLocation();
+  const requested = Number(new URLSearchParams(location.search).get("message"));
+  const loaded = messages.data?.pages.flatMap((page) => page.messages) ?? [];
+  const requestedId = loaded.find(({ position }) => position === requested)?.id;
+  const isMissing = requested > 0 && loaded.length > 0 && loaded.every(({ position }) => position > requested);
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = messages;
+  useEffect(() => {
+    if (isMissing && hasNextPage && !isFetching && !isFetchNextPageError) void fetchNextPage();
+  }, [isMissing, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
+
   const pendingApproval = approvals.find(({ status }) => status === "pending");
 
   // Abre sozinha a mudança que espera resposta. Se a pessoa fechar, não insiste.
@@ -112,6 +124,8 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles }: ThreadTimelinePr
       <Timeline
         label={`Conversation with ${agent.name}`}
         items={items}
+        requestedId={requestedId}
+        requestKey={location.key}
         renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} />}
         hasOlder={messages.hasNextPage}
         isLoadingOlder={messages.isFetchingNextPage}

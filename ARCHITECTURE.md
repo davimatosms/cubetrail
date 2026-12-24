@@ -286,3 +286,17 @@ Os arquivos ficam na tabela `attachments`, presos à conversa, e são apagados c
 | PDF | Anthropic, Claude Code e Gemini |
 
 Quando o modelo não abre o arquivo, ele recebe um aviso no lugar, e a tela avisa a pessoa antes do envio. Cada pedido leva até 14 MB de imagens e PDFs, começando pelos mais recentes.
+
+## 19. Busca e atalhos (V2-06)
+
+`Cmd+K` abre a busca em qualquer tela. Agentes e conversas são filtrados na própria interface, que já os tem. As mensagens usam o FTS5 do SQLite, na tabela `message_search`, mantida por gatilhos. O índice guarda só o que a pessoa e os agentes disseram, não o resultado das ferramentas, e ignora acentos e maiúsculas.
+
+Cada palavra digitada vai entre aspas para o FTS5, então nada do que a pessoa escreve é lido como comando da busca. Uma mensagem abre em `?message=<posição>`: a conversa carrega as páginas antigas até chegar nela.
+
+| Atalho | Ação |
+|---|---|
+| `Cmd+K` | Buscar |
+| `Shift+Cmd+O` | Nova conversa com o agente aberto |
+| `Cmd+,` | Configurações |
+
+Fora do Mac, `Ctrl` no lugar de `Cmd`. Os atalhos param enquanto uma janela está aberta.

@@ -93,3 +93,17 @@
     color: var(--color-ink-muted);
   }
 }
+
+/* Mostra qual mensagem a busca abriu. */
+.found-message {
+  border-radius: 20px;
+  animation: found-message 2.5s ease-out;
+}
+
+@keyframes found-message {
+  0%,
+  60% {
+    background: var(--color-selected);
+    box-shadow: 0 0 0 8px var(--color-selected);
+  }
+}

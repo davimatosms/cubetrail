@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
 
 interface DialogProps {
   title: string;
@@ -9,25 +9,9 @@ interface DialogProps {
 
 /** Janela sobre a tela. Quem a usa decide quando ela existe. */
 export function Dialog({ title, onClose, children }: DialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-line bg-panel p-6 text-ink backdrop:bg-black/70"
-    >
+    <DialogFrame aria-labelledby={titleId} onClose={onClose} className="m-auto w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl p-6">
       <div className="flex items-start justify-between gap-4">
         <h2 id={titleId} className="text-lg font-semibold wrap-anywhere">
           {title}
@@ -37,6 +21,29 @@ export function Dialog({ title, onClose, children }: DialogProps) {
         </button>
       </div>
       <div className="mt-4 flex flex-col gap-4">{children}</div>
-    </dialog>
+    </DialogFrame>
+  );
+}
+
+/** A janela sem conteúdo. Precisa de um nome acessível. */
+export function DialogFrame({ onClose, className, ...props }: Omit<ComponentProps<"dialog">, "onClose"> & { onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      {...props}
+      ref={dialogRef}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className={`max-h-[calc(100dvh-2rem)] border border-line bg-panel text-ink backdrop:bg-black/70 ${className}`}
+    />
   );
 }

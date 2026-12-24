@@ -19,6 +19,10 @@ export function buildThreadPath(agentId: string, threadId: string): string {
   return `${buildAgentPath(agentId)}/conversations/${encodeURIComponent(threadId)}`;
 }
 
+export function buildMessagePath(agentId: string, threadId: string, position: number): string {
+  return `${buildThreadPath(agentId, threadId)}?message=${position}`;
+}
+
 export function buildNewThreadPath(agentId: string): string {
   return `${buildAgentPath(agentId)}/new-conversation`;
 }

@@ -107,6 +107,7 @@ func NewServer(options Options) *Server {
 	server.registerPermissionRoutes()
 	server.registerAttachmentRoutes()
 	server.registerQueueRoutes()
+	server.registerSearchRoutes()
 	server.registerWorktreeRoutes()
 	server.registerConnectionRoutes()
 	server.registerScheduleRoutes()

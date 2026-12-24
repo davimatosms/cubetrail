@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Navigate, Outlet } from "react-router";
 import { hasErrorCode } from "../api/client";
 import { useAgents } from "../api/conversations";
@@ -6,12 +7,16 @@ import { useOnboarding } from "../api/onboarding";
 import { ROUTES } from "../routes";
 import { Button } from "../shared/ui/Button";
 import { EmptyState } from "../shared/feedback/Notice";
+import { SearchDialog } from "./SearchDialog";
 import { Sidebar } from "./Sidebar";
+import { useShortcuts } from "./useShortcuts";
 
 export function AppLayout() {
   const agents = useAgents();
   const onboarding = useOnboarding();
   const { isConnected, commandError, dismissCommandError } = useLive();
+  const [isSearching, setIsSearching] = useState(false);
+  useShortcuts(agents.data ?? [], () => setIsSearching(true));
 
   if (hasErrorCode(agents.error, "unauthenticated")) {
     return (
@@ -52,9 +57,10 @@ export function AppLayout() {
         </div>
       )}
       <div className="flex min-h-0 flex-1 gap-1">
-        <Sidebar agents={agents.data} />
+        <Sidebar agents={agents.data} onSearch={() => setIsSearching(true)} />
         <Outlet />
       </div>
+      {isSearching && <SearchDialog agents={agents.data} onClose={() => setIsSearching(false)} />}
     </div>
   );
 }
