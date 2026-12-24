@@ -1,5 +1,21 @@
-import "@fontsource-variable/inter";
-import { addCopyButton } from "./copyButton";
+import "@fontsource-variable/mona-sans/wdth.css";
+import { startApprovalDemo } from "./approvalDemo";
+import { startMarquee } from "./marquee";
+import { spreadTeamOnScroll } from "./teamSpread";
+import { startWalkers } from "./walkers";
 import "./styles.css";
 
-document.querySelectorAll<HTMLElement>(".commands").forEach(addCopyButton);
+const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const hero = document.querySelector<HTMLElement>(".hero");
+if (hero) void startWalkers(hero, isStill);
+if (hero && !isStill) addEventListener("scroll", () => hero.style.setProperty("--scrolled", `${Math.min(scrollY, hero.offsetHeight)}px`), { passive: true });
+
+const team = document.querySelector<HTMLElement>(".team");
+if (team && !isStill) spreadTeamOnScroll(team);
+
+const marquee = document.querySelector<HTMLElement>(".marquee");
+if (marquee && !isStill) startMarquee(marquee);
+
+const demo = document.querySelector<HTMLElement>(".demo");
+if (demo) startApprovalDemo(demo);

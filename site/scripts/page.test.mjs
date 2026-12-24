@@ -1,4 +1,4 @@
-// Confere a página pronta, em dist/: links, imagens, privacidade e comandos de instalação.
+// Confere a página pronta, em dist/: links, imagens, privacidade e download.
 import assert from "node:assert/strict";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -22,7 +22,7 @@ test("toda imagem existe, tem descrição e tamanho reservado", () => {
     assert.notEqual(attribute(tag, "alt"), undefined, `sem alt: ${src}`);
     assert.ok(attribute(tag, "width") && attribute(tag, "height"), `sem tamanho: ${src}`);
   }
-  assert.ok(existsSync(new URL("../dist/imagens/compartilhar.png", import.meta.url)));
+  assert.ok(existsSync(new URL("../dist/images/share.png", import.meta.url)));
 });
 
 test("nada é carregado de outro site", () => {
@@ -37,9 +37,8 @@ test("os títulos seguem a ordem", () => {
   levels.reduce((previous, level) => (assert.ok(level <= previous + 1, `h${previous} seguido de h${level}`), level), 0);
 });
 
-test("os comandos de instalação são os mesmos do README", () => {
-  const code = html.match(/<code>([\s\S]*?)<\/code>/)?.[1]?.replaceAll("&amp;", "&") ?? "";
-  const readme = read("../../README.md");
-  assert.ok(code.split("\n").length >= 4);
-  for (const command of code.split("\n")) assert.ok(readme.includes(command), `fora do README: ${command}`);
+test("o botão de baixar leva ao instalador do Mac", () => {
+  const downloads = tags("a").filter((tag) => /\bdownload\b/.test(tag));
+  assert.ok(downloads.length > 0);
+  for (const tag of downloads) assert.equal(attribute(tag, "href"), "./download/CubeTrail.dmg");
 });

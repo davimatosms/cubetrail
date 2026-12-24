@@ -1,6 +1,6 @@
 # Site do CubeTrail
 
-Landing page estática, sem framework e sem rastreadores. Segue o desenho em [`design/site/`](../design/site/).
+Landing page estática, sem framework e sem rastreadores. A página é em inglês. Segue a direção "Cume" de [`design/site/variacoes/`](../design/site/variacoes/).
 
 ```bash
 npm install
@@ -18,8 +18,21 @@ SITE_URL=https://exemplo.com/ npm run build
 
 O site ainda não foi publicado.
 
+## Aplicativo para baixar
+
+O botão de download aponta para `public/download/CubeTrail.dmg`, que não vai para o Git. Gere-o em um Mac, antes do build do site:
+
+```bash
+../desktop/macos/build.sh 0.1.0
+```
+
+O aplicativo ainda não tem a assinatura da Apple, então o macOS bloqueia a primeira abertura, e a página explica como liberar. Quem tiver um Apple Developer ID pode assinar com `SIGN_IDENTITY` e depois notarizar a imagem.
+
 ## Imagens
 
-- Mascotes, logo e ícones dos apps: `python3 design/site/exporta_imagens.py`, a partir do design.
-- `tela.webp` e `tela-celular.webp`: capturas do programa. Refaça quando a tela de conversa mudar.
-- `compartilhar.png`: cartão de 1200 x 630 para redes sociais.
+- `mountain`, `snowfield`, `walk-*`, `standing-*` e retratos: cenas 3D de [`design/site/variacoes/cenas/`](../design/site/variacoes/cenas/), em WebP.
+- `walk-*.webp`: 11 quadros de 360 px, na ordem descrita em `src/walkers.ts`.
+- `share.png`: a abertura da página em 1200 x 630, para redes sociais.
+- `key-coin`, `object-*`: peças 3D de `c-peca.js`, na mesma pasta de cenas.
+- `app-*.svg`: [Simple Icons](https://simpleicons.org) (CC0). `claude-code`, `codex` e `ollama`: [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT). As marcas são de seus donos e só identificam cada serviço.
+- A esteira só mostra apps com servidor MCP oficial em que o CubeTrail consegue entrar (conferido em 23/12/2026).
