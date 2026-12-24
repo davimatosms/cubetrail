@@ -1,6 +1,7 @@
 import "@fontsource-variable/mona-sans/wdth.css";
 import { startApprovalDemo } from "./approvalDemo";
 import { startMarquee } from "./marquee";
+import { startScrollTrail } from "./scrollTrail";
 import { spreadTeamOnScroll } from "./teamSpread";
 import { startWalkers } from "./walkers";
 import "./styles.css";
@@ -10,6 +11,8 @@ const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const hero = document.querySelector<HTMLElement>(".hero");
 if (hero) void startWalkers(hero, isStill);
 if (hero && !isStill) addEventListener("scroll", () => hero.style.setProperty("--scrolled", `${Math.min(scrollY, hero.offsetHeight)}px`), { passive: true });
+
+startScrollTrail(hero);
 
 const team = document.querySelector<HTMLElement>(".team");
 if (team && !isStill) spreadTeamOnScroll(team);

@@ -1,6 +1,5 @@
 // Os pinguins da abertura: andam em fila, param com frio, piscam e seguem.
 // Cada folha tem 11 quadros: 0 a 7 andando, 8 parado, 9 encolhido de frio, 10 piscando.
-import { createPauseButton } from "./pauseButton";
 
 const NAMES = ["architect", "coder", "reviewer", "devops", "guide"] as const;
 const FRAME = 360;
@@ -135,7 +134,6 @@ export async function startWalkers(hero: HTMLElement, isStill: boolean): Promise
     return;
   }
 
-  let isPaused = false;
   let isVisible = true;
   let frame = 0;
   let before = 0;
@@ -147,11 +145,10 @@ export async function startWalkers(hero: HTMLElement, isStill: boolean): Promise
   };
   const refresh = () => {
     cancelAnimationFrame(frame);
-    if (isPaused || !isVisible) return;
+    if (!isVisible) return;
     before = performance.now();
     frame = requestAnimationFrame(loop);
   };
-  hero.append(createPauseButton((paused) => { isPaused = paused; refresh(); }));
   new IntersectionObserver(([entry]) => { isVisible = entry?.isIntersecting ?? true; refresh(); }).observe(hero);
   addEventListener("resize", () => { resize(); draw(); });
 }

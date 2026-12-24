@@ -1,5 +1,4 @@
 // A esteira de apps. Sem JavaScript ou com movimento reduzido, os apps aparecem todos, parados.
-import { createPauseButton } from "./pauseButton";
 
 export function startMarquee(marquee: HTMLElement): void {
   for (const row of marquee.querySelectorAll("ul")) {
@@ -12,5 +11,4 @@ export function startMarquee(marquee: HTMLElement): void {
     track.append(row, copy);
   }
   marquee.classList.add("is-moving");
-  marquee.after(createPauseButton((isPaused) => marquee.classList.toggle("is-paused", isPaused)));
 }

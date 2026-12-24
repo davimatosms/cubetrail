@@ -17,8 +17,10 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scrollbar-color: var(--dusk) var(--snow); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body, h1, h2, h3, p, ul, dl, dd, pre { margin: 0; }
+/* A esteira de apps vai de ponta a ponta com 100vw, que inclui a barra de rolagem. */
+main { overflow-x: clip; }
 ul { padding: 0; list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-underline-offset: 3px; }
@@ -64,7 +66,6 @@ p, dd { font-size: 1.0625rem; text-wrap: pretty; }
 .hero-text h1 span { display: block; }
 .hero-text p { font-weight: 500; }
 .hero-text .note { font-size: 0.9375rem; }
-.pause-button { position: absolute; right: 16px; bottom: 16px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: rgb(27 23 64 / 0.72); color: #fff; font: inherit; font-size: 0.875rem; cursor: pointer; }
 
 /* Equipe */
 .team { background: var(--snow); }
@@ -84,12 +85,12 @@ p, dd { font-size: 1.0625rem; text-wrap: pretty; }
 .how-text { display: grid; gap: 20px; }
 .how-text p { max-width: 46ch; font-size: 1.1875rem; }
 .how-text .note { font-size: 1rem; color: var(--muted); }
-.demo { display: grid; gap: 14px; align-content: start; min-height: 600px; padding: clamp(18px, 3vw, 36px); border-radius: 40px; background: linear-gradient(160deg, #d9d6ff, #ffd6d3); }
+.demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-height: 600px; padding: clamp(18px, 3vw, 36px); border-radius: 40px; background: linear-gradient(160deg, #d9d6ff, #ffd6d3); }
 .bubble { width: fit-content; max-width: 36ch; padding: 13px 20px; border-radius: 24px; background: #fff; font-size: 1rem; }
 .bubble.mine { justify-self: end; background: #4a3fae; color: #fff; }
 .turn { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: end; }
 .turn img { width: 48px; height: 48px; border-radius: 50%; }
-.request { display: grid; gap: 14px; padding: 20px; border-radius: 28px; background: #fff; }
+.request { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px; border-radius: 28px; background: #fff; }
 .request-title { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .request-title::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--waiting); }
 .request pre { overflow-x: auto; border-radius: 14px; background: #f6f4ff; font: 0.875rem/1 ui-monospace, Menlo, monospace; }
@@ -133,24 +134,10 @@ p, dd { font-size: 1.0625rem; text-wrap: pretty; }
 .is-moving .track { display: flex; width: max-content; animation: slide 70s linear infinite; }
 .is-moving .track:nth-child(2) { animation-direction: reverse; }
 .is-moving ul { flex-wrap: nowrap; padding-right: 12px; }
-.is-moving:hover .track, .is-paused .track { animation-play-state: paused; }
-.apps .pause-button { position: static; }
+.is-moving:hover .track { animation-play-state: paused; }
 @keyframes slide { to { transform: translateX(-50%); } }
 
 /* Dados */
-.data { display: grid; gap: clamp(32px, 4vw, 56px); padding-bottom: clamp(80px, 12vw, 160px); }
-.data h2 { max-width: 15ch; }
-.data dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.fact { position: relative; display: grid; align-content: start; gap: 10px; min-height: 340px; padding: 30px 230px 30px 30px; border-radius: 36px; }
-.fact.sky { background: #dfeaff; }
-.fact.sand { background: var(--sand); }
-.fact.rose { background: var(--rose); }
-.fact.mint { background: #d6f3ea; }
-.fact dt { font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.015em; }
-.figure { font-size: 1.375rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
-.figure strong { display: block; font-size: clamp(5rem, 8vw, 7.5rem); font-weight: 700; line-height: 0.95; letter-spacing: -0.05em; }
-.object { position: absolute; right: 26px; bottom: 30px; width: 190px; }
-.object img { display: block; width: 100%; height: auto; }
 
 /* Final */
 .summit { position: relative; display: grid; place-items: start center; min-height: 820px; margin-inline: 16px; padding: clamp(64px, 9vw, 112px) 20px; border-radius: 44px; overflow: clip; color: #fff; text-align: center; background: linear-gradient(#584fb0, #a06fb8 45%, #ec9f98 80%); }
@@ -169,8 +156,22 @@ p, dd { font-size: 1.0625rem; text-wrap: pretty; }
   .team.is-scroll-driven { height: 260vh; }
   .is-scroll-driven .team-stage { position: sticky; top: 0; min-height: 100vh; padding-block: 40px; }
 }
+/* A barra de rolagem da página: a trilha, com o cubo do logo no lugar da alça. */
+.trail { display: none; }
+@media (min-width: 821px) and (hover: hover) and (pointer: fine) {
+  html:has(.trail) { scrollbar-width: none; }
+  .trail { position: fixed; z-index: 20; inset: 14px 4px 14px auto; display: block; width: 36px; touch-action: none; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
+  /* Quem arrasta o cubo de volta ao topo não o perde no meio do caminho. */
+  .trail.is-visible, .trail.is-dragging { opacity: 1; visibility: visible; }
+  .trail::before, .trail::after { content: ""; position: absolute; top: 0; left: 15px; width: 6px; border-radius: 3px; }
+  .trail::before { height: 100%; background: rgb(255 255 255 / 0.65); box-shadow: 0 0 0 1px rgb(27 23 64 / 0.16); }
+  .trail::after { height: calc(var(--progress, 0) * 100%); background: var(--dusk); }
+  .trail-thumb { position: absolute; z-index: 1; top: calc(var(--progress, 0) * (100% - 36px)); left: 0; width: 36px; height: 36px; cursor: grab; filter: drop-shadow(0 4px 8px rgb(27 23 64 / 0.35)); transition: scale 0.2s; }
+  .trail:hover .trail-thumb { scale: 1.15; }
+  .trail.is-dragging, .trail.is-dragging .trail-thumb { cursor: grabbing; }
+}
 @media (max-width: 1100px) {
-  .tiles, .data dl { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: 1fr; }
   .tile { min-height: 0; }
   .tile-art { justify-content: start; gap: 28px; }
   .tile-art > .key-coin { margin-left: 0; }
@@ -191,10 +192,6 @@ p, dd { font-size: 1.0625rem; text-wrap: pretty; }
   .summit { min-height: 760px; }
 }
 @media (max-width: 480px) {
-  .data dl { grid-template-columns: 1fr; }
-  .fact { min-height: 0; padding: 26px 26px 200px; }
-  .object { width: auto; }
-  .object img { width: auto; height: 150px; }
   .demo { margin-inline: -8px; border-radius: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
