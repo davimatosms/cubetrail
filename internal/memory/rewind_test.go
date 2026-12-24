@@ -25,7 +25,7 @@ func conversationToCut(t *testing.T, store *Store) (thread domain.Thread, messag
 		if index%2 == 1 {
 			message.Role, message.AgentID, message.Usage = domain.RoleAgent, "coder", domain.Usage{TokensIn: 10}
 		}
-		saved, err := store.AppendUserMessage(t.Context(), message, files)
+		saved, err := store.AppendMessage(t.Context(), message, files...)
 		if err != nil {
 			t.Fatal(err)
 		}

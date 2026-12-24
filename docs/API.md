@@ -77,6 +77,9 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/threads/{id}/background` | `commands`: comandos em segundo plano, do mais antigo ao mais novo. `running` diz se ainda roda; `exit_code` é -1 quando foi parado |
 | `GET /api/threads/{id}/background/{command}/output` | `output`: o começo e o fim do que o comando escreveu |
 | `POST /api/threads/{id}/background/{command}/stop` | Para o comando e os processos que ele abriu |
+| `GET /api/threads/{id}/browser` | `url`: o que a conversa tem aberto no navegador dos agentes, ou vazio |
+| `POST /api/threads/{id}/browser/show` | Traz a janela para a frente |
+| `DELETE /api/threads/{id}/browser` | Fecha a aba da conversa |
 | `GET /api/threads/{id}/queue` | `messages`: o que a pessoa escreveu e nenhum agente leu ainda, na ordem de entrega. `steer` diz que entra no trabalho em andamento |
 | `PATCH /api/threads/{id}/queue/{message}` | Muda o texto: `{content}` |
 | `DELETE /api/threads/{id}/queue/{message}` | Tira da fila |
@@ -208,6 +211,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `plan_mode.changed` | `plan_mode`: se os agentes da conversa só podem ler |
 | `todos.updated` | `todos`: todos os passos do trabalho, com `text` e `status` (`pending`, `in_progress` ou `done`) |
 | `background.updated` | `commands`: todos os comandos em segundo plano da conversa |
+| `browser.updated` | `url`: o endereço aberto no navegador dos agentes. Vazio quando a aba fecha |
 | `queue.updated` | `messages`: a fila inteira da conversa |
 | `tool.call` | `tool_call_id`, `agent_id`, `tool_name`, `args` |
 | `tool.result` | `tool_call_id`, `status`, `preview` |

@@ -3,6 +3,7 @@ import type { TimelineItem } from "../../domain/timeline";
 import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
 import { ApprovalCard } from "../approvals/ApprovalCard";
+import { SentAttachment } from "./AttachmentPreview";
 import { MessageBubble } from "./MessageBubble";
 import type { ReturnRequest } from "./ReturnDialog";
 import { ToolActivityLine } from "./ToolActivityLine";
@@ -27,7 +28,16 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onReturn }: Ti
     case "event":
       return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;
     case "toolActivity":
-      return <ToolActivityLine text={item.text} status={item.status} output={item.output} />;
+      return (
+        <>
+          <ToolActivityLine text={item.text} status={item.status} output={item.output} />
+          {item.attachments?.map((attachment) => (
+            <div key={attachment.id} className="max-w-lg self-start">
+              <SentAttachment attachment={attachment} />
+            </div>
+          ))}
+        </>
+      );
     case "approval":
       return <ApprovalCard approval={item.approval} onOpenFiles={onOpenFiles} />;
   }

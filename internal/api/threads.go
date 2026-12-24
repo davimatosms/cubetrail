@@ -179,6 +179,9 @@ func (s *Server) deleteThread(w http.ResponseWriter, r *http.Request) error {
 			if err := s.removeWorktreeIfAny(r.Context(), id, confirmsDiscard(r)); err != nil {
 				return err
 			}
+			if err := s.browser.CloseTab(r.Context(), id); err != nil {
+				return err
+			}
 		}
 		return s.store.DeleteThread(r.Context(), threadID)
 	})

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/apps"
+	"github.com/davimatosms/cubetrail/internal/browser"
 	"github.com/davimatosms/cubetrail/internal/chatgpt"
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/desktop"
@@ -46,6 +47,7 @@ type Options struct {
 	ChatGPT      *chatgpt.Client
 	Worktrees    *worktree.Manager
 	Background   *tools.BackgroundCommands
+	Browser      *browser.Browser
 	Apps         *apps.Manager
 	Downloads    *ollama.Downloads
 	SessionToken string
@@ -68,6 +70,7 @@ type Server struct {
 	chatGPT     *chatgpt.Client
 	worktrees   *worktree.Manager
 	background  *tools.BackgroundCommands
+	browser     *browser.Browser
 	apps        *apps.Manager
 	downloads   *ollama.Downloads
 	openBrowser func(ctx context.Context, address string) error
@@ -99,6 +102,7 @@ func NewServer(options Options) *Server {
 		chatGPT:     options.ChatGPT,
 		worktrees:   options.Worktrees,
 		background:  options.Background,
+		browser:     options.Browser,
 		apps:        options.Apps,
 		downloads:   options.Downloads,
 		openBrowser: desktop.OpenBrowser,
@@ -120,6 +124,7 @@ func NewServer(options Options) *Server {
 	server.registerAttachmentRoutes()
 	server.registerQueueRoutes()
 	server.registerBackgroundRoutes()
+	server.registerBrowserRoutes()
 	server.registerSearchRoutes()
 	server.registerWorktreeRoutes()
 	server.registerConnectionRoutes()

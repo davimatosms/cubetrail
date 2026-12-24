@@ -33,6 +33,9 @@ func (r *Runner) loadAttachments(ctx context.Context, history []domain.Message, 
 	loaded := map[string]attachedFile{}
 	remaining := maxAttachedBytes
 	for index := len(history) - 1; index >= 0; index-- {
+		if history[index].Role != domain.RoleUser {
+			continue // The picture of a tool is only for the user.
+		}
 		for _, attachment := range history[index].Attachments {
 			isText := attachment.MediaType == domain.MediaTypeText
 			switch {

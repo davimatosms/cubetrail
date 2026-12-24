@@ -66,7 +66,7 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	}
 	runner := NewRunner(Options{
 		Store: store, Identities: identities, Hub: hub, Models: resolver, Logger: slog.New(slog.DiscardHandler),
-		Tools: tools.Builtin(identities, tools.Sandbox{}, tools.NewBackgroundCommands(func(string) {})), Apps: noApps{}, Skills: library,
+		Tools: tools.Builtin(identities, tools.Sandbox{}, tools.NewBackgroundCommands(func(string) {}), nil), Apps: noApps{}, Skills: library,
 	})
 	t.Cleanup(func() {
 		runner.Close()

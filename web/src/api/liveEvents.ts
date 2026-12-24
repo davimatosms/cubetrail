@@ -48,6 +48,9 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       client.setQueryData<Thread[]>(queryKeys.threads, (threads) => threads?.map((thread) => (thread.id === threadId ? { ...thread, todos } : thread)));
       return;
     }
+    case "browser.updated":
+      client.setQueryData<string>(queryKeys.browser(threadId), (payload as { url: string }).url);
+      return;
     case "background.updated":
       client.setQueryData<BackgroundCommand[]>(queryKeys.background(threadId), (payload as { commands: BackgroundCommand[] }).commands);
       return;

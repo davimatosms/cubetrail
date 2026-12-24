@@ -9,7 +9,7 @@ export type TimelineItem =
   | { type: "day"; id: string; date: Date }
   | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
   | { type: "event"; id: string; text: string; isFailure: boolean }
-  | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string }
+  | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
   | { type: "approval"; id: string; approval: Approval };
 
 export interface TimelineSource {
@@ -74,4 +74,5 @@ function finishToolActivity(items: TimelineItem[], result: Message) {
   activity.id = result.id;
   activity.status = result.status === "complete" ? "complete" : "failed";
   activity.output = result.content;
+  activity.attachments = result.attachments;
 }

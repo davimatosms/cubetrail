@@ -71,15 +71,7 @@ func (r Reader) Read(ctx context.Context, address *url.URL) (Page, error) {
 	if allow == nil {
 		allow = isPublic
 	}
-	dialer := &net.Dialer{Control: func(_, address string, _ syscall.RawConn) error {
-		// Checked here, after the name was resolved, so that a public name cannot hide an
-		// internal address.
-		target, err := netip.ParseAddrPort(address)
-		if err != nil || !allow(target.Addr().Unmap()) {
-			return errInternal
-		}
-		return nil
-	}}
+	dialer := guardedDialer(allow)
 	// Without a proxy, which would connect in our place and skip the check.
 	transport := &http.Transport{DialContext: dialer.DialContext, ForceAttemptHTTP2: true, DisableKeepAlives: true}
 	client := &http.Client{Transport: transport, CheckRedirect: func(next *http.Request, previous []*http.Request) error {
@@ -126,6 +118,21 @@ func (r Reader) Read(ctx context.Context, address *url.URL) (Page, error) {
 	content, err := io.ReadAll(body)
 	page.Text = strings.ToValidUTF8(string(content), "\uFFFD")
 	return page, err
+}
+
+// PublicDialer connects only to public addresses.
+func PublicDialer() *net.Dialer { return guardedDialer(isPublic) }
+
+func guardedDialer(allow func(netip.Addr) bool) *net.Dialer {
+	return &net.Dialer{Control: func(_, address string, _ syscall.RawConn) error {
+		// Checked here, after the name was resolved, so that a public name cannot hide an
+		// internal address.
+		target, err := netip.ParseAddrPort(address)
+		if err != nil || !allow(target.Addr().Unmap()) {
+			return errInternal
+		}
+		return nil
+	}}
 }
 
 // internalRanges are not covered by the methods of netip.

@@ -27,6 +27,7 @@ const (
 	PlanModeChanged   Type = "plan_mode.changed"
 	TodosUpdated      Type = "todos.updated"
 	BackgroundUpdated Type = "background.updated"
+	BrowserUpdated    Type = "browser.updated"
 	ToolCall          Type = "tool.call"
 	ToolResult        Type = "tool.result"
 	ApprovalRequired  Type = "approval.required"
@@ -93,6 +94,11 @@ func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
 		payload.Messages[index] = QueuedMessagePayload{ID: message.ID, Content: message.Content, Attachments: message.Attachments, Steer: message.Steer, CreatedAt: message.CreatedAt}
 	}
 	return payload
+}
+
+// BrowserUpdatedPayload carries the address that a thread has open, or "".
+type BrowserUpdatedPayload struct {
+	URL string `json:"url"`
 }
 
 // BackgroundUpdatedPayload carries every background command of a thread, oldest first.

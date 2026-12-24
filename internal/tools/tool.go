@@ -34,6 +34,8 @@ type Scope struct {
 	ParentID string
 	// ReadOnly is for the main agent, and for the subtasks that share the folder with other work.
 	ReadOnly bool
+	// Attach puts a file in the result that the user sees. Set for each call.
+	Attach func(ctx context.Context, name string, content []byte) error
 }
 
 // Conversation is the one the user sees, where approvals and modes live.

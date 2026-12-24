@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
@@ -23,6 +24,18 @@ func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.
 	r.publish(events.ToolCall, scope.ThreadID, events.ToolCallPayload{
 		ToolCallID: request.ID, AgentID: scope.Agent.ID, ToolName: request.Name, Arguments: request.Arguments,
 	})
+	var attachmentIDs []string
+	scope.Attach = func(ctx context.Context, name string, content []byte) error {
+		attachment, err := domain.NewAttachment(scope.ThreadID, name, content, time.Now().UTC())
+		if err != nil {
+			return err
+		}
+		if err := r.Store.SaveAttachment(ctx, attachment, content); err != nil {
+			return err
+		}
+		attachmentIDs = append(attachmentIDs, attachment.ID)
+		return nil
+	}
 	output, err := r.executeTool(ctx, scope, toolbox, request)
 	if ctx.Err() != nil {
 		return llm.ToolOutput{}, ctx.Err()
@@ -39,7 +52,7 @@ func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.
 	})
 	return llm.ToolOutput{Text: output, Failed: err != nil}, r.appendMessage(ctx, domain.Message{
 		ThreadID: scope.ThreadID, Role: domain.RoleTool, AgentID: scope.Agent.ID, ToolCallID: request.ID, Content: output, Status: status,
-	})
+	}, attachmentIDs...)
 }
 
 func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *tools.Toolbox, request domain.ToolCall) (string, error) {

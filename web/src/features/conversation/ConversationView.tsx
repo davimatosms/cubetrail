@@ -13,6 +13,7 @@ import { buildTimeline } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
 import { BackgroundCommands } from "./BackgroundCommands";
+import { BrowserBar } from "./BrowserBar";
 import { ConversationHeader } from "./ConversationHeader";
 import { FileDropZone } from "./FileDropZone";
 import { MessageComposer } from "./MessageComposer";
@@ -61,6 +62,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         {thread && <TaskSteps todos={thread.todos ?? []} />}
         {thread && <Subtasks threadId={thread.id} />}
         {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
+        {thread && <BrowserBar key={`browser-${thread.id}`} threadId={thread.id} />}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer
           key={draft.version}

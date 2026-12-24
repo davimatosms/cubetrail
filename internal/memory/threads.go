@@ -152,20 +152,14 @@ func (s *Store) DeleteThread(ctx context.Context, id string) error {
 	return nil
 }
 
-// AppendMessage saves a message at the end of its thread and returns it with its position.
-func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (domain.Message, error) {
-	err := s.inTransaction(ctx, func(tx *sql.Tx) error { return insertMessage(ctx, tx, &message) })
-	if err != nil {
-		return domain.Message{}, fmt.Errorf("save message: %w", err)
-	}
-	return message, nil
-}
-
-// AppendUserMessage saves a message of the user with the files uploaded for it.
-func (s *Store) AppendUserMessage(ctx context.Context, message domain.Message, attachmentIDs []string) (domain.Message, error) {
+// AppendMessage saves a message with the files uploaded for it, and fills its position.
+func (s *Store) AppendMessage(ctx context.Context, message domain.Message, attachmentIDs ...string) (domain.Message, error) {
 	err := s.inTransaction(ctx, func(tx *sql.Tx) error {
 		if err := insertMessage(ctx, tx, &message); err != nil {
 			return err
+		}
+		if len(attachmentIDs) == 0 {
+			return nil
 		}
 		if err := claimAttachments(ctx, tx, message.ThreadID, message.ID, attachmentIDs); err != nil {
 			return err

@@ -109,9 +109,9 @@ func (r *Runner) start(ctx context.Context, threadID, text string, attachmentIDs
 		return nil, err
 	}
 	return r.begin(ctx, threadID, restricted, func() (domain.Message, error) {
-		return r.Store.AppendUserMessage(ctx, domain.Message{
+		return r.Store.AppendMessage(ctx, domain.Message{
 			ID: domain.NewID(), ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete, CreatedAt: time.Now().UTC(),
-		}, attachmentIDs)
+		}, attachmentIDs...)
 	})
 }
 
@@ -234,12 +234,12 @@ func (r *Runner) reserve(threadID string) (ctx context.Context, finish func(), e
 }
 
 // appendMessage completes, saves and announces a message.
-func (r *Runner) appendMessage(ctx context.Context, message domain.Message) error {
+func (r *Runner) appendMessage(ctx context.Context, message domain.Message, attachmentIDs ...string) error {
 	if message.ID == "" {
 		message.ID = domain.NewID()
 	}
 	message.CreatedAt = time.Now().UTC()
-	saved, err := r.Store.AppendMessage(ctx, message)
+	saved, err := r.Store.AppendMessage(ctx, message, attachmentIDs...)
 	if err != nil {
 		return err
 	}

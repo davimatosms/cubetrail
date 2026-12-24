@@ -129,6 +129,23 @@ it("mostra os comandos em segundo plano, a saída e para todos", async () => {
   await waitFor(() => expect(screen.queryByText("npm run dev")).not.toBeInTheDocument());
 });
 
+it("mostra o navegador aberto e a foto da página", async () => {
+  const server = serverWithThread()
+    .on("GET /api/threads/t1/browser", { url: "" })
+    .on("POST /api/threads/t1/browser/show", undefined);
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByText("Hi");
+  server.emit("browser.updated", "t1", { url: "https://app.example.com/a" });
+  expect(await screen.findByText("Browser open on app.example.com")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Show" }));
+  await waitFor(() => expect(server.requests.at(-1)?.route).toBe("POST /api/threads/t1/browser/show"));
+  server.emit("message.created", "t1", buildMessage({ id: "m8", position: 8, role: "agent", content: "", tool_calls: [{ id: "c1", name: "browser_photo", arguments: {} }] }));
+  server.emit("message.created", "t1", buildMessage({ id: "m9", position: 9, role: "tool", content: "ok", tool_call_id: "c1", attachments: [{ id: "f2", name: "page.png", media_type: "image/png", size: 3 }] }));
+  expect(await screen.findByRole("img", { name: "page.png" })).toBeInTheDocument();
+  server.emit("browser.updated", "t1", { url: "" });
+  await waitFor(() => expect(screen.queryByText("Browser open on app.example.com")).not.toBeInTheDocument());
+});
+
 it("mostra os passos do trabalho e some quando terminam", async () => {
   const server = serverWithThread(true);
   renderApp(server, "/agents/coder");

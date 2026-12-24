@@ -180,6 +180,9 @@ func estimateTokens(message domain.Message) int {
 		size += len(call.Name) + len(call.Arguments)
 	}
 	for _, attachment := range message.Attachments {
+		if message.Role != domain.RoleUser {
+			break // The model does not get these.
+		}
 		if attachment.MediaType == domain.MediaTypeText {
 			size += min(attachment.Size, maxAttachedText)
 		} else {
