@@ -12,9 +12,28 @@ import (
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
-// runAgentLoop answers with a provider that repeats the calls to the model by itself. The
-// messages, tools and limits are the same as in our own loop.
+// errSteered ends a loop so that it starts again with the new directions of the user.
+var errSteered = errors.New("the user changed the direction of the work")
+
+// runAgentLoop repeats the loop of the provider each time the user steers it.
 func (r *Runner) runAgentLoop(ctx context.Context, loop llm.AgentLoop, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox, settings domain.Settings, limits *guard) (string, error) {
+	for {
+		reply, err := r.runLoopOnce(ctx, loop, scope, selection, toolbox, settings, limits)
+		if errors.Is(err, errSteered) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if steered, err := r.deliverSteered(ctx, scope.ThreadID); err != nil || !steered {
+			return reply, err
+		}
+	}
+}
+
+// runLoopOnce answers with a provider that repeats the calls to the model by itself. The
+// messages, tools and limits are the same as in our own loop.
+func (r *Runner) runLoopOnce(ctx context.Context, loop llm.AgentLoop, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox, settings domain.Settings, limits *guard) (string, error) {
 	if err := limits.beforeModelCall(scope.Agent, 0); err != nil {
 		return "", err
 	}
@@ -51,8 +70,9 @@ type loopRecorder struct {
 	partial  string
 	lastText string
 
-	mu     sync.Mutex // One tool at a time, which also protects the toolbox and the limits.
-	limits *guard
+	mu           sync.Mutex // One tool at a time, which also protects the fields below and the toolbox.
+	limits       *guard
+	pendingTools int // Tools of the last answer that did not run yet.
 }
 
 func (l *loopRecorder) start() {
@@ -81,6 +101,7 @@ func (l *loopRecorder) OnAnswer(response llm.Response) error {
 	if len(response.ToolCalls) == 0 {
 		return nil
 	}
+	l.pendingTools = len(response.ToolCalls)
 	return l.limits.beforeModelCall(l.scope.Agent, 0) // The loop counts the steps itself.
 }
 
@@ -90,5 +111,15 @@ func (l *loopRecorder) UseTool(ctx context.Context, call domain.ToolCall) (llm.T
 	if err := l.limits.beforeToolCall(l.scope.Agent, call); err != nil {
 		return llm.ToolOutput{}, err
 	}
-	return l.runner.useTool(ctx, l.scope, l.toolbox, call, l.outputLimit)
+	output, err := l.runner.useTool(ctx, l.scope, l.toolbox, call, l.outputLimit)
+	l.pendingTools--
+	if err != nil || l.pendingTools > 0 {
+		return output, err
+	}
+	// Every tool has its result saved, so the loop can restart without losing anything.
+	steered, err := l.runner.deliverSteered(ctx, l.scope.ThreadID)
+	if err == nil && steered {
+		err = errSteered
+	}
+	return output, err
 }

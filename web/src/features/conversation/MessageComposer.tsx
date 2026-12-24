@@ -12,7 +12,7 @@ interface MessageComposerProps {
 export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageComposerProps) {
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const canSend = draft.trim() !== "" && !isBusy && !isSending;
+  const canSend = draft.trim() !== "" && !isSending;
 
   async function send() {
     if (!canSend) return;
@@ -46,12 +46,13 @@ export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageCo
           placeholder={`Message ${agentName}`}
           className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:text-ink-muted"
         />
-        {isBusy ? (
+        {isBusy && (
           <button type="button" onClick={onStop} aria-label="Stop answer" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
             <Square size={14} fill="currentColor" aria-hidden="true" />
           </button>
-        ) : (
-          <button type="submit" disabled={!canSend} aria-label="Send message" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas disabled:opacity-40">
+        )}
+        {(!isBusy || draft.trim() !== "") && (
+          <button type="submit" disabled={!canSend} aria-label={isBusy ? "Add to queue" : "Send message"} className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas disabled:opacity-40">
             <ArrowUp size={18} aria-hidden="true" />
           </button>
         )}

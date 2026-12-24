@@ -1,7 +1,7 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { OllamaDownload } from "./aiProviders";
 import type { Approval } from "../domain/approval";
-import type { Draft, Message, Thread } from "../domain/conversation";
+import type { Draft, Message, QueuedMessage, Thread } from "../domain/conversation";
 import { queryKeys } from "./queryKeys";
 
 export interface MessagePage {
@@ -29,6 +29,9 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       void client.invalidateQueries({ queryKey: queryKeys.threads });
       return;
     }
+    case "queue.updated":
+      client.setQueryData<QueuedMessage[]>(queryKeys.queue(threadId), (payload as { messages: QueuedMessage[] }).messages);
+      return;
     case "message.created": {
       const message = payload as Message;
       client.setQueryData<InfiniteData<MessagePage>>(queryKeys.messages(threadId), (data) => appendMessage(data, message));

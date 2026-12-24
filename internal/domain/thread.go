@@ -96,3 +96,22 @@ type Message struct {
 	ProviderState json.RawMessage
 	CreatedAt     time.Time
 }
+
+// QueuedMessage is what the user wrote while an agent was working, and no agent read yet.
+type QueuedMessage struct {
+	ID       string
+	ThreadID string
+	Content  string
+	// Steer makes the message join the work in progress instead of waiting for its end.
+	Steer     bool
+	CreatedAt time.Time
+}
+
+// ValidateMessageText returns the text ready to be saved.
+func ValidateMessageText(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", invalid("content", "write a message")
+	}
+	return text, nil
+}

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"time"
 
@@ -71,19 +70,32 @@ func NewRunner(options Options) *Runner {
 	return &Runner{Options: options, approvals: newApprovalGate(options.Store, options.Hub), active: map[string]*activeTurn{}}
 }
 
-// Send saves the user's message and starts the turn that answers it. The answer arrives as events.
+// Send delivers the user's message. When an agent is working, the message waits in the queue.
+// The answer arrives as events.
 func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 	_, err := r.Start(ctx, threadID, text)
+	if errors.Is(err, ErrThreadBusy) {
+		return r.enqueue(ctx, threadID, text)
+	}
 	return err
 }
 
-// Start is Send for who needs to know how the turn ended. The channel gives nil, ErrStopped
-// or the failure, once.
+// Start is Send for who needs to know how the turn ended, and never queues. The channel gives
+// nil, ErrStopped or the failure, once.
 func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error, error) {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return nil, &domain.ValidationError{Field: "content", Message: "write a message"}
+	text, err := domain.ValidateMessageText(text)
+	if err != nil {
+		return nil, err
 	}
+	return r.begin(ctx, threadID, func() (domain.Message, error) {
+		return r.Store.AppendMessage(ctx, domain.Message{
+			ID: domain.NewID(), ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete, CreatedAt: time.Now().UTC(),
+		})
+	})
+}
+
+// begin runs the turn that answers the message given by save.
+func (r *Runner) begin(ctx context.Context, threadID string, save func() (domain.Message, error)) (<-chan error, error) {
 	thread, err := r.Store.Thread(ctx, threadID)
 	if err != nil {
 		return nil, err
@@ -92,7 +104,6 @@ func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error
 	if err != nil {
 		return nil, err
 	}
-
 	team, err := r.Store.Agents(ctx)
 	if err != nil {
 		return nil, err
@@ -105,15 +116,22 @@ func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error
 	}
 	r.publish(events.ThreadStatus, threadID, events.ThreadStatusPayload{Busy: true})
 	finish = r.announceEnd(threadID, finish)
-	message := domain.Message{ThreadID: threadID, Role: domain.RoleUser, Content: text, Status: domain.StatusComplete}
-	if err := r.appendMessage(ctx, message); err != nil {
+	message, err := save()
+	if err != nil {
 		finish()
 		return nil, err
 	}
+	r.publish(events.MessageCreated, threadID, events.NewMessagePayload(message))
 	outcome := make(chan error, 1)
+	r.turns.Add(1) // Close also waits for the check of the queue. The reservation keeps the count above zero.
 	go func() {
-		defer finish()
-		outcome <- r.runTurn(turnCtx, thread, recipients(text, team, owner), models.ClassifyRequest(text))
+		defer r.turns.Done()
+		err := r.runTurn(turnCtx, thread, recipients(message.Content, team, owner), models.ClassifyRequest(message.Content))
+		finish()
+		outcome <- err
+		if err == nil { // After a stop or a failure, the user decides what to do with the queue.
+			r.startNextQueued(threadID)
+		}
 	}()
 	return outcome, nil
 }

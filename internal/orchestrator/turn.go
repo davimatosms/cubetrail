@@ -85,7 +85,20 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 		return r.runAgentLoop(ctx, loop, scope, selection, toolbox, settings, limits)
 	}
 
+	var reply string
+	var isFinal bool
 	for step := 0; ; step++ {
+		if step > 0 {
+			steered, err := r.deliverSteered(ctx, thread.ID)
+			if err != nil {
+				return "", err
+			}
+			if steered {
+				step = 0 // The user gave new directions, so the agent gets all its steps again.
+			} else if isFinal {
+				return reply, nil
+			}
+		}
 		if err := limits.beforeModelCall(agent, step); err != nil {
 			return "", err
 		}
@@ -94,9 +107,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 			return "", err
 		}
 		limits.recordUsage(response.Usage)
-		if len(response.ToolCalls) == 0 {
-			return response.Text, nil
-		}
+		reply, isFinal = response.Text, len(response.ToolCalls) == 0
 		for _, call := range response.ToolCalls {
 			if err := limits.beforeToolCall(agent, call); err != nil {
 				return "", err

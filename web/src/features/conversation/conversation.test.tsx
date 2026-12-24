@@ -40,6 +40,28 @@ it("para a resposta em andamento", async () => {
   expect(server.commands).toEqual([{ type: "thread.stop", thread_id: "t1", payload: {} }]);
 });
 
+it("aceita mensagens com o agente trabalhando e deixa mudar a fila", async () => {
+  const server = serverWithThread(true)
+    .on("GET /api/threads/t1/queue", { messages: [{ id: "q1", content: "Then the docs", steer: false, created_at: "2026-01-01T12:00:00Z" }] })
+    .on("PATCH /api/threads/t1/queue/q1", undefined)
+    .on("POST /api/threads/t1/queue/q1/send", undefined);
+  const user = renderApp(server, "/agents/coder");
+  await user.type(await screen.findByLabelText("Message Coder"), "One more{Enter}");
+  await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t1", payload: { content: "One more" } }]));
+
+  await user.click(await screen.findByRole("button", { name: "Edit queued message" }));
+  await user.type(screen.getByLabelText("Queued message"), " too");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(await screen.findByRole("button", { name: "Send now" }));
+  expect(server.requests).toEqual([
+    { route: "PATCH /api/threads/t1/queue/q1", body: { content: "Then the docs too" } },
+    { route: "POST /api/threads/t1/queue/q1/send", body: undefined },
+  ]);
+
+  server.emit("queue.updated", "t1", { messages: [] });
+  await waitFor(() => expect(screen.queryByText("Next in line")).not.toBeInTheDocument());
+});
+
 it("não perde o texto quando está sem conexão", async () => {
   const server = serverWithThread();
   const user = renderApp(server, "/agents/coder");

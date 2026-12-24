@@ -11,6 +11,7 @@ import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
 import { ConversationHeader } from "./ConversationHeader";
 import { MessageComposer } from "./MessageComposer";
+import { MessageQueue } from "./MessageQueue";
 import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
 import { TimelineEntry } from "./TimelineEntry";
@@ -40,6 +41,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
             <ErrorNotice error={error} />
           </div>
         )}
+        {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer
           agentName={agent.name}
           isBusy={thread?.busy ?? false}

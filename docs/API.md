@@ -66,6 +66,10 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `PATCH /api/threads/{id}` | Renomeia com `{title}` |
 | `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
+| `GET /api/threads/{id}/queue` | `messages`: o que a pessoa escreveu e nenhum agente leu ainda, na ordem de entrega. `steer` diz que entra no trabalho em andamento |
+| `PATCH /api/threads/{id}/queue/{message}` | Muda o texto: `{content}` |
+| `DELETE /api/threads/{id}/queue/{message}` | Tira da fila |
+| `POST /api/threads/{id}/queue/{message}/send` | Envia já. Com um agente trabalhando, ele lê ao fim do passo atual |
 | `GET /api/worktrees` | Cópias isoladas do projeto, com `branch`, `path` e `unsaved_work` |
 | `DELETE /api/threads/{id}/worktree` | Remove a cópia e mantém a branch |
 
@@ -165,7 +169,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 
 | Tipo | `payload` |
 |---|---|
-| `user.message` | `{content}`. `@coder` no texto chama outro agente |
+| `user.message` | `{content}`. `@coder` no texto chama outro agente. Com um agente trabalhando, a mensagem entra na fila, que anda sozinha quando ele termina bem |
 | `approval.decision` | `{approval_id, decision}` |
 | `thread.stop` | `{}` |
 
@@ -178,6 +182,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |
+| `queue.updated` | `messages`: a fila inteira da conversa |
 | `tool.call` | `tool_call_id`, `agent_id`, `tool_name`, `args` |
 | `tool.result` | `tool_call_id`, `status`, `preview` |
 | `approval.required` | A aprovação |

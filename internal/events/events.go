@@ -20,6 +20,7 @@ const (
 	MessageDelta     Type = "message.delta"
 	MessageEnd       Type = "message.end"
 	ThreadStatus     Type = "thread.status"
+	QueueUpdated     Type = "queue.updated"
 	ToolCall         Type = "tool.call"
 	ToolResult       Type = "tool.result"
 	ApprovalRequired Type = "approval.required"
@@ -62,6 +63,28 @@ type MessageEndPayload struct {
 // ThreadStatusPayload announces that the agents of a thread started or finished working.
 type ThreadStatusPayload struct {
 	Busy bool `json:"busy"`
+}
+
+// QueueUpdatedPayload carries the whole queue of a thread, in delivery order.
+type QueueUpdatedPayload struct {
+	Messages []QueuedMessagePayload `json:"messages"`
+}
+
+// QueuedMessagePayload is a queued message, in the format shared by REST and events.
+type QueuedMessagePayload struct {
+	ID        string    `json:"id"`
+	Content   string    `json:"content"`
+	Steer     bool      `json:"steer"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// NewQueueUpdatedPayload converts a queue.
+func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
+	payload := QueueUpdatedPayload{Messages: make([]QueuedMessagePayload, len(queued))}
+	for index, message := range queued {
+		payload.Messages[index] = QueuedMessagePayload{ID: message.ID, Content: message.Content, Steer: message.Steer, CreatedAt: message.CreatedAt}
+	}
+	return payload
 }
 
 // ToolCallPayload announces that an agent is about to use a tool.

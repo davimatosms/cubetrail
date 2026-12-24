@@ -159,7 +159,7 @@ func TestStopKeepsPartialTextAndFreesTheThread(t *testing.T) {
 	}))
 	f.send(t, "conte uma história")
 	f.waitFor(t, events.MessageDelta)
-	if err := f.runner.Send(t.Context(), f.thread.ID, "outra"); !errors.Is(err, ErrThreadBusy) {
+	if _, err := f.runner.Start(t.Context(), f.thread.ID, "outra"); !errors.Is(err, ErrThreadBusy) {
 		t.Fatalf("second message during a turn: %v", err)
 	}
 

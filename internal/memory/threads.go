@@ -101,28 +101,31 @@ func (s *Store) DeleteThread(ctx context.Context, id string) error {
 
 // AppendMessage saves a message at the end of its thread and returns it with its position.
 func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (domain.Message, error) {
+	err := s.inTransaction(ctx, func(tx *sql.Tx) error { return insertMessage(ctx, tx, &message) })
+	if err != nil {
+		return domain.Message{}, fmt.Errorf("save message: %w", err)
+	}
+	return message, nil
+}
+
+// insertMessage saves the message and fills its position.
+func insertMessage(ctx context.Context, tx *sql.Tx, message *domain.Message) error {
 	if message.ToolCalls == nil {
 		message.ToolCalls = []domain.ToolCall{}
 	}
 	toolCalls, err := json.Marshal(message.ToolCalls)
 	if err != nil {
-		return domain.Message{}, fmt.Errorf("save message: %w", err)
+		return err
 	}
-	err = s.inTransaction(ctx, func(tx *sql.Tx) error {
-		// Updating first also checks that the thread still exists.
-		result, err := tx.ExecContext(ctx, "UPDATE threads SET updated_at = ? WHERE id = ?", message.CreatedAt.UnixMilli(), message.ThreadID)
-		if err := requireAffectedRow(result, err); err != nil {
-			return err
-		}
-		return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
-			message.ID, message.ThreadID, message.Role, message.AgentID, message.Content, string(toolCalls), message.ToolCallID,
-			message.Status, message.Provider, message.Model, message.Usage.TokensIn, message.Usage.TokensOut, message.Usage.CachedTokens,
-			message.CreatedAt.UnixMilli(), string(message.ProviderState)).Scan(&message.Position)
-	})
-	if err != nil {
-		return domain.Message{}, fmt.Errorf("save message: %w", err)
+	// Updating first also checks that the thread still exists.
+	result, err := tx.ExecContext(ctx, "UPDATE threads SET updated_at = ? WHERE id = ?", message.CreatedAt.UnixMilli(), message.ThreadID)
+	if err := requireAffectedRow(result, err); err != nil {
+		return err
 	}
-	return message, nil
+	return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
+		message.ID, message.ThreadID, message.Role, message.AgentID, message.Content, string(toolCalls), message.ToolCallID,
+		message.Status, message.Provider, message.Model, message.Usage.TokensIn, message.Usage.TokensOut, message.Usage.CachedTokens,
+		message.CreatedAt.UnixMilli(), string(message.ProviderState)).Scan(&message.Position)
 }
 
 // MessagesAfter returns, in order, every message after a position. Use 0 for the whole thread.

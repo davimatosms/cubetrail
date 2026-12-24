@@ -55,3 +55,12 @@ export function describePreview(thread: Thread): string {
 export function findThreadsOfAgent(threads: Thread[], agentId: string): Thread[] {
   return threads.filter((thread) => thread.agent_id === agentId);
 }
+
+/** O que a pessoa escreveu enquanto um agente trabalhava e ninguém leu ainda. */
+export interface QueuedMessage {
+  id: string;
+  content: string;
+  /** Entra no trabalho em andamento, em vez de esperar o fim. */
+  steer: boolean;
+  created_at: string;
+}
