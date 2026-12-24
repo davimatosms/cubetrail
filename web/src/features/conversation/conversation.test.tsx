@@ -147,3 +147,28 @@ it("mostra as partes do trabalho feitas ao mesmo tempo", async () => {
   server.emit("subtasks.updated", "t1", { subtasks: [] });
   await waitFor(() => expect(screen.queryByText("Check the API")).not.toBeInTheDocument());
 });
+
+it("volta a uma mensagem e devolve o texto para editar", async () => {
+  const server = serverWithThread()
+    .on("GET /api/threads/t1/messages", { messages: [buildMessage({ id: "q1", role: "user", content: "Try this" })], has_more: false })
+    .on("POST /api/threads/t1/rewind", buildThread("t1", "coder"));
+  const user = renderApp(server, "/agents/coder");
+  await user.click(await screen.findByRole("button", { name: "Go back to this message" }));
+  expect(screen.getByText(/Files don’t go back/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Go back" }));
+  await waitFor(() => expect(screen.getByLabelText("Message Coder")).toHaveValue("Try this"));
+  expect(server.requests).toEqual([{ route: "POST /api/threads/t1/rewind", body: { message_id: "q1" } }]);
+});
+
+it("ramifica e abre a conversa nova com o texto", async () => {
+  const server = serverWithThread()
+    .on("GET /api/threads/t1/messages", { messages: [buildMessage({ id: "q1", role: "user", content: "Try this" })], has_more: false })
+    .on("GET /api/threads/t2/messages", { messages: [], has_more: false })
+    .on("GET /api/threads/t2/approvals", { approvals: [] })
+    .on("POST /api/threads/t1/branch", buildThread("t2", "coder", { title: "Tests (branch)" }));
+  const user = renderApp(server, "/agents/coder");
+  await user.click(await screen.findByRole("button", { name: "Branch from this message" }));
+  await user.click(screen.getByRole("button", { name: "Create conversation" }));
+  expect(await screen.findAllByText("Tests (branch)")).not.toHaveLength(0);
+  expect(screen.getByLabelText("Message Coder")).toHaveValue("Try this");
+});

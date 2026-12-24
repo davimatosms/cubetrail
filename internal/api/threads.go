@@ -43,6 +43,8 @@ func (s *Server) registerThreadRoutes() {
 	s.handle("POST /api/threads", s.createThread)
 	s.handle("GET /api/threads/{id}", s.getThread)
 	s.handle("PATCH /api/threads/{id}", s.changeThread)
+	s.handle("POST /api/threads/{id}/rewind", s.rewindThread)
+	s.handle("POST /api/threads/{id}/branch", s.branchThread)
 	s.handle("GET /api/threads/{id}/subtasks", s.listSubtasks)
 	s.handle("DELETE /api/threads/{id}", s.deleteThread)
 	s.handle("GET /api/threads/{id}/messages", s.listMessages)
@@ -119,6 +121,44 @@ func (s *Server) changeThread(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	return s.getThread(w, r)
+}
+
+type messageReference struct {
+	MessageID string `json:"message_id"`
+}
+
+// rewindThread removes a message of the user and everything after it. Files do not change.
+func (s *Server) rewindThread(w http.ResponseWriter, r *http.Request) error {
+	var request messageReference
+	if err := readJSON(w, r, &request); err != nil {
+		return err
+	}
+	threadID := r.PathValue("id")
+	if err := s.runner.WhileIdle(threadID, func() error {
+		return s.store.RewindThread(r.Context(), threadID, request.MessageID)
+	}); err != nil {
+		return err
+	}
+	s.hub.Publish(events.Event{Type: events.ThreadRewound, ThreadID: threadID, Payload: struct{}{}})
+	return s.getThread(w, r)
+}
+
+// branchThread starts a conversation with what came before a message of the user.
+func (s *Server) branchThread(w http.ResponseWriter, r *http.Request) error {
+	var request messageReference
+	if err := readJSON(w, r, &request); err != nil {
+		return err
+	}
+	var branch domain.Thread
+	err := s.runner.WhileIdle(r.PathValue("id"), func() (err error) {
+		branch, err = s.store.BranchThread(r.Context(), r.PathValue("id"), request.MessageID)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, s.describeThread(branch))
+	return nil
 }
 
 func (s *Server) listSubtasks(w http.ResponseWriter, r *http.Request) error {

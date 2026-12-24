@@ -32,6 +32,9 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
     case "queue.updated":
       client.setQueryData<QueuedMessage[]>(queryKeys.queue(threadId), (payload as { messages: QueuedMessage[] }).messages);
       return;
+    case "thread.rewound":
+      for (const queryKey of [queryKeys.messages(threadId), ["approvals"], queryKeys.threads]) void client.invalidateQueries({ queryKey });
+      return;
     case "subtasks.updated":
       client.setQueryData<Subtask[]>(queryKeys.subtasks(threadId), (payload as { subtasks: Subtask[] }).subtasks);
       return;

@@ -22,6 +22,7 @@ const (
 	MessageEnd        Type = "message.end"
 	ThreadStatus      Type = "thread.status"
 	QueueUpdated      Type = "queue.updated"
+	ThreadRewound     Type = "thread.rewound" // Its last messages were removed.
 	SubtasksUpdated   Type = "subtasks.updated"
 	PlanModeChanged   Type = "plan_mode.changed"
 	TodosUpdated      Type = "todos.updated"

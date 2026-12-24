@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { usePlanMode } from "../../api/planMode";
@@ -19,6 +19,8 @@ import { MessageComposer } from "./MessageComposer";
 import { MessageQueue } from "./MessageQueue";
 import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
+import { buildThreadPath } from "../../routes";
+import { ReturnDialog, type ReturnRequest } from "./ReturnDialog";
 import { Subtasks } from "./Subtasks";
 import { TaskSteps } from "./TaskSteps";
 import { TimelineEntry } from "./TimelineEntry";
@@ -37,6 +39,9 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
   const [chosen, setChosen] = useState<ReturnType<typeof addFiles>>({ files: [], problem: null });
+  const navigate = useNavigate();
+  const [returning, setReturning] = useState<ReturnRequest | null>(null);
+  const [draft, setDraft] = useState({ text: useStartingDraft(), version: 0 });
   const [startsInPlanMode, setStartsInPlanMode] = useState(false);
   const planMode = usePlanMode(thread?.id);
   const { sendMessage, error: sendError } = useSendMessage(agent.id, thread, startsInPlanMode);
@@ -47,7 +52,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
     <>
       <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel" onDrop={attach}>
         <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
-        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} /> : <NewConversation agent={agent} />}
+        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} />}
         {error !== null && (
           <div className="px-4 pt-2">
             <ErrorNotice error={error} />
@@ -58,6 +63,8 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer
+          key={draft.version}
+          initialDraft={draft.text}
           agent={agent}
           files={chosen.files}
           fileProblem={chosen.problem}
@@ -74,9 +81,27 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
           onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
         />
       </FileDropZone>
+      {returning && thread && (
+        <ReturnDialog
+          {...returning}
+          thread={thread}
+          onClose={() => setReturning(null)}
+          onDone={(target) => {
+            const { text } = returning.message;
+            setReturning(null);
+            if (target.id === thread.id) setDraft(({ version }) => ({ text, version: version + 1 }));
+            else void navigate(buildThreadPath(agent.id, target.id), { state: { draft: text } });
+          }}
+        />
+      )}
       {openFiles.length > 0 && <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => setOpenFiles([])} />}
     </>
   );
+}
+
+/** Texto que veio de outra conversa. Fica no histórico do navegador, então recarregar a página não o perde. */
+function useStartingDraft(): string {
+  return (useLocation().state as { draft?: string } | null)?.draft ?? "";
 }
 
 function NewConversation({ agent }: { agent: Agent }) {
@@ -93,9 +118,10 @@ interface ThreadTimelineProps {
   agents: Agent[];
   thread: Thread;
   onOpenFiles: (files: FileChange[]) => void;
+  onReturn: ((request: ReturnRequest) => void) | undefined;
 }
 
-function ThreadTimeline({ agent, agents, thread, onOpenFiles }: ThreadTimelineProps) {
+function ThreadTimeline({ agent, agents, thread, onOpenFiles, onReturn }: ThreadTimelineProps) {
   const messages = useMessages(thread.id);
   const { data: approvals = [] } = useThreadApprovals(thread.id);
   const draft = useDraft(thread.id);
@@ -138,7 +164,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles }: ThreadTimelinePr
         items={items}
         requestedId={requestedId}
         requestKey={location.key}
-        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} />}
+        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onReturn={onReturn} />}
         hasOlder={messages.hasNextPage}
         isLoadingOlder={messages.isFetchingNextPage}
         onLoadOlder={() => void messages.fetchNextPage()}

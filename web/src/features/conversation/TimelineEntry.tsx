@@ -4,6 +4,7 @@ import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { MessageBubble } from "./MessageBubble";
+import type { ReturnRequest } from "./ReturnDialog";
 import { ToolActivityLine } from "./ToolActivityLine";
 
 interface TimelineEntryProps {
@@ -11,16 +12,17 @@ interface TimelineEntryProps {
   owner: Agent;
   agents: Agent[];
   onOpenFiles: (files: FileChange[]) => void;
+  onReturn?: (request: ReturnRequest) => void;
 }
 
-export function TimelineEntry({ item, owner, agents, onOpenFiles }: TimelineEntryProps) {
+export function TimelineEntry({ item, owner, agents, onOpenFiles, onReturn }: TimelineEntryProps) {
   switch (item.type) {
     case "day":
       return <p className="self-center text-xs text-ink-muted">{formatDay(item.date, new Date())}</p>;
     case "message": {
       const isGuest = item.author === "agent" && item.agentId !== owner.id;
       const authorName = isGuest ? (agents.find(({ id }) => id === item.agentId)?.name ?? "Another agent") : undefined;
-      return <MessageBubble author={item.author} text={item.text} attachments={item.attachments} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} />;
+      return <MessageBubble author={item.author} text={item.text} attachments={item.attachments} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} onReturn={onReturn && ((mode) => onReturn({ mode, message: item }))} />;
     }
     case "event":
       return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;

@@ -7,6 +7,7 @@ import { ChosenFile } from "./AttachmentPreview";
 
 interface MessageComposerProps {
   agent: Agent;
+  initialDraft?: string;
   files: File[];
   /** Por que algum arquivo escolhido ficou de fora. */
   fileProblem: string | null;
@@ -20,8 +21,8 @@ interface MessageComposerProps {
   onStop: () => void;
 }
 
-export function MessageComposer({ agent, files, fileProblem, onAttach, onRemoveFile, isBusy, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
-  const [draft, setDraft] = useState("");
+export function MessageComposer({ agent, initialDraft = "", files, fileProblem, onAttach, onRemoveFile, isBusy, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
+  const [draft, setDraft] = useState(initialDraft);
   const [isSending, setIsSending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const { data: vision } = useVision(agent.id, files.length > 0);

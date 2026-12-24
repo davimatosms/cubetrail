@@ -6,6 +6,8 @@ import { Dialog } from "./Dialog";
 interface ConfirmDialogProps {
   title: string;
   confirmLabel: string;
+  /** Vermelho quando a ação perde alguma coisa. */
+  isDanger?: boolean;
   isWorking: boolean;
   error?: unknown;
   onConfirm: () => void;
@@ -13,7 +15,7 @@ interface ConfirmDialogProps {
   children: ReactNode;
 }
 
-export function ConfirmDialog({ title, confirmLabel, isWorking, error, onConfirm, onClose, children }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, confirmLabel, isDanger = true, isWorking, error, onConfirm, onClose, children }: ConfirmDialogProps) {
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="text-ink-muted">{children}</div>
@@ -22,7 +24,7 @@ export function ConfirmDialog({ title, confirmLabel, isWorking, error, onConfirm
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant="danger" disabled={isWorking} onClick={onConfirm}>
+        <Button variant={isDanger ? "danger" : "primary"} disabled={isWorking} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

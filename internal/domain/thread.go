@@ -123,3 +123,14 @@ func ValidateMessageText(text string, attachments int) (string, error) {
 	}
 	return text, nil
 }
+
+const branchSuffix = " (branch)"
+
+// NewBranch returns an empty conversation that continues from a point of another one.
+func NewBranch(from Thread, now time.Time) (Thread, error) {
+	title := []rune(strings.TrimSuffix(from.Title, branchSuffix))
+	title = title[:min(len(title), maxTitleLength-utf8.RuneCountInString(branchSuffix))]
+	branch, err := NewThread(from.AgentID, strings.TrimSpace(string(title))+branchSuffix, now)
+	branch.PlanMode = from.PlanMode
+	return branch, err
+}
