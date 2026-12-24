@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 )
@@ -13,9 +14,38 @@ const maxIdenticalCalls = 3
 // turn, including every agent that receives part of the task.
 type guard struct {
 	tokenBudget int
-	used        domain.Usage
+	spent       *spending
 	lastCall    string
 	repetitions int
+}
+
+// spending is shared by the agents that work on the turn at the same time.
+type spending struct {
+	mu       sync.Mutex
+	used     domain.Usage
+	subtasks int
+}
+
+func newGuard(tokenBudget int) *guard { return &guard{tokenBudget: tokenBudget, spent: &spending{}} }
+
+// fork watches other work that spends from the same budget.
+func (g *guard) fork() *guard { return &guard{tokenBudget: g.tokenBudget, spent: g.spent} }
+
+// beforeSubtasks refuses to split the turn in too many pieces.
+func (g *guard) beforeSubtasks(count int) error {
+	g.spent.mu.Lock()
+	defer g.spent.mu.Unlock()
+	if g.spent.subtasks+count > maxSubtasksPerTurn {
+		return fmt.Errorf("this task can have up to %d subtasks and already had %d", maxSubtasksPerTurn, g.spent.subtasks)
+	}
+	g.spent.subtasks += count
+	return nil
+}
+
+func (g *guard) total() int {
+	g.spent.mu.Lock()
+	defer g.spent.mu.Unlock()
+	return g.spent.used.Total()
 }
 
 // beforeModelCall refuses a new call to the model when a limit was reached.
@@ -23,13 +53,17 @@ func (g *guard) beforeModelCall(agent domain.Agent, stepsTaken int) error {
 	if stepsTaken >= agent.MaxSteps {
 		return fmt.Errorf("%s reached the limit of %d steps, say whether to continue", agent.Name, agent.MaxSteps)
 	}
-	if g.used.Total() >= g.tokenBudget {
+	if g.total() >= g.tokenBudget {
 		return fmt.Errorf("the limit of %d tokens for this task was reached, say whether to continue", g.tokenBudget)
 	}
 	return nil
 }
 
-func (g *guard) recordUsage(usage domain.Usage) { g.used = g.used.Add(usage) }
+func (g *guard) recordUsage(usage domain.Usage) {
+	g.spent.mu.Lock()
+	defer g.spent.mu.Unlock()
+	g.spent.used = g.spent.used.Add(usage)
+}
 
 // beforeToolCall refuses the same call repeated in a row. Repeating it after something
 // else is fine: running the tests again after a fix is expected.

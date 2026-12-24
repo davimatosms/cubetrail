@@ -15,7 +15,7 @@ func TestGuardOnlyStopsConsecutiveRepetition(t *testing.T) {
 	agent := domain.Agent{ID: "coder", MaxSteps: 8}
 	test := domain.ToolCall{Name: "shell_exec", Arguments: json.RawMessage(`{"command":"go test"}`)}
 	edit := domain.ToolCall{Name: "fs_write", Arguments: json.RawMessage(`{}`)}
-	turn := &guard{}
+	turn := newGuard(0)
 	for _, call := range []domain.ToolCall{test, test, edit, test, test} {
 		if err := turn.beforeToolCall(agent, call); err != nil {
 			t.Fatalf("legitimate call refused: %v", err)

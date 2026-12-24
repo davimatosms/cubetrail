@@ -157,6 +157,9 @@ func (b *BackgroundCommands) find(threadID, id string) (*backgroundEntry, error)
 }
 
 func (b *BackgroundCommands) start(scope Scope, shown string, variables []string, name string, args ...string) (*backgroundEntry, error) {
+	if scope.ParentID != "" {
+		return nil, errors.New("a subtask cannot leave commands running, run it without background")
+	}
 	entry := &backgroundEntry{done: make(chan struct{})}
 	command := exec.Command(name, args...)
 	command.Dir = scope.Dir

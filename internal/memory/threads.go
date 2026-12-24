@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode"
+	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, coalesce(parent_id, '')"
 	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state"
 )
 
@@ -33,8 +33,8 @@ func insertThread(ctx context.Context, tx *sql.Tx, thread domain.Thread) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos, thread.PlanMode)
+	_, err = tx.ExecContext(ctx, "INSERT INTO threads (id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''))",
+		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos, thread.PlanMode, thread.ParentID)
 	if err != nil {
 		return fmt.Errorf("create conversation: %w", err)
 	}
@@ -54,7 +54,19 @@ func (s *Store) Thread(ctx context.Context, id string) (domain.Thread, error) {
 }
 
 // Threads returns every conversation, most recently active first.
-func (s *Store) Threads(ctx context.Context) ([]domain.Thread, error) { return s.queryThreads(ctx, "") }
+func (s *Store) Threads(ctx context.Context) ([]domain.Thread, error) {
+	return s.queryThreads(ctx, "WHERE parent_id IS NULL")
+}
+
+// Subtasks returns the pieces of work that were split from a conversation.
+func (s *Store) Subtasks(ctx context.Context, threadID string) ([]domain.Thread, error) {
+	return s.queryThreads(ctx, "WHERE parent_id = ?", threadID)
+}
+
+// ThreadsOfAgent includes the subtasks, those of the agent and those of its conversations.
+func (s *Store) ThreadsOfAgent(ctx context.Context, agentID string) ([]domain.Thread, error) {
+	return s.queryThreads(ctx, "WHERE agent_id = ?1 OR parent_id IN (SELECT id FROM threads WHERE agent_id = ?1)", agentID)
+}
 
 func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]domain.Thread, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+threadColumns+" FROM threads "+where+" ORDER BY updated_at DESC, rowid DESC", args...)
@@ -68,7 +80,7 @@ func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]
 		var thread domain.Thread
 		var createdAt, updatedAt int64
 		var todos string
-		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos, &thread.PlanMode); err != nil {
+		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos, &thread.PlanMode, &thread.ParentID); err != nil {
 			return nil, fmt.Errorf("read conversations: %w", err)
 		}
 		if err := json.Unmarshal([]byte(todos), &thread.Todos); err != nil {

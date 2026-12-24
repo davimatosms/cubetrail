@@ -3,6 +3,7 @@ package tools
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,7 +30,14 @@ type Scope struct {
 	ThreadID string
 	// Dir is the folder the agent may touch. Empty when there is none.
 	Dir string
+	// ParentID is the conversation that split this work. Empty outside a subtask.
+	ParentID string
+	// ReadOnly is for the subtasks that share the folder with other work.
+	ReadOnly bool
 }
+
+// Conversation is the one the user sees, where approvals and modes live.
+func (s Scope) Conversation() string { return cmp.Or(s.ParentID, s.ThreadID) }
 
 // Spec describes a tool to the model.
 type Spec struct {

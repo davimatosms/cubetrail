@@ -70,6 +70,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
 | `GET /api/agents/{id}/vision` | `model`, `images` e `pdfs`: o que o modelo do agente consegue abrir |
+| `GET /api/threads/{id}/subtasks` | `subtasks`: partes do trabalho em andamento |
 | `GET /api/threads/{id}/background` | `commands`: comandos em segundo plano, do mais antigo ao mais novo. `running` diz se ainda roda; `exit_code` é -1 quando foi parado |
 | `GET /api/threads/{id}/background/{command}/output` | `output`: o começo e o fim do que o comando escreveu |
 | `POST /api/threads/{id}/background/{command}/stop` | Para o comando e os processos que ele abriu |
@@ -192,6 +193,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |
+| `subtasks.updated` | `subtasks`: partes do trabalho em andamento, com `id`, `title` e `status` (`running`, `done` ou `failed`). Vazio quando todas terminam |
 | `plan_mode.changed` | `plan_mode`: se os agentes da conversa só podem ler |
 | `todos.updated` | `todos`: todos os passos do trabalho, com `text` e `status` (`pending`, `in_progress` ou `done`) |
 | `background.updated` | `commands`: todos os comandos em segundo plano da conversa |

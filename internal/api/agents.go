@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"maps"
 	"net/http"
 	"strings"
@@ -176,16 +177,14 @@ func (s *Server) deleteAgent(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	threads, err := s.store.Threads(r.Context())
+	threads, err := s.store.ThreadsOfAgent(r.Context(), agent.ID)
 	if err != nil {
 		return err
 	}
 	for _, thread := range threads {
-		if thread.AgentID != agent.ID {
-			continue
-		}
-		s.runner.Stop(thread.ID)
-		err := s.runner.WhileIdle(thread.ID, func() error {
+		conversation := cmp.Or(thread.ParentID, thread.ID) // The one that runs a subtask.
+		s.runner.Stop(conversation)
+		err := s.runner.WhileIdle(conversation, func() error {
 			s.background.StopThread(thread.ID)
 			return s.removeWorktreeIfAny(r.Context(), thread.ID, confirmsDiscard(r))
 		})

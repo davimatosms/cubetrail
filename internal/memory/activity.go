@@ -40,7 +40,8 @@ func (s *Store) Activity(ctx context.Context, filter ActivityFilter) ([]domain.A
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT id, kind, agent_id, thread_id, text, status, at FROM (
 			SELECT id, CASE role WHEN 'agent' THEN 'answer' ELSE 'event' END AS kind, agent_id, thread_id, substr(content, 1, ?1) AS text, status, created_at AS at
-			FROM messages WHERE role = 'event' OR role = 'agent' AND tool_calls = '[]' AND content <> ''
+			FROM messages WHERE (role = 'event' OR role = 'agent' AND tool_calls = '[]' AND content <> '')
+				AND thread_id NOT IN (SELECT id FROM threads WHERE parent_id IS NOT NULL)
 		UNION ALL
 			SELECT id, 'approval', agent_id, thread_id, title, status, max(created_at, decided_at) FROM approvals WHERE status <> 'pending'
 		UNION ALL

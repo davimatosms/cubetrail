@@ -17,6 +17,13 @@ export interface Thread {
   preview_role?: MessageRole;
 }
 
+/** Uma parte do trabalho feita ao mesmo tempo que outras. */
+export interface Subtask {
+  id: string;
+  title: string;
+  status: "running" | "done" | "failed";
+}
+
 /** Um passo do trabalho, na lista que o agente mantém. */
 export interface Todo {
   text: string;

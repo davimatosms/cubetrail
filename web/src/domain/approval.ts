@@ -42,7 +42,7 @@ export function describeApproval(approval: Approval): ApprovalDescription {
 
   if (isFileChange(details)) return { question, facts: [], files: [details] };
   if (typeof details.plan === "string") return { question, facts: [], files: [], plan: details.plan };
-  if (Array.isArray(details.files)) return describeCommit(question, details);
+  if (Array.isArray(details.files)) return describeFiles(question, details);
 
   const facts = Object.entries(details)
     .filter(([, value]) => value !== "" && value !== null && value !== false)
@@ -68,13 +68,13 @@ const FACT_LABELS: Record<string, string> = {
   more: "There are more commits than these",
 };
 
-function describeCommit(question: string, details: Record<string, unknown>): ApprovalDescription {
+/** Commit ou mudanças trazidas de uma parte do trabalho. */
+function describeFiles(question: string, details: Record<string, unknown>): ApprovalDescription {
   const files = (details.files as unknown[]).filter(isRecord);
   const withoutDiff = files.filter((file) => !isFileChange(file)).map((file) => String(file.path));
-  const facts: ApprovalFact[] = [
-    { label: "Branch", value: String(details.branch ?? ""), isCode: true },
-    { label: "Message", value: String(details.message ?? "") },
-  ];
+  const facts: ApprovalFact[] = [];
+  if (typeof details.branch === "string") facts.push({ label: "Branch", value: details.branch, isCode: true });
+  if (typeof details.message === "string") facts.push({ label: "Message", value: details.message });
   if (withoutDiff.length > 0) facts.push({ label: "No comparison available", value: withoutDiff.join("\n"), isCode: true });
   return { question, facts, files: files.filter(isFileChange) };
 }

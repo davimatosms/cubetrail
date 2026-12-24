@@ -19,6 +19,7 @@ type Thread struct {
 	SummarizedUntil int64
 	Todos           []Todo // Steps of the work in progress.
 	PlanMode        bool   // Agents only read until the user approves a plan.
+	ParentID        string // The conversation that split this work. Empty for the conversations of the user.
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }

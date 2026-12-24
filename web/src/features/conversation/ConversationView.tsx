@@ -19,6 +19,7 @@ import { MessageComposer } from "./MessageComposer";
 import { MessageQueue } from "./MessageQueue";
 import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
+import { Subtasks } from "./Subtasks";
 import { TaskSteps } from "./TaskSteps";
 import { TimelineEntry } from "./TimelineEntry";
 
@@ -53,6 +54,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
           </div>
         )}
         {thread && <TaskSteps todos={thread.todos ?? []} />}
+        {thread && <Subtasks threadId={thread.id} />}
         {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer

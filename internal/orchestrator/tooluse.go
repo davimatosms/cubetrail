@@ -13,6 +13,8 @@ import (
 
 const toolPreviewLimit = 300
 
+var errReadOnlySubtask = errors.New("this subtask can only read. Describe the change in your report")
+
 var errPlanMode = errors.New("the conversation is in plan mode, so nothing can change yet. Only read, and present the plan to the user")
 
 // useTool runs one call and saves its result. Failures go back to the model, which can
@@ -45,12 +47,15 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	if err != nil {
 		return "", err
 	}
-	thread, err := r.Store.Thread(ctx, scope.ThreadID) // The user may change the mode at any time.
+	thread, err := r.Store.Thread(ctx, scope.Conversation()) // The user may change the mode at any time.
 	if err != nil {
 		return "", err
 	}
 	if thread.PlanMode && !call.ChangesNothing() {
 		return "", errPlanMode
+	}
+	if scope.ReadOnly && !call.ChangesNothing() {
+		return "", errReadOnlySubtask
 	}
 	rules, err := r.Store.PermissionRules(ctx)
 	if err != nil {

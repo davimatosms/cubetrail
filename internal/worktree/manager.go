@@ -50,6 +50,11 @@ func (m *Manager) path(threadID string) string { return filepath.Join(m.dir, thr
 // Dir returns the project folder inside the copy of the thread, creating the copy on the
 // first use. A copy deleted by hand is restored from its branch.
 func (m *Manager) Dir(ctx context.Context, thread domain.Thread, projectDir string) (string, error) {
+	return m.DirFrom(ctx, thread, projectDir, "HEAD")
+}
+
+// DirFrom is Dir with a new copy starting at the given commit.
+func (m *Manager) DirFrom(ctx context.Context, thread domain.Thread, projectDir, start string) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	worktree, err := m.store.Worktree(ctx, thread.ID)
@@ -62,7 +67,7 @@ func (m *Manager) Dir(ctx context.Context, thread domain.Thread, projectDir stri
 	if worktree.ProjectDir != projectDir {
 		return "", errOtherProject
 	}
-	if err := m.checkOut(ctx, worktree); err != nil {
+	if err := m.checkOut(ctx, worktree, start); err != nil {
 		return "", err
 	}
 	return filepath.Join(m.path(thread.ID), worktree.Subdir), nil
@@ -95,7 +100,7 @@ func branchName(thread domain.Thread) string {
 	return "cubetrail/" + strings.TrimPrefix(title+"-"+suffix, "-")
 }
 
-func (m *Manager) checkOut(ctx context.Context, worktree domain.Worktree) error {
+func (m *Manager) checkOut(ctx context.Context, worktree domain.Worktree, start string) error {
 	path := m.path(worktree.ThreadID)
 	if exists(path) {
 		return nil
@@ -103,7 +108,7 @@ func (m *Manager) checkOut(ctx context.Context, worktree domain.Worktree) error 
 	if err := os.MkdirAll(m.dir, 0o700); err != nil {
 		return fmt.Errorf("create isolated copy: %w", err)
 	}
-	args := []string{"worktree", "add", "-b", worktree.Branch, path, "HEAD"}
+	args := []string{"worktree", "add", "-b", worktree.Branch, path, start}
 	if _, err := git.Run(ctx, worktree.ProjectDir, "show-ref", "--verify", "--quiet", "refs/heads/"+worktree.Branch); err == nil {
 		// Force only means "even if git still remembers the folder that disappeared".
 		args = []string{"worktree", "add", "--force", path, worktree.Branch}

@@ -22,6 +22,7 @@ const (
 	MessageEnd        Type = "message.end"
 	ThreadStatus      Type = "thread.status"
 	QueueUpdated      Type = "queue.updated"
+	SubtasksUpdated   Type = "subtasks.updated"
 	PlanModeChanged   Type = "plan_mode.changed"
 	TodosUpdated      Type = "todos.updated"
 	BackgroundUpdated Type = "background.updated"
@@ -95,6 +96,18 @@ func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
 // BackgroundUpdatedPayload carries every background command of a thread, oldest first.
 type BackgroundUpdatedPayload struct {
 	Commands []tools.BackgroundCommand `json:"commands"`
+}
+
+// SubtasksUpdatedPayload carries the subtasks in progress of a thread. It is empty when they end.
+type SubtasksUpdatedPayload struct {
+	Subtasks []SubtaskPayload `json:"subtasks"`
+}
+
+// SubtaskPayload is a piece of work done at the same time as others.
+type SubtaskPayload struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Status string `json:"status"` // "running", "done" or "failed".
 }
 
 // PlanModePayload tells whether the agents of a thread can only read.

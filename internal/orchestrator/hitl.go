@@ -45,7 +45,7 @@ func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domai
 		return fmt.Errorf("build approval request: %w", err)
 	}
 	approval := domain.Approval{
-		ID: domain.NewID(), ThreadID: scope.ThreadID, AgentID: scope.Agent.ID, ToolCallID: request.ID, ToolName: request.Name,
+		ID: domain.NewID(), ThreadID: scope.Conversation(), AgentID: scope.Agent.ID, ToolCallID: request.ID, ToolName: request.Name,
 		Title: call.Title, Details: details, Status: domain.ApprovalPending, CreatedAt: time.Now().UTC(),
 	}
 	if call.CanAlwaysAllow() {

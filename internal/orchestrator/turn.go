@@ -23,7 +23,7 @@ func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []doma
 	if err != nil {
 		return r.reportFailure(ctx, thread, queue[0], err)
 	}
-	limits := &guard{tokenBudget: settings.TurnTokenBudget}
+	limits := newGuard(settings.TurnTokenBudget)
 	for handoffCount := 0; len(queue) > 0; {
 		agent := queue[0]
 		queue = queue[1:]
@@ -81,13 +81,18 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	own := []tools.Tool{tools.WriteTodos{Save: r.saveTodos}}
+	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}}, r.subtaskTools(complexity, settings, limits)...)
 	if current, err := r.Store.Thread(ctx, thread.ID); err != nil {
 		return "", err
 	} else if current.PlanMode {
 		own = append(own, tools.SubmitPlan{Leave: func(ctx context.Context, threadID string) error { return r.SetPlanMode(ctx, threadID, false) }})
 	}
-	toolbox := tools.NewToolbox(slices.Concat(r.Tools, own, appTools))
+	return r.work(ctx, scope, selection, tools.NewToolbox(slices.Concat(r.Tools, own, appTools)), settings, limits)
+}
+
+// work repeats the calls to the model until it has nothing else to do.
+func (r *Runner) work(ctx context.Context, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox, settings domain.Settings, limits *guard) (string, error) {
+	agent := scope.Agent
 	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
 		return r.runAgentLoop(ctx, loop, scope, selection, toolbox, settings, limits)
 	}
@@ -96,7 +101,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	var isFinal bool
 	for step := 0; ; step++ {
 		if step > 0 {
-			steered, err := r.deliverSteered(ctx, thread.ID)
+			steered, err := r.deliverSteered(ctx, scope.ThreadID)
 			if err != nil {
 				return "", err
 			}

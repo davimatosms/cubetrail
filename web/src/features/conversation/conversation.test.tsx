@@ -139,3 +139,11 @@ it("mostra os passos do trabalho e some quando terminam", async () => {
   server.emit("todos.updated", "t1", { todos: [{ text: "Read the code", status: "done" }, { text: "Fix the bug", status: "done" }] });
   await waitFor(() => expect(screen.queryByText("Fix the bug")).not.toBeInTheDocument());
 });
+
+it("mostra as partes do trabalho feitas ao mesmo tempo", async () => {
+  const server = serverWithThread(true).on("GET /api/threads/t1/subtasks", { subtasks: [{ id: "s1", title: "Check the API", status: "running" }] });
+  renderApp(server, "/agents/coder");
+  expect(await screen.findByText("Check the API")).toBeInTheDocument();
+  server.emit("subtasks.updated", "t1", { subtasks: [] });
+  await waitFor(() => expect(screen.queryByText("Check the API")).not.toBeInTheDocument());
+});

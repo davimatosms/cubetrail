@@ -27,9 +27,11 @@ type ModelResolver interface {
 	Resolve(ctx context.Context, agent domain.Agent, complexity models.Complexity) (models.Selection, error)
 }
 
-// WorktreeProvider finds the isolated copy of the project that belongs to a thread.
+// WorktreeProvider keeps the isolated copies of the project that belong to the threads.
 type WorktreeProvider interface {
 	Dir(ctx context.Context, thread domain.Thread, projectDir string) (string, error)
+	DirFrom(ctx context.Context, thread domain.Thread, projectDir, start string) (string, error)
+	Remove(ctx context.Context, threadID string, discard bool) error
 }
 
 // AppProvider finds the tools of the connected apps that an agent may use.
@@ -42,10 +44,11 @@ type Runner struct {
 	Options
 	approvals *approvalGate
 
-	mu     sync.Mutex
-	active map[string]*activeTurn // By thread ID.
-	closed bool
-	turns  sync.WaitGroup
+	mu       sync.Mutex
+	active   map[string]*activeTurn             // By thread ID.
+	subtasks map[string][]events.SubtaskPayload // In progress, by thread ID.
+	closed   bool
+	turns    sync.WaitGroup
 }
 
 // Options are the parts the runner depends on.
@@ -67,7 +70,7 @@ type activeTurn struct {
 
 // NewRunner returns a runner ready to receive messages.
 func NewRunner(options Options) *Runner {
-	return &Runner{Options: options, approvals: newApprovalGate(options.Store, options.Hub), active: map[string]*activeTurn{}}
+	return &Runner{Options: options, approvals: newApprovalGate(options.Store, options.Hub), active: map[string]*activeTurn{}, subtasks: map[string][]events.SubtaskPayload{}}
 }
 
 // Send delivers the user's message. When an agent is working, the message waits in the queue.
@@ -111,6 +114,10 @@ func (r *Runner) begin(ctx context.Context, threadID string, save func() (domain
 	team, err := r.Store.Agents(ctx)
 	if err != nil {
 		return nil, err
+	}
+
+	if thread.ParentID != "" {
+		return nil, fmt.Errorf("a subtask only receives messages from the agent that created it: %w", domain.ErrConflict)
 	}
 
 	// Reserving the thread first keeps the message out of a turn already in progress.

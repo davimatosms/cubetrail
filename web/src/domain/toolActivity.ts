@@ -11,6 +11,8 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   shell_exec: (target) => `Ran ${target}`,
   shell_output: () => "Checked a background command",
   shell_stop: () => "Stopped a background command",
+  subtasks_run: () => "Split the work into parts",
+  subtask_apply: () => "Applied the changes of a part",
   plan_submit: () => "Presented a plan",
   git_status: () => "Checked the Git status",
   git_diff: () => "Checked the Git changes",

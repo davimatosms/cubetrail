@@ -37,7 +37,7 @@ func (s *Store) SearchMessages(ctx context.Context, text string, limit int) ([]F
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT m.position, m.thread_id, m.role, m.created_at, snippet(message_search, 0, ?, ?, '…', 16)
 		FROM message_search JOIN messages m ON m.position = message_search.rowid
-		WHERE message_search MATCH ? ORDER BY message_search.rowid DESC LIMIT ?`, matchStart, matchEnd, query, limit)
+		WHERE message_search MATCH ? AND m.thread_id NOT IN (SELECT id FROM threads WHERE parent_id IS NOT NULL) ORDER BY message_search.rowid DESC LIMIT ?`, matchStart, matchEnd, query, limit)
 	if err != nil {
 		return nil, fmt.Errorf("search messages: %w", err)
 	}

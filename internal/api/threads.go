@@ -43,6 +43,7 @@ func (s *Server) registerThreadRoutes() {
 	s.handle("POST /api/threads", s.createThread)
 	s.handle("GET /api/threads/{id}", s.getThread)
 	s.handle("PATCH /api/threads/{id}", s.changeThread)
+	s.handle("GET /api/threads/{id}/subtasks", s.listSubtasks)
 	s.handle("DELETE /api/threads/{id}", s.deleteThread)
 	s.handle("GET /api/threads/{id}/messages", s.listMessages)
 }
@@ -120,13 +121,24 @@ func (s *Server) changeThread(w http.ResponseWriter, r *http.Request) error {
 	return s.getThread(w, r)
 }
 
+func (s *Server) listSubtasks(w http.ResponseWriter, r *http.Request) error {
+	writeJSON(w, http.StatusOK, events.SubtasksUpdatedPayload{Subtasks: s.runner.Subtasks(r.PathValue("id"))})
+	return nil
+}
+
 func (s *Server) deleteThread(w http.ResponseWriter, r *http.Request) error {
 	threadID := r.PathValue("id")
 	s.runner.Stop(threadID)
 	err := s.runner.WhileIdle(threadID, func() error {
 		s.background.StopThread(threadID)
-		if err := s.removeWorktreeIfAny(r.Context(), threadID, confirmsDiscard(r)); err != nil {
+		subtasks, err := s.store.Subtasks(r.Context(), threadID)
+		if err != nil {
 			return err
+		}
+		for _, id := range append(mapSlice(subtasks, func(subtask domain.Thread) string { return subtask.ID }), threadID) {
+			if err := s.removeWorktreeIfAny(r.Context(), id, confirmsDiscard(r)); err != nil {
+				return err
+			}
 		}
 		return s.store.DeleteThread(r.Context(), threadID)
 	})
