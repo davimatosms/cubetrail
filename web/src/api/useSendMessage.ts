@@ -9,7 +9,7 @@ import { useLive } from "./liveContext";
 import { queryKeys } from "./queryKeys";
 
 /** Envia para a conversa aberta ou, na primeira mensagem, cria a conversa antes. */
-export function useSendMessage(agentId: string, thread: Thread | undefined) {
+export function useSendMessage(agentId: string, thread: Thread | undefined, startsInPlanMode: boolean) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const { isConnected, sendCommand } = useLive();
@@ -21,7 +21,7 @@ export function useSendMessage(agentId: string, thread: Thread | undefined) {
     setError(null);
     try {
       if (!isConnected) throw new ApiError("No connection. Your message is still here, try again in a moment.", "offline");
-      const target = thread ?? created.current ?? (await request<Thread>("POST", "/threads", { agent_id: agentId, title: buildThreadTitle(text || (files[0]?.name ?? "")) }));
+      const target = thread ?? created.current ?? (await request<Thread>("POST", "/threads", { agent_id: agentId, title: buildThreadTitle(text || (files[0]?.name ?? "")), plan_mode: startsInPlanMode || undefined }));
       created.current = target;
       const attachments = await Promise.all(files.map((file) => uploadAttachment(target.id, file)));
       const payload = { content: text, attachment_ids: attachments.map(({ id }) => id) };

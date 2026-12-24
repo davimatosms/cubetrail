@@ -32,6 +32,11 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
     case "queue.updated":
       client.setQueryData<QueuedMessage[]>(queryKeys.queue(threadId), (payload as { messages: QueuedMessage[] }).messages);
       return;
+    case "plan_mode.changed": {
+      const { plan_mode } = payload as { plan_mode: boolean };
+      client.setQueryData<Thread[]>(queryKeys.threads, (threads) => threads?.map((thread) => (thread.id === threadId ? { ...thread, plan_mode } : thread)));
+      return;
+    }
     case "todos.updated": {
       const { todos } = payload as { todos: Todo[] };
       client.setQueryData<Thread[]>(queryKeys.threads, (threads) => threads?.map((thread) => (thread.id === threadId ? { ...thread, todos } : thread)));

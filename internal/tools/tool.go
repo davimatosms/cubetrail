@@ -50,6 +50,7 @@ type Call struct {
 	Risk    Risk
 	Details any                // Shown in the approval, such as a diff. Encoded as JSON.
 	Subject domain.RuleSubject // What the rules of the user look at. Optional.
+	IsPlan  bool               // Presents a plan, the only request accepted in plan mode.
 	Run     func(ctx context.Context) (string, error)
 }
 
@@ -63,6 +64,11 @@ func (c Call) NeedsApproval(agent domain.Agent) bool {
 	default:
 		return true
 	}
+}
+
+// ChangesNothing says whether the call is accepted in plan mode.
+func (c Call) ChangesNothing() bool {
+	return c.IsPlan || c.Risk == RiskNone || c.Action == domain.ActionReadFiles
 }
 
 // CanAlwaysAllow says whether the user may allow this call and the next equal ones at once.

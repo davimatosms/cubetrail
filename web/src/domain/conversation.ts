@@ -11,6 +11,8 @@ export interface Thread {
   updated_at: string;
   busy: boolean;
   todos?: Todo[];
+  /** Os agentes só leem até a pessoa aprovar um plano. */
+  plan_mode?: boolean;
   preview?: string;
   preview_role?: MessageRole;
 }

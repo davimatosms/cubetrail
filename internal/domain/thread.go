@@ -18,6 +18,7 @@ type Thread struct {
 	Summary         string
 	SummarizedUntil int64
 	Todos           []Todo // Steps of the work in progress.
+	PlanMode        bool   // Agents only read until the user approves a plan.
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }

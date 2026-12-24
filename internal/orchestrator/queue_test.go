@@ -149,7 +149,7 @@ func TestSteeringRestartsAnAgentLoopAfterTheTool(t *testing.T) {
 	if err := f.runner.SendQueuedNow(t.Context(), f.thread.ID, f.queue(t)[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalApproved, false); err != nil {
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: domain.ApprovalApproved}); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)

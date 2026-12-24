@@ -22,6 +22,7 @@ const (
 	MessageEnd        Type = "message.end"
 	ThreadStatus      Type = "thread.status"
 	QueueUpdated      Type = "queue.updated"
+	PlanModeChanged   Type = "plan_mode.changed"
 	TodosUpdated      Type = "todos.updated"
 	BackgroundUpdated Type = "background.updated"
 	ToolCall          Type = "tool.call"
@@ -94,6 +95,11 @@ func NewQueueUpdatedPayload(queued []domain.QueuedMessage) QueueUpdatedPayload {
 // BackgroundUpdatedPayload carries every background command of a thread, oldest first.
 type BackgroundUpdatedPayload struct {
 	Commands []tools.BackgroundCommand `json:"commands"`
+}
+
+// PlanModePayload tells whether the agents of a thread can only read.
+type PlanModePayload struct {
+	PlanMode bool `json:"plan_mode"`
 }
 
 // TodosUpdatedPayload carries every step of the work of a thread.

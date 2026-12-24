@@ -7,8 +7,8 @@ import { queryKeys } from "./queryKeys";
 export function useDecideApproval() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ approvalId, decision, always }: { approvalId: string; decision: ApprovalDecision; always?: boolean }) =>
-      request("POST", `/approvals/${approvalId}/decision`, { decision, always }),
+    mutationFn: ({ approvalId, ...answer }: { approvalId: string; decision: ApprovalDecision; always?: boolean; comment?: string }) =>
+      request("POST", `/approvals/${approvalId}/decision`, answer),
     onSettled: (_data, _error, { always }) => {
       if (always) void client.invalidateQueries({ queryKey: queryKeys.permissionRules });
       return client.invalidateQueries({ queryKey: ["approvals"] });

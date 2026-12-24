@@ -68,3 +68,23 @@ it("oferece permitir sempre só quando o servidor deixa", async () => {
   expect(await screen.findByRole("button", { name: "Approve" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Always allow" })).not.toBeInTheDocument();
 });
+
+it("mostra o plano e devolve o que a pessoa quer mudar", async () => {
+  const approval = buildApproval({ tool_name: "plan_submit", title: "Follow this plan", details: { plan: "## Steps\n\nAdd a test" } });
+  const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", buildApproval({ ...approval, status: "rejected" }));
+  const user = renderApp(server, "/agents/coder");
+  expect(await screen.findByRole("heading", { name: "Steps" })).toBeInTheDocument();
+  await user.type(screen.getByLabelText("What should change in the plan?"), "Use Go");
+  await user.click(screen.getByRole("button", { name: "Send changes" }));
+  expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "rejected", comment: "Use Go" } }]);
+});
+
+it("liga o modo plano da conversa", async () => {
+  const server = serverWithApproval().on("PATCH /api/threads/t1", buildThread("t1", "coder"));
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByRole("button", { name: "Approve" });
+  await user.click(screen.getByRole("button", { name: "Plan" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "PATCH /api/threads/t1", body: { plan_mode: true } }]));
+  server.emit("plan_mode.changed", "t1", { plan_mode: true });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Plan" })).toHaveAttribute("aria-pressed", "true"));
+});

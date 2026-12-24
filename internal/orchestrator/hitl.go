@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,11 +31,11 @@ type approvalGate struct {
 	timeout time.Duration
 
 	mu      sync.Mutex
-	waiting map[string]chan domain.ApprovalStatus // By approval ID.
+	waiting map[string]chan domain.ApprovalAnswer // By approval ID.
 }
 
 func newApprovalGate(store *memory.Store, hub *events.Hub) *approvalGate {
-	return &approvalGate{store: store, hub: hub, timeout: ApprovalTimeout, waiting: map[string]chan domain.ApprovalStatus{}}
+	return &approvalGate{store: store, hub: hub, timeout: ApprovalTimeout, waiting: map[string]chan domain.ApprovalAnswer{}}
 }
 
 // ask returns nil only when the user approved.
@@ -51,7 +52,7 @@ func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domai
 		approval.CanAlwaysAllow, approval.Rule = true, call.Subject
 	}
 	// Registered before the user can see the request, so that no answer is lost.
-	decided := make(chan domain.ApprovalStatus, 1)
+	decided := make(chan domain.ApprovalAnswer, 1)
 	g.mu.Lock()
 	g.waiting[approval.ID] = decided
 	g.mu.Unlock()
@@ -68,13 +69,13 @@ func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domai
 	timeout := time.NewTimer(g.timeout)
 	defer timeout.Stop()
 	select {
-	case status := <-decided:
-		return decisionError(status)
+	case answer := <-decided:
+		return decisionError(answer)
 	case <-ctx.Done():
 	case <-timeout.C:
 	}
 	// Whoever reaches the database first wins, the user or the expiration.
-	_, err = g.resolve(context.WithoutCancel(ctx), approval.ID, domain.ApprovalExpired, false)
+	_, err = g.resolve(context.WithoutCancel(ctx), approval.ID, domain.ApprovalAnswer{Decision: domain.ApprovalExpired})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -84,11 +85,14 @@ func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domai
 	return errors.Join(errApprovalExpired, err)
 }
 
-func decisionError(status domain.ApprovalStatus) error {
-	switch status {
+func decisionError(answer domain.ApprovalAnswer) error {
+	switch answer.Decision {
 	case domain.ApprovalApproved:
 		return nil
 	case domain.ApprovalRejected:
+		if answer.Comment != "" {
+			return fmt.Errorf("the user did not approve and answered: %s", answer.Comment)
+		}
 		return errRejected
 	default:
 		return errApprovalExpired
@@ -96,8 +100,8 @@ func decisionError(status domain.ApprovalStatus) error {
 }
 
 // resolve records a decision and wakes up the agent.
-func (g *approvalGate) resolve(ctx context.Context, id string, status domain.ApprovalStatus, always bool) (domain.Approval, error) {
-	approval, err := g.store.ResolveApproval(ctx, id, status, always)
+func (g *approvalGate) resolve(ctx context.Context, id string, answer domain.ApprovalAnswer) (domain.Approval, error) {
+	approval, err := g.store.ResolveApproval(ctx, id, answer)
 	if err != nil {
 		return domain.Approval{}, err
 	}
@@ -105,20 +109,18 @@ func (g *approvalGate) resolve(ctx context.Context, id string, status domain.App
 	decided := g.waiting[id]
 	g.mu.Unlock()
 	if decided != nil {
-		decided <- status // Never blocks: only one decision is accepted per request.
+		decided <- answer // Never blocks: only one decision is accepted per request.
 	}
 	g.hub.Publish(events.Event{Type: events.ApprovalResolved, ThreadID: approval.ThreadID, Payload: approval})
 	return approval, nil
 }
 
-// Decide applies the user's answer to a pending request. With always, the approval also
+// Decide applies the user's answer to a pending request. With Always, the approval also
 // becomes a rule for the next equal requests of the same agent.
-func (r *Runner) Decide(ctx context.Context, approvalID string, decision domain.ApprovalStatus, always bool) (domain.Approval, error) {
-	if decision != domain.ApprovalApproved && decision != domain.ApprovalRejected {
-		return domain.Approval{}, &domain.ValidationError{Field: "decision", Message: "the decision must be approved or rejected"}
+func (r *Runner) Decide(ctx context.Context, approvalID string, answer domain.ApprovalAnswer) (domain.Approval, error) {
+	answer.Comment = strings.TrimSpace(answer.Comment)
+	if err := answer.Validate(); err != nil {
+		return domain.Approval{}, err
 	}
-	if always && decision != domain.ApprovalApproved {
-		return domain.Approval{}, &domain.ValidationError{Field: "always", Message: "only an approval can be repeated"}
-	}
-	return r.approvals.resolve(ctx, approvalID, decision, always)
+	return r.approvals.resolve(ctx, approvalID, answer)
 }

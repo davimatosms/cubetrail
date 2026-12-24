@@ -52,7 +52,7 @@ func TestSimultaneousDecisionsCountOnce(t *testing.T) {
 			decision = domain.ApprovalRejected
 		}
 		group.Go(func() {
-			_, err := f.runner.Decide(t.Context(), id, decision, false)
+			_, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: decision})
 			if err == nil {
 				accepted.Add(1)
 			} else if !errors.Is(err, domain.ErrConflict) {
@@ -79,10 +79,10 @@ func TestRejectionIsToldToTheModel(t *testing.T) {
 	f, runs := newDangerousFixture(t)
 	f.send(t, "faça")
 	id := f.waitFor(t, events.ApprovalRequired)["id"].(string)
-	if _, err := f.runner.Decide(t.Context(), id, "talvez", false); err == nil {
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: "talvez"}); err == nil {
 		t.Fatal("unknown decision accepted")
 	}
-	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalRejected, false); err != nil {
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: domain.ApprovalRejected}); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
@@ -99,7 +99,7 @@ func TestApprovalsExpire(t *testing.T) {
 		if err != nil || len(approvals) != 1 || approvals[0].Status != domain.ApprovalExpired || runs.Load() != 0 {
 			t.Fatalf("approvals=%+v runs=%d err=%v", approvals, runs.Load(), err)
 		}
-		if _, err := f.runner.Decide(t.Context(), approvals[0].ID, domain.ApprovalApproved, false); !errors.Is(err, domain.ErrConflict) {
+		if _, err := f.runner.Decide(t.Context(), approvals[0].ID, domain.ApprovalAnswer{Decision: domain.ApprovalApproved}); !errors.Is(err, domain.ErrConflict) {
 			t.Fatalf("late approval: %v", err)
 		}
 	}
@@ -158,7 +158,7 @@ func TestAlwaysAllowAsksOnlyOnce(t *testing.T) {
 	if required["can_always_allow"] != true {
 		t.Fatalf("got %v", required)
 	}
-	if _, err := f.runner.Decide(t.Context(), required["id"].(string), domain.ApprovalApproved, true); err != nil {
+	if _, err := f.runner.Decide(t.Context(), required["id"].(string), domain.ApprovalAnswer{Decision: domain.ApprovalApproved, Always: true}); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
@@ -179,10 +179,10 @@ func TestRulesNeverSkipWhatAlwaysAsks(t *testing.T) {
 	f.send(t, "faça")
 	id := f.waitFor(t, events.ApprovalRequired)["id"].(string)
 	var refused *domain.ValidationError
-	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalApproved, true); !errors.As(err, &refused) {
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: domain.ApprovalApproved, Always: true}); !errors.As(err, &refused) {
 		t.Fatalf("got %v", err)
 	}
-	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalApproved, false); err != nil { // Still pending.
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: domain.ApprovalApproved}); err != nil { // Still pending.
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)

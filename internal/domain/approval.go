@@ -3,6 +3,7 @@ package domain
 import (
 	"encoding/json"
 	"time"
+	"unicode/utf8"
 )
 
 // ApprovalStatus is the state of a request for the user's permission.
@@ -15,6 +16,30 @@ const (
 	ApprovalExpired  ApprovalStatus = "expired" // Nobody answered before the turn ended.
 )
 
+// ApprovalAnswer is what the user decided about a request.
+type ApprovalAnswer struct {
+	Decision ApprovalStatus `json:"decision"`
+	Always   bool           `json:"always"`  // Approve the next equal requests too.
+	Comment  string         `json:"comment"` // Tells the agent what to do instead.
+}
+
+const maxApprovalComment = 4000
+
+// Validate checks an answer that came from the user.
+func (a ApprovalAnswer) Validate() error {
+	switch {
+	case a.Decision != ApprovalApproved && a.Decision != ApprovalRejected:
+		return invalid("decision", "the decision must be approved or rejected")
+	case a.Always && a.Decision != ApprovalApproved:
+		return invalid("always", "only an approval can be repeated")
+	case a.Comment != "" && a.Decision != ApprovalRejected:
+		return invalid("comment", "only a rejection has a comment")
+	case utf8.RuneCountInString(a.Comment) > maxApprovalComment:
+		return invalid("comment", "use up to 4000 characters")
+	}
+	return nil
+}
+
 // Approval asks the user whether an agent may do something.
 type Approval struct {
 	ID         string          `json:"id"`
@@ -26,6 +51,8 @@ type Approval struct {
 	Details    json.RawMessage `json:"details"`
 	Status     ApprovalStatus  `json:"status"`
 	CreatedAt  time.Time       `json:"created_at"`
+	// Comment is what the user wrote when rejecting.
+	Comment string `json:"comment,omitempty"`
 	// CanAlwaysAllow means that Rule can become a rule, so the user is not asked again.
 	CanAlwaysAllow bool        `json:"can_always_allow"`
 	Rule           RuleSubject `json:"-"`

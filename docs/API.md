@@ -61,9 +61,9 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | Rota | O que faz |
 |---|---|
 | `GET /api/threads` | Lista, a mais recente primeiro. `busy` diz se há agentes trabalhando, e `preview` e `preview_role` trazem o começo da última mensagem |
-| `POST /api/threads` | Cria com `{agent_id, title}` |
+| `POST /api/threads` | Cria com `{agent_id, title}`. Com `plan_mode: true`, já começa no modo plano |
 | `GET /api/threads/{id}` | Uma conversa |
-| `PATCH /api/threads/{id}` | Renomeia com `{title}` |
+| `PATCH /api/threads/{id}` | Muda só o que for enviado: `title` e `plan_mode`. No modo plano, os agentes só leem até a pessoa aprovar um plano |
 | `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
@@ -90,7 +90,7 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 |---|---|
 | `GET /api/approvals` | As que esperam resposta |
 | `GET /api/threads/{id}/approvals` | Todas de uma conversa |
-| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra |
+| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. Na recusa, `comment` diz ao agente o que fazer |
 | `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `app` (vazio: comando), `pattern` e `effect` (`allow` ou `deny`) |
 | `POST /api/permission-rules` | Cria uma regra de comando: `{agent_id, pattern, effect}`. `*` vale por qualquer texto |
 | `DELETE /api/permission-rules/{id}` | Remove a regra |
@@ -192,6 +192,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |
+| `plan_mode.changed` | `plan_mode`: se os agentes da conversa só podem ler |
 | `todos.updated` | `todos`: todos os passos do trabalho, com `text` e `status` (`pending`, `in_progress` ou `done`) |
 | `background.updated` | `commands`: todos os comandos em segundo plano da conversa |
 | `queue.updated` | `messages`: a fila inteira da conversa |

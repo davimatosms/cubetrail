@@ -13,12 +13,14 @@ interface MessageComposerProps {
   onAttach: (files: File[]) => void;
   onRemoveFile: (file: File) => void;
   isBusy: boolean;
+  isPlanMode: boolean;
+  onPlanModeChange: (isOn: boolean) => void;
   /** Devolve false quando a mensagem não saiu, para o texto não se perder. */
   onSend: (text: string) => Promise<boolean>;
   onStop: () => void;
 }
 
-export function MessageComposer({ agent, files, fileProblem, onAttach, onRemoveFile, isBusy, onSend, onStop }: MessageComposerProps) {
+export function MessageComposer({ agent, files, fileProblem, onAttach, onRemoveFile, isBusy, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -81,6 +83,15 @@ export function MessageComposer({ agent, files, fileProblem, onAttach, onRemoveF
         />
         <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach files" title="Attach files" className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:text-ink">
           <Plus size={20} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-pressed={isPlanMode}
+          onClick={() => onPlanModeChange(!isPlanMode)}
+          title="The agent only reads until you approve its plan"
+          className={`h-9 shrink-0 rounded-full px-3 text-[13px] ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
+        >
+          Plan
         </button>
         <textarea
           value={draft}

@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -11,6 +12,8 @@ import (
 )
 
 const toolPreviewLimit = 300
+
+var errPlanMode = errors.New("the conversation is in plan mode, so nothing can change yet. Only read, and present the plan to the user")
 
 // useTool runs one call and saves its result. Failures go back to the model, which can
 // correct itself; only a cancellation or a storage problem ends the turn.
@@ -41,6 +44,13 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	call, err := toolbox.Prepare(ctx, scope, request.Name, request.Arguments)
 	if err != nil {
 		return "", err
+	}
+	thread, err := r.Store.Thread(ctx, scope.ThreadID) // The user may change the mode at any time.
+	if err != nil {
+		return "", err
+	}
+	if thread.PlanMode && !call.ChangesNothing() {
+		return "", errPlanMode
 	}
 	rules, err := r.Store.PermissionRules(ctx)
 	if err != nil {

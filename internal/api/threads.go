@@ -22,13 +22,14 @@ type threadResponse struct {
 	UpdatedAt time.Time     `json:"updated_at"`
 	Busy      bool          `json:"busy"` // Agents are working on it.
 	Todos     []domain.Todo `json:"todos,omitempty"`
+	PlanMode  bool          `json:"plan_mode"`
 	// Preview is the beginning of the last message. Only in the list.
 	Preview     string             `json:"preview,omitempty"`
 	PreviewRole domain.MessageRole `json:"preview_role,omitempty"`
 }
 
 func newThreadResponse(thread domain.Thread) threadResponse {
-	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt, Todos: thread.Todos}
+	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt, Todos: thread.Todos, PlanMode: thread.PlanMode}
 }
 
 func (s *Server) describeThread(thread domain.Thread) threadResponse {
@@ -41,7 +42,7 @@ func (s *Server) registerThreadRoutes() {
 	s.handle("GET /api/threads", s.listThreads)
 	s.handle("POST /api/threads", s.createThread)
 	s.handle("GET /api/threads/{id}", s.getThread)
-	s.handle("PATCH /api/threads/{id}", s.renameThread)
+	s.handle("PATCH /api/threads/{id}", s.changeThread)
 	s.handle("DELETE /api/threads/{id}", s.deleteThread)
 	s.handle("GET /api/threads/{id}/messages", s.listMessages)
 }
@@ -74,8 +75,9 @@ func (s *Server) getThread(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) createThread(w http.ResponseWriter, r *http.Request) error {
 	var request struct {
-		AgentID string `json:"agent_id"`
-		Title   string `json:"title"`
+		AgentID  string `json:"agent_id"`
+		Title    string `json:"title"`
+		PlanMode bool   `json:"plan_mode"`
 	}
 	if err := readJSON(w, r, &request); err != nil {
 		return err
@@ -84,6 +86,7 @@ func (s *Server) createThread(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	thread.PlanMode = request.PlanMode
 	if err := s.store.CreateThread(r.Context(), thread); err != nil {
 		return err
 	}
@@ -91,19 +94,28 @@ func (s *Server) createThread(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) renameThread(w http.ResponseWriter, r *http.Request) error {
+// changeThread applies the fields that were sent.
+func (s *Server) changeThread(w http.ResponseWriter, r *http.Request) error {
 	var request struct {
-		Title string `json:"title"`
+		Title    *string `json:"title"`
+		PlanMode *bool   `json:"plan_mode"`
 	}
 	if err := readJSON(w, r, &request); err != nil {
 		return err
 	}
-	title, err := domain.ValidateThreadTitle(request.Title)
-	if err != nil {
-		return err
+	if request.Title != nil {
+		title, err := domain.ValidateThreadTitle(*request.Title)
+		if err != nil {
+			return err
+		}
+		if err := s.store.RenameThread(r.Context(), r.PathValue("id"), title); err != nil {
+			return err
+		}
 	}
-	if err := s.store.RenameThread(r.Context(), r.PathValue("id"), title); err != nil {
-		return err
+	if request.PlanMode != nil {
+		if err := s.runner.SetPlanMode(r.Context(), r.PathValue("id"), *request.PlanMode); err != nil {
+			return err
+		}
 	}
 	return s.getThread(w, r)
 }

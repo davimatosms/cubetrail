@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
+import { usePlanMode } from "../../api/planMode";
 import { useSendMessage } from "../../api/useSendMessage";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
@@ -35,7 +36,10 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
   const [chosen, setChosen] = useState<ReturnType<typeof addFiles>>({ files: [], problem: null });
-  const { sendMessage, error } = useSendMessage(agent.id, thread);
+  const [startsInPlanMode, setStartsInPlanMode] = useState(false);
+  const planMode = usePlanMode(thread?.id);
+  const { sendMessage, error: sendError } = useSendMessage(agent.id, thread, startsInPlanMode);
+  const error = sendError ?? planMode.error;
   const attach = (added: File[]) => setChosen(({ files }) => addFiles(files, added));
 
   return (
@@ -58,6 +62,8 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
           onAttach={attach}
           onRemoveFile={(file) => setChosen(({ files }) => ({ files: files.filter((other) => other !== file), problem: null }))}
           isBusy={thread?.busy ?? false}
+          isPlanMode={thread ? (thread.plan_mode ?? false) : startsInPlanMode}
+          onPlanModeChange={(isOn) => (thread ? planMode.mutate(isOn) : setStartsInPlanMode(isOn))}
           onSend={async (text) => {
             const wasSent = await sendMessage(text, chosen.files);
             if (wasSent) setChosen({ files: [], problem: null });

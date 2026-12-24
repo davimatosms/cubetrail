@@ -81,7 +81,13 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	toolbox := tools.NewToolbox(slices.Concat(r.Tools, []tools.Tool{tools.WriteTodos{Save: r.saveTodos}}, appTools))
+	own := []tools.Tool{tools.WriteTodos{Save: r.saveTodos}}
+	if current, err := r.Store.Thread(ctx, thread.ID); err != nil {
+		return "", err
+	} else if current.PlanMode {
+		own = append(own, tools.SubmitPlan{Leave: func(ctx context.Context, threadID string) error { return r.SetPlanMode(ctx, threadID, false) }})
+	}
+	toolbox := tools.NewToolbox(slices.Concat(r.Tools, own, appTools))
 	if loop, ok := selection.Provider.(llm.AgentLoop); ok {
 		return r.runAgentLoop(ctx, loop, scope, selection, toolbox, settings, limits)
 	}
@@ -235,6 +241,15 @@ func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent 
 		r.Logger.Error("failed to record the error in the conversation", "thread_id", thread.ID, "error", err)
 	}
 	return cause
+}
+
+// SetPlanMode changes, even in the middle of a turn, whether the agents can only read.
+func (r *Runner) SetPlanMode(ctx context.Context, threadID string, on bool) error {
+	if err := r.Store.SetPlanMode(ctx, threadID, on); err != nil {
+		return err
+	}
+	r.publish(events.PlanModeChanged, threadID, events.PlanModePayload{PlanMode: on})
+	return nil
 }
 
 func (r *Runner) saveTodos(ctx context.Context, threadID string, todos []domain.Todo) error {

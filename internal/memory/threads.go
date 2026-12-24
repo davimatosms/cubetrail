@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos"
+	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode"
 	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state"
 )
 
@@ -33,8 +33,8 @@ func insertThread(ctx context.Context, tx *sql.Tx, thread domain.Thread) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos)
+	_, err = tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos, thread.PlanMode)
 	if err != nil {
 		return fmt.Errorf("create conversation: %w", err)
 	}
@@ -68,7 +68,7 @@ func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]
 		var thread domain.Thread
 		var createdAt, updatedAt int64
 		var todos string
-		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos); err != nil {
+		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos, &thread.PlanMode); err != nil {
 			return nil, fmt.Errorf("read conversations: %w", err)
 		}
 		if err := json.Unmarshal([]byte(todos), &thread.Todos); err != nil {
@@ -94,6 +94,15 @@ func (s *Store) SaveSummary(ctx context.Context, threadID, summary string, until
 	result, err := s.db.ExecContext(ctx, "UPDATE threads SET summary = ?, summarized_until = ? WHERE id = ?", summary, until, threadID)
 	if err := requireAffectedRow(result, err); err != nil {
 		return fmt.Errorf("save summary: %w", err)
+	}
+	return nil
+}
+
+// SetPlanMode turns the plan mode of a conversation on or off.
+func (s *Store) SetPlanMode(ctx context.Context, threadID string, on bool) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE threads SET plan_mode = ? WHERE id = ?", on, threadID)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("change plan mode: %w", err)
 	}
 	return nil
 }

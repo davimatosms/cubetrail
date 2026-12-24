@@ -16,6 +16,8 @@ export interface Approval {
   created_at: string;
   /** "Permitir sempre" cria uma regra só para este pedido exato. */
   can_always_allow: boolean;
+  /** O que a pessoa escreveu ao recusar. */
+  comment?: string;
 }
 
 export interface ApprovalFact {
@@ -29,6 +31,8 @@ export interface ApprovalDescription {
   question: string;
   facts: ApprovalFact[];
   files: FileChange[];
+  /** Plano em Markdown, no modo plano. */
+  plan?: string;
 }
 
 /** Transforma o pedido em uma pergunta e no que a pessoa precisa conferir antes de responder. */
@@ -37,6 +41,7 @@ export function describeApproval(approval: Approval): ApprovalDescription {
   const question = `Can I ${lowerFirst(approval.title)}?`;
 
   if (isFileChange(details)) return { question, facts: [], files: [details] };
+  if (typeof details.plan === "string") return { question, facts: [], files: [], plan: details.plan };
   if (Array.isArray(details.files)) return describeCommit(question, details);
 
   const facts = Object.entries(details)

@@ -66,7 +66,7 @@ func TestAgentLoopAsksForApprovalAndRecordsEverything(t *testing.T) {
 	if runs.Load() != 0 {
 		t.Fatal("the tool ran before the approval")
 	}
-	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalApproved, false); err != nil {
+	if _, err := f.runner.Decide(t.Context(), id, domain.ApprovalAnswer{Decision: domain.ApprovalApproved}); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
