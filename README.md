@@ -6,7 +6,7 @@
 
 O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu computador. Você conversa com agentes especializados, eles dividem o trabalho entre si e pedem sua aprovação antes de alterar arquivos ou rodar comandos.
 
-> **Estado atual:** em desenvolvimento, antes da primeira versão. O servidor e a interface funcionam juntos, mas ainda não há instalador: por enquanto, é preciso compilar.
+> **Estado atual:** em desenvolvimento, antes da primeira versão. O servidor e a interface funcionam juntos, e `desktop/macos/build.sh` gera o aplicativo para Mac. Ele ainda não foi publicado: por enquanto, é preciso compilar.
 
 ![Conversa com o agente Coder](design/telas/conversa-v2.png)
 
