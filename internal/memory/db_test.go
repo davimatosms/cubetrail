@@ -98,7 +98,7 @@ func TestOpenRefusesNewerDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	db.Close()
-	if _, err := Open(t.Context(), path); err == nil || !strings.Contains(err.Error(), "mais nova") {
+	if _, err := Open(t.Context(), path); err == nil || !strings.Contains(err.Error(), "newer version") {
 		t.Fatalf("got %v", err)
 	}
 }

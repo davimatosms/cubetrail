@@ -14,7 +14,7 @@ import { DownloadModelDialog } from "./DownloadModelDialog";
 
 export function OllamaSection() {
   return (
-    <CardSection title="No seu computador">
+    <CardSection title="On your computer">
       <OllamaRows />
     </CardSection>
   );
@@ -32,21 +32,21 @@ export function OllamaRows() {
   const [removing, setRemoving] = useState<string | null>(null);
   const failure = error ?? install.error ?? models.error;
 
-  if (!status) return failure ? <RowError error={failure} /> : <CardRow Icon={Bot} title="Ollama" description="Verificando" />;
+  if (!status) return failure ? <RowError error={failure} /> : <CardRow Icon={Bot} title="Ollama" description="Checking" />;
   if (status.state !== "ready") {
     return (
       <>
         <CardRow
           Icon={Bot}
-          title={status.state === "stopped" ? "Ollama está fechado" : "Ollama não instalado"}
-          description={status.state === "stopped" ? "Abra o Ollama para usar seus modelos." : "Roda modelos de IA no próprio computador, de graça."}
+          title={status.state === "stopped" ? "Ollama is closed" : "Ollama is not installed"}
+          description={status.state === "stopped" ? "Open Ollama to use your models." : "Runs AI models on your own computer, for free."}
         >
           {status.state === "stopped" ? (
             <Button variant="secondary" onClick={() => void refetch()}>
-              Verificar de novo
+              Check again
             </Button>
           ) : (
-            <Button onClick={() => install.mutate()}>Instalar Ollama</Button>
+            <Button onClick={() => install.mutate()}>Install Ollama</Button>
           )}
         </CardRow>
         {failure && <RowError error={failure} />}
@@ -57,11 +57,11 @@ export function OllamaRows() {
   const installed = models.data ?? [];
   return (
     <>
-      <CardRow Icon={Bot} title="Ollama" isConnected description={`Rodando, ${installed.length} ${installed.length === 1 ? "modelo instalado" : "modelos instalados"}`} />
+      <CardRow Icon={Bot} title="Ollama" isConnected description={`Running, ${installed.length} ${installed.length === 1 ? "model installed" : "models installed"}`} />
       {installed.map(({ name, size_bytes }) => (
         <CardRow key={name} title={<span className="font-mono text-[13px]">{name}</span>} description={describeUse(name, agents, [settings?.simple_model, settings?.complex_model])}>
           <span className="text-[13px] text-ink-muted">{formatBytes(size_bytes)}</span>
-          <button type="button" aria-label={`Apagar ${name}`} title="Apagar modelo" onClick={() => setRemoving(name)} className="rounded-lg p-2 text-ink-muted hover:text-danger">
+          <button type="button" aria-label={`Delete ${name}`} title="Delete model" onClick={() => setRemoving(name)} className="rounded-lg p-2 text-ink-muted hover:text-danger">
             <Trash2 size={16} aria-hidden="true" />
           </button>
         </CardRow>
@@ -69,17 +69,17 @@ export function OllamaRows() {
       {downloads.map((download) => (
         <DownloadRow key={download.model} download={download} />
       ))}
-      <CardRow Icon={Download} title={installed.length > 0 ? "Instalar outro modelo" : "Escolha um modelo para começar"}>
+      <CardRow Icon={Download} title={installed.length > 0 ? "Install another model" : "Choose a model to get started"}>
         <Button variant={installed.length > 0 ? "secondary" : "primary"} onClick={() => setIsChoosing(true)}>
-          Escolher
+          Choose
         </Button>
       </CardRow>
       {failure && <RowError error={failure} />}
       {isChoosing && <DownloadModelDialog installed={installed.map(({ name }) => name)} onClose={() => setIsChoosing(false)} />}
       {removing && (
         <ConfirmDialog
-          title={`Apagar ${removing}?`}
-          confirmLabel="Apagar"
+          title={`Delete ${removing}?`}
+          confirmLabel="Delete"
           isWorking={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate(removing, { onSuccess: () => setRemoving(null) })}
@@ -88,7 +88,7 @@ export function OllamaRows() {
             setRemoving(null);
           }}
         >
-          O modelo sai do seu computador. Para usar de novo, será preciso baixar outra vez.
+          The model leaves your computer. To use it again, you will have to download it again.
         </ConfirmDialog>
       )}
     </>
@@ -102,9 +102,9 @@ function DownloadRow({ download }: { download: OllamaDownload }) {
 
   if (download.status === "failed") {
     return (
-      <CardRow title={<span className="font-mono text-[13px]">{download.model}</span>} description={<span className="text-danger">{download.error || "O download falhou"}</span>}>
+      <CardRow title={<span className="font-mono text-[13px]">{download.model}</span>} description={<span className="text-danger">{download.error || "The download failed"}</span>}>
         <Button variant="secondary" onClick={() => retry.mutate()}>
-          Tentar de novo
+          Try again
         </Button>
       </CardRow>
     );
@@ -114,9 +114,9 @@ function DownloadRow({ download }: { download: OllamaDownload }) {
       title={<span className="font-mono text-[13px]">{download.model}</span>}
       description={
         <>
-          {hasSize ? `Baixando, ${formatBytes(download.completed_bytes)} de ${formatBytes(download.total_bytes)}` : "Preparando o download"}
+          {hasSize ? `Downloading, ${formatBytes(download.completed_bytes)} of ${formatBytes(download.total_bytes)}` : "Preparing the download"}
           <progress
-            aria-label={`Download de ${download.model}`}
+            aria-label={`Download of ${download.model}`}
             value={hasSize ? download.completed_bytes : undefined}
             max={hasSize ? download.total_bytes : undefined}
             className="mt-2 block h-1.5 w-full accent-success"
@@ -125,7 +125,7 @@ function DownloadRow({ download }: { download: OllamaDownload }) {
       }
     >
       <Button variant="secondary" onClick={() => cancel.mutate()}>
-        Cancelar
+        Cancel
       </Button>
     </CardRow>
   );
@@ -133,8 +133,8 @@ function DownloadRow({ download }: { download: OllamaDownload }) {
 
 function describeUse(model: string, agents: Agent[], defaults: (ModelChoice | undefined)[]): string {
   const users = agents.filter((agent) => agent.provider === "ollama" && agent.model === model).map(({ name }) => name);
-  if (defaults.some((choice) => choice?.provider === "ollama" && choice.model === model)) users.unshift("Modelo padrão");
-  return users.length > 0 ? new Intl.ListFormat("pt-BR").format(users) : "Sem uso definido";
+  if (defaults.some((choice) => choice?.provider === "ollama" && choice.model === model)) users.unshift("Default model");
+  return users.length > 0 ? new Intl.ListFormat("en-US").format(users) : "Not in use";
 }
 
 function RowError({ error }: { error: unknown }) {

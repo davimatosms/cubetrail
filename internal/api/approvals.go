@@ -54,7 +54,7 @@ func (s *Server) decideApprovalCommand(ctx context.Context, command Command) err
 		Decision   domain.ApprovalStatus `json:"decision"`
 	}
 	if err := json.Unmarshal(command.Payload, &payload); err != nil {
-		return badRequest("payload inválido")
+		return badRequest("invalid payload")
 	}
 	_, err := s.runner.Decide(ctx, payload.ApprovalID, payload.Decision)
 	return err

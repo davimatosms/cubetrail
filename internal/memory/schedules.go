@@ -19,7 +19,7 @@ func (s *Store) CreateScheduledTask(ctx context.Context, task domain.ScheduledTa
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			task.ID, thread.ID, task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.CreatedAt.UnixMilli())
 		if err != nil {
-			return fmt.Errorf("salvar tarefa agendada: %w", err)
+			return fmt.Errorf("save scheduled task: %w", err)
 		}
 		return nil
 	})
@@ -30,7 +30,7 @@ func (s *Store) UpdateScheduledTask(ctx context.Context, task domain.ScheduledTa
 	result, err := s.db.ExecContext(ctx, "UPDATE scheduled_tasks SET title = ?, prompt = ?, cron = ?, timezone = ?, enabled = ?, next_run_at = ? WHERE id = ?",
 		task.Title, task.Prompt, task.Cron, task.Timezone, task.Enabled, optionalTime(task.NextRunAt), task.ID)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("salvar tarefa agendada: %w", err)
+		return fmt.Errorf("save scheduled task: %w", err)
 	}
 	return nil
 }
@@ -39,7 +39,7 @@ func (s *Store) UpdateScheduledTask(ctx context.Context, task domain.ScheduledTa
 func (s *Store) DeleteScheduledTask(ctx context.Context, id string) error {
 	result, err := s.db.ExecContext(ctx, "DELETE FROM scheduled_tasks WHERE id = ?", id)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("remover tarefa agendada: %w", err)
+		return fmt.Errorf("remove scheduled task: %w", err)
 	}
 	return nil
 }
@@ -51,7 +51,7 @@ func (s *Store) ScheduledTask(ctx context.Context, id string) (domain.ScheduledT
 		return domain.ScheduledTask{}, err
 	}
 	if len(tasks) == 0 {
-		return domain.ScheduledTask{}, fmt.Errorf("tarefa agendada: %w", domain.ErrNotFound)
+		return domain.ScheduledTask{}, fmt.Errorf("scheduled task: %w", domain.ErrNotFound)
 	}
 	return tasks[0], nil
 }
@@ -66,7 +66,7 @@ func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...a
 		FROM scheduled_tasks AS task JOIN threads AS thread ON thread.id = task.thread_id `+where+`
 		ORDER BY task.next_run_at IS NULL, task.next_run_at, task.created_at, task.rowid`, args...)
 	if err != nil {
-		return nil, fmt.Errorf("ler tarefas agendadas: %w", err)
+		return nil, fmt.Errorf("read scheduled tasks: %w", err)
 	}
 	defer rows.Close()
 	tasks := []domain.ScheduledTask{}
@@ -75,7 +75,7 @@ func (s *Store) queryScheduledTasks(ctx context.Context, where string, args ...a
 		var nextRunAt sql.NullInt64
 		var createdAt int64
 		if err := rows.Scan(&task.ID, &task.ThreadID, &task.AgentID, &task.Title, &task.Prompt, &task.Cron, &task.Timezone, &task.Enabled, &nextRunAt, &createdAt); err != nil {
-			return nil, fmt.Errorf("ler tarefas agendadas: %w", err)
+			return nil, fmt.Errorf("read scheduled tasks: %w", err)
 		}
 		if nextRunAt.Valid {
 			task.NextRunAt = time.UnixMilli(nextRunAt.Int64).UTC()

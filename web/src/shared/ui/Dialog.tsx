@@ -32,7 +32,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
         <h2 id={titleId} className="text-lg font-semibold wrap-anywhere">
           {title}
         </h2>
-        <button type="button" onClick={onClose} aria-label="Fechar" className="-mt-1 -mr-2 rounded-lg p-2 text-ink-muted hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 rounded-lg p-2 text-ink-muted hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </div>

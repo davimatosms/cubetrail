@@ -13,7 +13,7 @@ type AnthropicEvents struct{ stream anthropicStream }
 func (e *AnthropicEvents) Add(data []byte, onText func(string)) (*Response, error) {
 	var event anthropicEvent
 	if err := json.Unmarshal(data, &event); err != nil {
-		return nil, fmt.Errorf("resposta inesperada do provedor: %w", err)
+		return nil, fmt.Errorf("unexpected response from the provider: %w", err)
 	}
 	if event.Type == "message_start" {
 		e.stream = anthropicStream{}

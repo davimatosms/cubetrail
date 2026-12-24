@@ -44,15 +44,15 @@ func DefaultSettings() Settings {
 func (s Settings) Validate() error {
 	switch {
 	case s.MaxSteps < 1 || s.MaxSteps > maxStepsLimit:
-		return invalid("max_steps", "o limite de passos vai de 1 a 100")
+		return invalid("max_steps", "the step limit goes from 1 to 100")
 	case s.TurnTokenBudget < 1_000 || s.TurnTokenBudget > 10_000_000:
-		return invalid("turn_token_budget", "o limite de tokens vai de 1.000 a 10.000.000")
+		return invalid("turn_token_budget", "the token limit goes from 1,000 to 10,000,000")
 	case s.ToolOutputLimit < 500 || s.ToolOutputLimit > 100_000:
-		return invalid("tool_output_limit", "a saída das ferramentas vai de 500 a 100.000 caracteres")
+		return invalid("tool_output_limit", "the tool output goes from 500 to 100,000 characters")
 	case (s.SimpleModel.Provider == "") != (s.SimpleModel.Model == ""):
-		return invalid("simple_model", "informe o provedor e o modelo juntos")
+		return invalid("simple_model", "enter the provider and the model together")
 	case (s.ComplexModel.Provider == "") != (s.ComplexModel.Model == ""):
-		return invalid("complex_model", "informe o provedor e o modelo juntos")
+		return invalid("complex_model", "enter the provider and the model together")
 	}
 	return nil
 }

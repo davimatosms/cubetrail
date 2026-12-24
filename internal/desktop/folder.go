@@ -10,14 +10,14 @@ import (
 )
 
 // ErrNoFolderChooser means that this system has no chooser, so the user types the path.
-var ErrNoFolderChooser = errors.New("este sistema não abre o seletor de pastas, escreva o caminho")
+var ErrNoFolderChooser = errors.New("this system cannot open the folder picker, type the path")
 
 // ChooseFolder opens the folder chooser of the system. It returns "" when the user gives up.
 func ChooseFolder(ctx context.Context) (string, error) {
 	program, args := "zenity", []string{"--file-selection", "--directory"}
 	if runtime.GOOS == "darwin" {
 		// "activate" brings the chooser to the front of the browser.
-		program, args = "/usr/bin/osascript", []string{"-e", "activate", "-e", `POSIX path of (choose folder with prompt "Escolha a pasta do projeto")`}
+		program, args = "/usr/bin/osascript", []string{"-e", "activate", "-e", `POSIX path of (choose folder with prompt "Choose the project folder")`}
 	}
 	if _, err := exec.LookPath(program); err != nil {
 		return "", ErrNoFolderChooser
@@ -28,7 +28,7 @@ func ChooseFolder(ctx context.Context) (string, error) {
 		return "", nil // Both programs end with 1 when the user cancels.
 	}
 	if err != nil {
-		return "", fmt.Errorf("abrir o seletor de pastas: %w", err)
+		return "", fmt.Errorf("open the folder picker: %w", err)
 	}
 	return cleanChosenFolder(string(output)), nil
 }

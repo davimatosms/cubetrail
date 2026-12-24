@@ -21,7 +21,7 @@ export function ProjectPicker({ project }: { project: Project }) {
       onSuccess: ({ dir, valid, reason }) => {
         if (!dir) return;
         if (valid) update.mutate({ project_dir: dir });
-        else setRefusal(reason ?? "Esta pasta não pode ser usada.");
+        else setRefusal(reason ?? "This folder can't be used.");
       },
     });
   }
@@ -31,15 +31,15 @@ export function ProjectPicker({ project }: { project: Project }) {
     <div>
       <CardRow
         Icon={Folder}
-        title={project.dir ? <span className="font-mono text-[13px]">{project.dir}</span> : "Nenhuma pasta escolhida"}
+        title={project.dir ? <span className="font-mono text-[13px]">{project.dir}</span> : "No folder chosen"}
         description={describeProject(project)}
         isConnected={project.valid && project.git}
       >
         <Button variant="secondary" onClick={() => setIsTyping(true)}>
-          Digitar caminho
+          Type the path
         </Button>
         <Button variant={project.dir ? "secondary" : "primary"} onClick={chooseFolder} disabled={choose.isPending}>
-          {choose.isPending ? "Escolha na janela" : project.dir ? "Trocar pasta" : "Escolher pasta"}
+          {choose.isPending ? "Choose in the window" : project.dir ? "Change folder" : "Choose folder"}
         </Button>
       </CardRow>
       {failure && (
@@ -53,17 +53,17 @@ export function ProjectPicker({ project }: { project: Project }) {
 }
 
 function describeProject({ dir, valid, reason, git, branch }: Project): string {
-  if (!dir) return "Os agentes só trabalham dentro dela.";
-  if (!valid) return reason ?? "Esta pasta não pode ser usada.";
-  if (!git) return "Sem Git: os agentes trabalham direto nos arquivos.";
-  return branch ? `Projeto Git, na branch ${branch}` : "Projeto Git encontrado";
+  if (!dir) return "Agents only work inside it.";
+  if (!valid) return reason ?? "This folder can't be used.";
+  if (!git) return "No Git: agents work directly on the files.";
+  return branch ? `Git project, on branch ${branch}` : "Git project found";
 }
 
 function PathDialog({ current, onClose }: { current: string; onClose: () => void }) {
   const [dir, setDir] = useState(current);
   const inspect = useInspectProject();
   const update = useUpdateSettings();
-  const refusal = inspect.data && !inspect.data.valid ? (inspect.data.reason ?? "Esta pasta não pode ser usada.") : undefined;
+  const refusal = inspect.data && !inspect.data.valid ? (inspect.data.reason ?? "This folder can't be used.") : undefined;
 
   async function save() {
     const project = await inspect.mutateAsync(dir.trim());
@@ -73,7 +73,7 @@ function PathDialog({ current, onClose }: { current: string; onClose: () => void
   }
 
   return (
-    <Dialog title="Pasta do projeto" onClose={onClose}>
+    <Dialog title="Project folder" onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -83,7 +83,7 @@ function PathDialog({ current, onClose }: { current: string; onClose: () => void
         }}
       >
         <TextField
-          label="Caminho completo"
+          label="Full path"
           value={dir}
           onChange={(event) => {
             inspect.reset();
@@ -93,7 +93,7 @@ function PathDialog({ current, onClose }: { current: string; onClose: () => void
           autoFocus
         />
         <Button type="submit" className="self-end" disabled={dir.trim() === "" || inspect.isPending || update.isPending}>
-          Usar esta pasta
+          Use this folder
         </Button>
       </form>
     </Dialog>

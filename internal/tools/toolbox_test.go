@@ -76,7 +76,7 @@ func TestTruncateKeepsBothEnds(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 	got := Truncate("ã"+strings.Repeat("x", 100)+"é", 9)
-	if !strings.HasPrefix(got, "ãxxxxx\n") || !strings.HasSuffix(got, "\nxxé") || !strings.Contains(got, "93 caracteres") {
+	if !strings.HasPrefix(got, "ãxxxxx\n") || !strings.HasSuffix(got, "\nxxé") || !strings.Contains(got, "93 characters") {
 		t.Fatalf("got %q", got)
 	}
 }

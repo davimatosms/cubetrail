@@ -76,7 +76,7 @@ func (n *Notifier) handle(encoded []byte) {
 	defer cancel()
 	text, err := n.describe(ctx, happened)
 	if err != nil {
-		n.logger.Warn("notificação não foi preparada", "type", happened.Type, "error", err)
+		n.logger.Warn("notification was not prepared", "type", happened.Type, "error", err)
 		return
 	}
 	if text == "" {
@@ -87,7 +87,7 @@ func (n *Notifier) handle(encoded []byte) {
 		ctx, cancel := context.WithTimeout(context.Background(), showLimit)
 		defer cancel()
 		if err := n.show(ctx, title, text); err != nil {
-			n.logger.Warn("notificação não foi mostrada", "error", err)
+			n.logger.Warn("notification was not shown", "error", err)
 		}
 	})
 }
@@ -128,10 +128,10 @@ func (n *Notifier) describe(ctx context.Context, happened event) (string, error)
 	}
 	switch {
 	case waiting:
-		return fmt.Sprintf("%s espera sua aprovação.", agent.Name), nil
+		return fmt.Sprintf("%s is waiting for your approval.", agent.Name), nil
 	case failed:
-		return fmt.Sprintf("%s não conseguiu terminar.", agent.Name), nil
+		return fmt.Sprintf("%s could not finish.", agent.Name), nil
 	default:
-		return fmt.Sprintf("%s terminou uma tarefa agendada.", agent.Name), nil
+		return fmt.Sprintf("%s finished a scheduled task.", agent.Name), nil
 	}
 }

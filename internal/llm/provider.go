@@ -70,13 +70,13 @@ type APIError struct {
 func (e *APIError) Error() string {
 	switch e.StatusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return "o provedor recusou o acesso, confira a chave: " + e.Message
+		return "the provider refused access, check the key: " + e.Message
 	case http.StatusTooManyRequests:
-		return "limite de uso do provedor atingido: " + e.Message
+		return "provider usage limit reached: " + e.Message
 	case http.StatusNotFound:
-		return "modelo ou endereço não encontrado no provedor: " + e.Message
+		return "model or address not found at the provider: " + e.Message
 	default:
-		return fmt.Sprintf("erro %d do provedor: %s", e.StatusCode, e.Message)
+		return fmt.Sprintf("provider error %d: %s", e.StatusCode, e.Message)
 	}
 }
 

@@ -43,10 +43,10 @@ type CommandDetails struct {
 func (RunCommand) Spec() Spec {
 	return Spec{
 		Name:    "shell_exec",
-		Summary: "Roda um comando de shell na pasta do projeto e devolve a saída. Não aceita comandos interativos, e nada continua rodando depois que ele termina",
+		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands, and nothing keeps running after it ends",
 		Schema: json.RawMessage(`{"type":"object","properties":{
 			"command":{"type":"string"},
-			"timeout_seconds":{"type":"integer","description":"Padrão 120, máximo 600"}},"required":["command"]}`),
+			"timeout_seconds":{"type":"integer","description":"Default 120, maximum 600"}},"required":["command"]}`),
 		Core: true,
 	}
 }
@@ -61,7 +61,7 @@ func (RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (
 		return Call{}, err
 	}
 	if strings.TrimSpace(arguments.Command) == "" {
-		return Call{}, errors.New("o comando está vazio")
+		return Call{}, errors.New("the command is empty")
 	}
 	if scope.Dir == "" {
 		return Call{}, ErrNoProject
@@ -75,7 +75,7 @@ func (RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (
 		risk = RiskAlwaysAsk
 	}
 	return Call{
-		Title: "Rodar um comando", Action: domain.ActionRunCommands, Risk: risk,
+		Title: "Run a command", Action: domain.ActionRunCommands, Risk: risk,
 		Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir},
 		Run: func(ctx context.Context) (string, error) {
 			return runCommand(ctx, scope.Dir, timeout, "/bin/sh", "-c", arguments.Command)
@@ -99,7 +99,7 @@ func runCommand(ctx context.Context, dir string, timeout time.Duration, name str
 	command.WaitDelay = pipeGracePeriod
 
 	if err := command.Start(); err != nil {
-		return "", fmt.Errorf("iniciar comando: %w", err)
+		return "", fmt.Errorf("start command: %w", err)
 	}
 	err := command.Wait()
 	_ = killGroup(command.Process.Pid) // Children left in the background end here.
@@ -108,15 +108,15 @@ func runCommand(ctx context.Context, dir string, timeout time.Duration, name str
 	var exit *exec.ExitError
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return text, fmt.Errorf("o comando passou do limite de %s e foi encerrado", timeout)
+		return text, fmt.Errorf("the command passed the limit of %s and was stopped", timeout)
 	case ctx.Err() != nil:
 		return text, ctx.Err()
 	case errors.As(err, &exit):
-		return text, fmt.Errorf("o comando terminou com código %d", exit.ExitCode())
+		return text, fmt.Errorf("the command exited with code %d", exit.ExitCode())
 	case err != nil && !errors.Is(err, exec.ErrWaitDelay):
-		return text, fmt.Errorf("rodar comando: %w", err)
+		return text, fmt.Errorf("run command: %w", err)
 	case text == "":
-		return "[terminou com sucesso, sem saída]", nil
+		return "[finished successfully, no output]", nil
 	}
 	return text, nil
 }
@@ -184,7 +184,7 @@ func (b *boundedBuffer) Write(data []byte) (int, error) {
 func (b *boundedBuffer) String() string {
 	middle := ""
 	if b.dropped > 0 {
-		middle = fmt.Sprintf("\n[… %d bytes omitidos …]\n", b.dropped)
+		middle = fmt.Sprintf("\n[… %d bytes omitted …]\n", b.dropped)
 	}
 	return strings.ToValidUTF8(string(b.head)+middle+string(b.tail), "\uFFFD")
 }

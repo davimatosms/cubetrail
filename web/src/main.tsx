@@ -6,7 +6,7 @@ import { AppProviders } from "./AppProviders";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
-if (!rootElement) throw new Error("Elemento #root não encontrado no index.html");
+if (!rootElement) throw new Error("Element #root not found in index.html");
 
 createRoot(rootElement).render(
   <StrictMode>

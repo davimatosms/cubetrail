@@ -21,7 +21,7 @@ const (
 	minKeyBits     = 2048
 )
 
-var errInvalidIDToken = errors.New("a identidade recebida no login não é válida")
+var errInvalidIDToken = errors.New("the identity received in the sign-in is not valid")
 
 // Identity is who signed in.
 type Identity struct {
@@ -101,12 +101,12 @@ func findKey(ctx context.Context, client *http.Client, address, keyID string) (*
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("buscar as chaves do login: %w", err)
+		return nil, fmt.Errorf("fetch the sign-in keys: %w", err)
 	}
 	defer response.Body.Close()
 	body, err := readLimited(response.Body)
 	if err != nil || response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("buscar as chaves do login: resposta %d", response.StatusCode)
+		return nil, fmt.Errorf("fetch the sign-in keys: response %d", response.StatusCode)
 	}
 	var set struct {
 		Keys []struct {
@@ -117,7 +117,7 @@ func findKey(ctx context.Context, client *http.Client, address, keyID string) (*
 		} `json:"keys"`
 	}
 	if err := json.Unmarshal(body, &set); err != nil {
-		return nil, fmt.Errorf("buscar as chaves do login: %w", err)
+		return nil, fmt.Errorf("fetch the sign-in keys: %w", err)
 	}
 	for _, key := range set.Keys {
 		if key.Type != "RSA" || key.ID != keyID {

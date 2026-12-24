@@ -48,7 +48,7 @@ export function buildThreadTitle(firstMessage: string): string {
 
 export function describePreview(thread: Thread): string {
   if (!thread.preview) return thread.title;
-  return thread.preview_role === "user" ? `Você: ${thread.preview}` : thread.preview;
+  return thread.preview_role === "user" ? `You: ${thread.preview}` : thread.preview;
 }
 
 /** As conversas chegam ordenadas, então a primeira de cada agente é a mais recente. */

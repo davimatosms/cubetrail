@@ -30,8 +30,8 @@ func TestTokenBudgetIsSharedByTheWholeTurn(t *testing.T) {
 	calls := 0
 	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
 		calls++
-		response := llm.Response{Text: "@revisor revise", Usage: domain.Usage{TokensIn: 500, TokensOut: 100}}
-		if strings.HasPrefix(request.Messages[0].Content, "Você é Revisor") {
+		response := llm.Response{Text: "@reviewer revise", Usage: domain.Usage{TokensIn: 500, TokensOut: 100}}
+		if strings.HasPrefix(request.Messages[0].Content, "You are Reviewer") {
 			response.Text = "@coder corrija"
 		}
 		return response, nil

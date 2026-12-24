@@ -10,7 +10,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/llm"
 )
 
-var testTeam = []domain.Agent{{ID: "1", Slug: "arquiteto"}, {ID: "2", Slug: "coder"}, {ID: "3", Slug: "coder-2"}}
+var testTeam = []domain.Agent{{ID: "1", Slug: "architect"}, {ID: "2", Slug: "coder"}, {ID: "3", Slug: "coder-2"}}
 
 func slugs(agents []domain.Agent) string {
 	var names []string
@@ -22,12 +22,12 @@ func slugs(agents []domain.Agent) string {
 
 func TestRecipientsFollowMentions(t *testing.T) {
 	cases := map[string]string{
-		"faça um plano":                  "arquiteto",
+		"faça um plano":                  "architect",
 		"@coder corrija":                 "coder",
 		"peça ao @Coder-2, por favor":    "coder-2",
-		"(@coder) e @arquiteto e @coder": "coder arquiteto",
-		"escreva para eu@coder.com":      "arquiteto",
-		"@ninguem está aí?":              "arquiteto",
+		"(@coder) e @architect e @coder": "coder architect",
+		"escreva para eu@coder.com":      "architect",
+		"@ninguem está aí?":              "architect",
 	}
 	for text, want := range cases {
 		if got := slugs(recipients(text, testTeam, testTeam[0])); got != want {
@@ -42,7 +42,7 @@ func TestHandoffNeedsALineOfItsOwn(t *testing.T) {
 		"**@coder** altere o guard.go":              "coder",
 		"O @coder já fez isso.":                     "",
 		"@coder":                                    "",
-		"@arquiteto falo comigo mesmo":              "",
+		"@architect falo comigo mesmo":              "",
 	}
 	for text, want := range cases {
 		if got := slugs(handoffs(text, testTeam, testTeam[0])); got != want {
@@ -53,12 +53,12 @@ func TestHandoffNeedsALineOfItsOwn(t *testing.T) {
 
 func TestDelegationRunsTheOtherAgentAndIsRecorded(t *testing.T) {
 	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
-		if strings.HasPrefix(request.Messages[0].Content, "Você é Arquiteto") {
+		if strings.HasPrefix(request.Messages[0].Content, "You are Architect") {
 			return llm.Response{Text: "Plano feito.\n@coder execute"}, nil
 		}
 		return llm.Response{Text: "Feito."}, nil
 	}))
-	f.send(t, "@arquiteto planeje")
+	f.send(t, "@architect planeje")
 	f.waitUntilIdle(t)
 	var got []string
 	for _, message := range f.messages(t) {
@@ -73,8 +73,8 @@ func TestCircularDelegationStops(t *testing.T) {
 	answers := 0
 	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
 		answers++
-		if strings.HasPrefix(request.Messages[0].Content, "Você é Coder") {
-			return llm.Response{Text: "@revisor revise"}, nil
+		if strings.HasPrefix(request.Messages[0].Content, "You are Coder") {
+			return llm.Response{Text: "@reviewer revise"}, nil
 		}
 		return llm.Response{Text: "@coder corrija"}, nil
 	}))

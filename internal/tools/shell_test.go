@@ -18,10 +18,10 @@ func TestCommandReportsOutputAndExitCode(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 	got, err := use(t, RunCommand{}, scope, args{"command": "echo parcial; exit 3"})
-	if err == nil || !strings.Contains(err.Error(), "código 3") || got != "parcial\n" {
+	if err == nil || !strings.Contains(err.Error(), "code 3") || got != "parcial\n" {
 		t.Fatalf("got %q, %v", got, err)
 	}
-	if got, err := use(t, RunCommand{}, scope, args{"command": "cat"}); err != nil || !strings.Contains(got, "sem saída") {
+	if got, err := use(t, RunCommand{}, scope, args{"command": "cat"}); err != nil || !strings.Contains(got, "no output") {
 		t.Fatalf("command waiting for input: %q, %v", got, err)
 	}
 }
@@ -56,7 +56,7 @@ func TestNoChildSurvivesTheCommand(t *testing.T) {
 	t.Run("timeout", func(t *testing.T) {
 		scope := newProject(t, nil)
 		_, err := use(t, RunCommand{}, scope, args{"command": spawnChild + "wait", "timeout_seconds": 1})
-		if err == nil || !strings.Contains(err.Error(), "limite") {
+		if err == nil || !strings.Contains(err.Error(), "limit") {
 			t.Fatalf("got %v", err)
 		}
 		requireDead(t, waitForChild(t, scope))
@@ -105,7 +105,7 @@ func TestHugeOutputStaysBounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) > 3*boundedHalf+100 || !strings.HasPrefix(got, "inicio") || !strings.HasSuffix(got, "final\n") || !strings.Contains(got, "omitidos") {
+	if len(got) > 3*boundedHalf+100 || !strings.HasPrefix(got, "inicio") || !strings.HasSuffix(got, "final\n") || !strings.Contains(got, "omitted") {
 		t.Fatalf("got %d bytes", len(got))
 	}
 }

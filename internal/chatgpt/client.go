@@ -44,11 +44,11 @@ const (
 
 var (
 	// ErrSignedOut means that the user has to sign in.
-	ErrSignedOut = errors.New("entre com o ChatGPT em Configurações para usar o seu plano")
+	ErrSignedOut = errors.New("sign in with ChatGPT in Settings to use your plan")
 	// ErrPlanDisabled means that the user signed in without allowing the use of the plan.
-	ErrPlanDisabled = errors.New("o uso do plano do ChatGPT não foi autorizado, entre de novo e permita")
+	ErrPlanDisabled = errors.New("use of the ChatGPT plan was not authorized, sign in again and allow it")
 
-	errOtherAccount = errors.New("a conta escolhida não é a mesma de antes, use a opção de entrar com outra conta")
+	errOtherAccount = errors.New("this is not the same account as before, use the option to sign in with another account")
 )
 
 // finalRefreshErrors mean that the refresh token will never work again.
@@ -128,7 +128,7 @@ func (c *Client) load() (account, error) {
 	}
 	var saved account
 	if json.Unmarshal([]byte(content), &saved) != nil {
-		return account{}, errors.New("a conta do ChatGPT guardada no cofre está ilegível, entre de novo com outra conta")
+		return account{}, errors.New("the ChatGPT account saved in the vault is unreadable, sign in again with another account")
 	}
 	return saved, nil
 }
@@ -208,7 +208,7 @@ func (c *Client) login(ctx context.Context, otherAccount bool) error {
 		return err
 	}
 	if issuer := answer.Get("iss"); issuer != "" && issuer != c.endpoints.issuer {
-		return errors.New("a resposta do login veio de outro servidor")
+		return errors.New("the sign-in answer came from another server")
 	}
 
 	tokens, err := oauth.RequestTokens(ctx, c.http, c.endpoints.token, url.Values{
@@ -226,7 +226,7 @@ func (c *Client) login(ctx context.Context, otherAccount bool) error {
 		return errOtherAccount
 	}
 	if tokens.RefreshToken == "" {
-		return errors.New("o login não permitiu manter a conta conectada")
+		return errors.New("the sign-in did not allow the account to stay connected")
 	}
 
 	c.session.Lock()
@@ -248,7 +248,7 @@ func (c *Client) login(ctx context.Context, otherAccount bool) error {
 func issuedClientID(received, saved string, firstTime bool) (string, error) {
 	switch {
 	case firstTime && (received == "" || received == registrationClientID):
-		return "", errors.New("o ChatGPT não concluiu o registro do CubeTrail")
+		return "", errors.New("ChatGPT did not finish registering CubeTrail")
 	case firstTime:
 		return received, nil
 	case received != "" && received != saved:
@@ -374,12 +374,12 @@ func (c *Client) Models(ctx context.Context) ([]Model, error) {
 	request.Header.Set("Authorization", "Bearer "+token)
 	response, err := c.http.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("listar modelos do ChatGPT: %w", err)
+		return nil, fmt.Errorf("list ChatGPT models: %w", err)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxModelsBytes))
 	if err != nil {
-		return nil, fmt.Errorf("listar modelos do ChatGPT: %w", err)
+		return nil, fmt.Errorf("list ChatGPT models: %w", err)
 	}
 	if response.StatusCode != http.StatusOK {
 		err := llm.NewAPIError(response.StatusCode, body, token)
@@ -394,7 +394,7 @@ func (c *Client) Models(ctx context.Context) ([]Model, error) {
 		} `json:"models"`
 	}
 	if err := json.Unmarshal(body, &list); err != nil {
-		return nil, fmt.Errorf("listar modelos do ChatGPT: %w", err)
+		return nil, fmt.Errorf("list ChatGPT models: %w", err)
 	}
 	models := []Model{}
 	for _, model := range list.Models {

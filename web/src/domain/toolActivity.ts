@@ -1,19 +1,19 @@
 import type { ToolCall } from "./conversation";
 import { getFileName } from "./fileChange";
 
-/** O que a ferramenta fez, em português. Recebe o alvo quando existe um. */
+/** O que a ferramenta fez, em inglês. Recebe o alvo quando existe um. */
 const DESCRIPTIONS: Record<string, (target: string) => string> = {
-  fs_read: (target) => `Leu ${target}`,
-  fs_list: (target) => `Listou ${target || "a pasta do projeto"}`,
-  fs_search: (target) => `Procurou ${target}`,
-  fs_write: (target) => `Escreveu ${target}`,
-  fs_edit: (target) => `Alterou ${target}`,
-  shell_exec: (target) => `Rodou ${target}`,
-  git_status: () => "Viu o estado do Git",
-  git_diff: () => "Viu as alterações do Git",
-  git_commit: () => "Fez um commit",
-  git_push: () => "Enviou os commits",
-  memory_save: () => "Guardou na memória",
+  fs_read: (target) => `Read ${target}`,
+  fs_list: (target) => `Listed ${target || "the project folder"}`,
+  fs_search: (target) => `Searched for ${target}`,
+  fs_write: (target) => `Wrote ${target}`,
+  fs_edit: (target) => `Changed ${target}`,
+  shell_exec: (target) => `Ran ${target}`,
+  git_status: () => "Checked the Git status",
+  git_diff: () => "Checked the Git changes",
+  git_commit: () => "Made a commit",
+  git_push: () => "Pushed the commits",
+  memory_save: () => "Saved to memory",
 };
 
 /** Carregar uma ferramenta é um detalhe interno, que não interessa a quem conversa. */
@@ -28,7 +28,7 @@ export function describeToolCall(call: ToolCall): string {
   if (describe) return describe(findTarget(call.arguments));
   // Ferramentas de apps chegam como "app__ferramenta".
   const [app, tool] = call.name.split("__");
-  return tool ? `Usou ${tool} em ${app}` : `Usou ${call.name}`;
+  return tool ? `Used ${tool} in ${app}` : `Used ${call.name}`;
 }
 
 function findTarget(args: unknown): string {

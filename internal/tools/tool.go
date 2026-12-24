@@ -71,7 +71,7 @@ type Tool interface {
 }
 
 // ErrNoProject means the tool needs a folder and the agent has none.
-var ErrNoProject = errors.New("nenhuma pasta de projeto disponível para este agente")
+var ErrNoProject = errors.New("no project folder available for this agent")
 
 // decodeArguments is strict, so that the model learns about misspelled fields.
 func decodeArguments[T any](raw json.RawMessage) (T, error) {
@@ -79,10 +79,10 @@ func decodeArguments[T any](raw json.RawMessage) (T, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&arguments); err != nil {
-		return arguments, fmt.Errorf("argumentos inválidos: %w", err)
+		return arguments, fmt.Errorf("invalid arguments: %w", err)
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return arguments, errors.New("argumentos inválidos: envie um único objeto JSON")
+		return arguments, errors.New("invalid arguments: send a single JSON object")
 	}
 	return arguments, nil
 }
@@ -96,5 +96,5 @@ func Truncate(text string, limit int) string {
 	}
 	head := limit * 2 / 3
 	tail := limit - head
-	return fmt.Sprintf("%s\n[… %d caracteres omitidos …]\n%s", string(runes[:head]), len(runes)-limit, string(runes[len(runes)-tail:]))
+	return fmt.Sprintf("%s\n[… %d characters omitted …]\n%s", string(runes[:head]), len(runes)-limit, string(runes[len(runes)-tail:]))
 }

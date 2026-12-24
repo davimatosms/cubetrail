@@ -18,10 +18,10 @@ import (
 )
 
 // ErrThreadBusy means an agent is still working in the thread.
-var ErrThreadBusy = fmt.Errorf("um agente ainda está trabalhando nesta conversa: %w", domain.ErrConflict)
+var ErrThreadBusy = fmt.Errorf("an agent is still working in this conversation: %w", domain.ErrConflict)
 
 // ErrStopped means that the user or the shutdown interrupted the turn.
-var ErrStopped = errors.New("interrompido")
+var ErrStopped = errors.New("interrupted")
 
 // ModelResolver finds the model that answers for an agent.
 type ModelResolver interface {
@@ -82,7 +82,7 @@ func (r *Runner) Send(ctx context.Context, threadID, text string) error {
 func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return nil, &domain.ValidationError{Field: "content", Message: "escreva uma mensagem"}
+		return nil, &domain.ValidationError{Field: "content", Message: "write a message"}
 	}
 	thread, err := r.Store.Thread(ctx, threadID)
 	if err != nil {

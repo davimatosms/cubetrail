@@ -135,7 +135,7 @@ func (s *Server) listMessages(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if limit < 1 || limit > maxMessagePage {
-		return badRequest("limit vai de 1 a 200")
+		return badRequest("limit goes from 1 to 200")
 	}
 	threadID := r.PathValue("id")
 	if _, err := s.store.Thread(r.Context(), threadID); err != nil {
@@ -161,7 +161,7 @@ func queryNumber(r *http.Request, name string, fallback int64) (int64, error) {
 	}
 	number, err := strconv.ParseInt(value, 10, 64)
 	if err != nil || number < 0 {
-		return 0, badRequest(name + " precisa ser um número positivo")
+		return 0, badRequest(name + " must be a positive number")
 	}
 	return number, nil
 }

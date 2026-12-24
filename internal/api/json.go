@@ -75,19 +75,19 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 // readJSON decodes exactly one JSON object and refuses unknown fields.
 func readJSON(w http.ResponseWriter, r *http.Request, target any) error {
 	if mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mediaType != "application/json" {
-		return &apiError{Status: http.StatusUnsupportedMediaType, Code: "unsupported_media_type", Message: "envie o corpo como application/json"}
+		return &apiError{Status: http.StatusUnsupportedMediaType, Code: "unsupported_media_type", Message: "send the body as application/json"}
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return &apiError{Status: http.StatusRequestEntityTooLarge, Code: "too_large", Message: "conteúdo grande demais"}
+			return &apiError{Status: http.StatusRequestEntityTooLarge, Code: "too_large", Message: "content too large"}
 		}
-		return badRequest("JSON inválido: " + err.Error())
+		return badRequest("invalid JSON: " + err.Error())
 	}
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return badRequest("envie um único objeto JSON")
+		return badRequest("send a single JSON object")
 	}
 	return nil
 }

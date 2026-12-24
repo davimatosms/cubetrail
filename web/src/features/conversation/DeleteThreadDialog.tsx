@@ -16,8 +16,8 @@ export function DeleteThreadDialog({ agentId, thread, onClose }: { agentId: stri
   });
 
   return (
-    <ConfirmDialog title={`Apagar “${thread.title}”?`} confirmLabel={hasUnsavedWork ? "Apagar e perder as mudanças" : "Apagar"} isWorking={isWorking} error={error} onConfirm={confirm} onClose={onClose}>
-      {hasUnsavedWork ? "Esta conversa tem mudanças em arquivos que ainda não estão em um commit. Elas serão perdidas para sempre." : "As mensagens serão apagadas para sempre."}
+    <ConfirmDialog title={`Delete “${thread.title}”?`} confirmLabel={hasUnsavedWork ? "Delete and lose the changes" : "Delete"} isWorking={isWorking} error={error} onConfirm={confirm} onClose={onClose}>
+      {hasUnsavedWork ? "This conversation has file changes that are not in a commit yet. They will be lost forever." : "Its messages will be deleted forever."}
     </ConfirmDialog>
   );
 }

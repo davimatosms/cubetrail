@@ -63,9 +63,9 @@ func TestOnlyChosenEventsNotifyWithoutContent(t *testing.T) {
 		want        []string
 	}{
 		{domain.NotificationSettings{}, nil},
-		{domain.NotificationSettings{NeedsApproval: true}, []string{"Coder espera sua aprovação."}},
-		{domain.NotificationSettings{Failure: true}, []string{"Coder não conseguiu terminar."}},
-		{domain.NotificationSettings{ScheduleDone: true}, []string{"Revisor terminou uma tarefa agendada."}},
+		{domain.NotificationSettings{NeedsApproval: true}, []string{"Coder is waiting for your approval."}},
+		{domain.NotificationSettings{Failure: true}, []string{"Coder could not finish."}},
+		{domain.NotificationSettings{ScheduleDone: true}, []string{"Reviewer finished a scheduled task."}},
 	} {
 		shown := shownFor(t, test.preferences)
 		if !slices.Equal(shown, test.want) || strings.Contains(strings.Join(shown, ""), "segredo") {

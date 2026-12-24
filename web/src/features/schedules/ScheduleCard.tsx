@@ -32,21 +32,21 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
             </p>
           </div>
         </div>
-        <Detail label="Próxima">{schedule.next_run_at ? formatMoment(new Date(schedule.next_run_at), new Date()) : <span className="text-ink-muted">Pausada</span>}</Detail>
-        <Detail label="Última vez">
+        <Detail label="Next">{schedule.next_run_at ? formatMoment(new Date(schedule.next_run_at), new Date()) : <span className="text-ink-muted">Paused</span>}</Detail>
+        <Detail label="Last run">
           <LastRun schedule={schedule} threadPath={threadPath} />
         </Detail>
         <div className="flex items-center gap-4">
-          <Switch label={`${schedule.title} ativa`} isOn={schedule.enabled} disabled={update.isPending} onChange={(enabled) => update.mutate({ ...schedule, enabled })} />
-          <Menu label={`Opções de ${schedule.title}`} align="right" trigger={<Ellipsis size={20} aria-hidden="true" />} triggerClassName="rounded-lg p-2 text-ink-muted hover:text-ink">
+          <Switch label={`${schedule.title} active`} isOn={schedule.enabled} disabled={update.isPending} onChange={(enabled) => update.mutate({ ...schedule, enabled })} />
+          <Menu label={`Options for ${schedule.title}`} align="right" trigger={<Ellipsis size={20} aria-hidden="true" />} triggerClassName="rounded-lg p-2 text-ink-muted hover:text-ink">
             <MenuItem onSelect={() => void navigate(threadPath)}>
-              <MessageSquare size={16} aria-hidden="true" /> Abrir conversa
+              <MessageSquare size={16} aria-hidden="true" /> Open conversation
             </MenuItem>
             <MenuItem onSelect={() => setOpenDialog("edit")}>
-              <Pencil size={16} aria-hidden="true" /> Editar
+              <Pencil size={16} aria-hidden="true" /> Edit
             </MenuItem>
             <MenuItem isDanger onSelect={() => setOpenDialog("delete")}>
-              <Trash2 size={16} aria-hidden="true" /> Apagar
+              <Trash2 size={16} aria-hidden="true" /> Delete
             </MenuItem>
           </Menu>
         </div>
@@ -58,8 +58,8 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
       )}
       {openDialog === "edit" && <ScheduleDialog agents={[agent]} schedule={schedule} onClose={() => setOpenDialog(null)} />}
       {openDialog === "delete" && (
-        <ConfirmDialog title={`Apagar ${schedule.title}?`} confirmLabel="Apagar" isWorking={remove.isPending} error={remove.error} onConfirm={() => remove.mutate(undefined)} onClose={() => setOpenDialog(null)}>
-          A tarefa não roda mais. A conversa com as respostas dela continua guardada.
+        <ConfirmDialog title={`Delete ${schedule.title}?`} confirmLabel="Delete" isWorking={remove.isPending} error={remove.error} onConfirm={() => remove.mutate(undefined)} onClose={() => setOpenDialog(null)}>
+          The task will not run again. The conversation with its answers is kept.
         </ConfirmDialog>
       )}
     </li>
@@ -76,13 +76,13 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function LastRun({ schedule: { last_run: run }, threadPath }: { schedule: Schedule; threadPath: string }) {
-  if (!run) return <span className="text-ink-muted">Ainda não rodou</span>;
-  if (run.status === "running") return "Rodando agora";
+  if (!run) return <span className="text-ink-muted">Has not run yet</span>;
+  if (run.status === "running") return "Running now";
   if (run.status === "waiting_approval") {
     return (
       <Link to={threadPath} className="text-attention hover:underline">
         <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-attention" />
-        Esperando sua resposta
+        Waiting for your answer
       </Link>
     );
   }
@@ -90,7 +90,7 @@ function LastRun({ schedule: { last_run: run }, threadPath }: { schedule: Schedu
   const Icon = isDone ? Check : X;
   return (
     <span title={run.error} className="flex items-center gap-1.5">
-      <Icon size={16} aria-label={isDone ? "Deu certo" : run.status === "failed" ? "Falhou" : "Interrompida"} className={`shrink-0 ${isDone ? "text-success" : "text-danger"}`} />
+      <Icon size={16} aria-label={isDone ? "Succeeded" : run.status === "failed" ? "Failed" : "Interrupted"} className={`shrink-0 ${isDone ? "text-success" : "text-danger"}`} />
       {formatMoment(new Date(run.started_at), new Date())}
     </span>
   );

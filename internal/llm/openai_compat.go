@@ -12,13 +12,13 @@ import (
 )
 
 // ErrIncompleteResponse means the connection closed before the model finished.
-var ErrIncompleteResponse = errors.New("a resposta do provedor foi interrompida antes do fim")
+var ErrIncompleteResponse = errors.New("the provider's answer was cut off before the end")
 
 var (
 	// ErrResponseTooLong means that the model reached its output limit.
-	ErrResponseTooLong = errors.New("a resposta passou do tamanho máximo do modelo e foi cortada")
+	ErrResponseTooLong = errors.New("the answer passed the model's maximum size and was cut")
 	// ErrRefused means that the provider's safety rules blocked the answer.
-	ErrRefused = errors.New("o provedor recusou este pedido por regras de segurança")
+	ErrRefused = errors.New("the provider refused this request because of safety rules")
 )
 
 // OpenAICompatible talks to any server with the OpenAI chat completions API,
@@ -118,7 +118,7 @@ func (p *OpenAICompatible) Stream(ctx context.Context, request Request, onText f
 		}
 		var chunk openAIChunk
 		if err := json.Unmarshal(data, &chunk); err != nil {
-			return fmt.Errorf("resposta inesperada do provedor: %w", err)
+			return fmt.Errorf("unexpected response from the provider: %w", err)
 		}
 		if len(chunk.Error) > 0 && string(chunk.Error) != "null" {
 			return &APIError{StatusCode: http.StatusOK, Message: cleanErrorMessage(errorMessage(data), p.apiKey)}

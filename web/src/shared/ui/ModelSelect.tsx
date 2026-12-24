@@ -18,7 +18,7 @@ export function ModelSelect({ label, value, emptyLabel, onChange, className }: M
   return (
     <Select aria-label={label} value={current} onChange={(event) => onChange(decodeModelChoice(event.target.value))} className={className}>
       <option value="">{emptyLabel}</option>
-      {current && !isListed && <option value={current}>{value.model} (indisponível agora)</option>}
+      {current && !isListed && <option value={current}>{value.model} (unavailable right now)</option>}
       {groups.map(({ provider, label: groupLabel, models }) => (
         <optgroup key={provider} label={groupLabel}>
           {models.map(({ name, label: modelLabel }) => (

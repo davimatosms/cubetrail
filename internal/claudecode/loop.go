@@ -48,7 +48,7 @@ func (a *answerCollector) OnAnswer(response llm.Response) error {
 }
 
 func (a *answerCollector) UseTool(context.Context, domain.ToolCall) (llm.ToolOutput, error) {
-	return llm.ToolOutput{}, errors.New("nenhuma ferramenta disponível")
+	return llm.ToolOutput{}, errors.New("no tools available")
 }
 
 // RunLoop implements llm.AgentLoop.
@@ -60,7 +60,7 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 	// An empty folder of its own keeps project settings and hooks out of the run.
 	dir, err := os.MkdirTemp("", "cubetrail-claude-")
 	if err != nil {
-		return fmt.Errorf("preparar o Claude Code: %w", err)
+		return fmt.Errorf("prepare Claude Code: %w", err)
 	}
 	defer os.RemoveAll(dir)
 
@@ -89,10 +89,10 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 	command.Stderr = &errorOutput
 	output, err := command.StdoutPipe()
 	if err != nil {
-		return fmt.Errorf("iniciar o Claude Code: %w", err)
+		return fmt.Errorf("start Claude Code: %w", err)
 	}
 	if err := command.Start(); err != nil {
-		return fmt.Errorf("iniciar o Claude Code: %w", err)
+		return fmt.Errorf("start Claude Code: %w", err)
 	}
 	result, readErr := readOutput(output, server, handler)
 	if readErr != nil {
@@ -104,7 +104,7 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 	case ctx.Err() != nil:
 		return context.Cause(ctx)
 	case result == nil:
-		return fmt.Errorf("o Claude Code parou antes de terminar: %s", cmpText(errorOutput.String(), fmt.Sprint(waitErr)))
+		return fmt.Errorf("Claude Code stopped before finishing: %s", cmpText(errorOutput.String(), fmt.Sprint(waitErr)))
 	default:
 		return result.err()
 	}
@@ -128,7 +128,7 @@ func writeRunFiles(dir string, server *toolServer, system string) ([]string, err
 	}
 	configFile, systemFile := filepath.Join(dir, "mcp.json"), filepath.Join(dir, "system.txt")
 	if err := errors.Join(os.WriteFile(configFile, config, 0o600), os.WriteFile(systemFile, []byte(system), 0o600)); err != nil {
-		return nil, fmt.Errorf("preparar o Claude Code: %w", err)
+		return nil, fmt.Errorf("prepare Claude Code: %w", err)
 	}
 	return []string{
 		"-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--no-session-persistence",
@@ -144,25 +144,25 @@ func writeRunFiles(dir string, server *toolServer, system string) ([]string, err
 func splitPrompt(messages []llm.Message) (system, conversation string) {
 	var instructions []string
 	var lines strings.Builder
-	lines.WriteString("Continue a conversa abaixo, com uma mensagem JSON por linha. \"você\" são as suas respostas anteriores. Responda à última mensagem, em texto comum.\n\n")
+	lines.WriteString("Continue the conversation below, with one JSON message per line. \"you\" marks your own earlier answers. Answer the last message, in plain text.\n\n")
 	encoder := json.NewEncoder(&lines)
 	encoder.SetEscapeHTML(false)
 	for _, message := range messages {
 		entry := struct {
-			From    string            `json:"de"`
-			Text    string            `json:"texto,omitempty"`
-			Actions []domain.ToolCall `json:"acoes,omitempty"`
+			From    string            `json:"from"`
+			Text    string            `json:"text,omitempty"`
+			Actions []domain.ToolCall `json:"actions,omitempty"`
 		}{Text: message.Content, Actions: message.ToolCalls}
 		switch message.Role {
 		case llm.RoleSystem:
 			instructions = append(instructions, message.Content)
 			continue
 		case llm.RoleAssistant:
-			entry.From = "você"
+			entry.From = "you"
 		case llm.RoleTool:
-			entry.From = "resultado de " + message.ToolCallID
+			entry.From = "result of " + message.ToolCallID
 		default:
-			entry.From = "usuário"
+			entry.From = "user"
 		}
 		_ = encoder.Encode(entry) // These types and this writer never fail.
 	}
@@ -181,7 +181,7 @@ func (r *runResult) err() error {
 	case r.Subtype == "error_max_turns":
 		return llm.ErrStepLimit
 	case r.IsError || r.Subtype != "success":
-		return fmt.Errorf("o Claude Code não terminou: %s", cmpText(r.Result, r.Subtype))
+		return fmt.Errorf("Claude Code did not finish: %s", cmpText(r.Result, r.Subtype))
 	}
 	return nil
 }
@@ -199,7 +199,7 @@ func readOutput(output io.Reader, server *toolServer, handler llm.LoopHandler) (
 			runResult
 		}
 		if err := json.Unmarshal(lines.Bytes(), &line); err != nil {
-			return nil, fmt.Errorf("resposta inesperada do Claude Code: %w", err)
+			return nil, fmt.Errorf("unexpected response from Claude Code: %w", err)
 		}
 		switch line.Type {
 		case "result":

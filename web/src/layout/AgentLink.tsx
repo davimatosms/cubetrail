@@ -21,7 +21,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser }: AgentLinkPr
         <Mascot agent={agent} size={38} />
         {isWaitingForUser && (
           <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-canvas bg-attention">
-            <span className="sr-only">Esperando sua resposta</span>
+            <span className="sr-only">Waiting for your answer</span>
           </span>
         )}
       </span>
@@ -31,7 +31,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser }: AgentLinkPr
           {latestThread && <span className="shrink-0 text-xs text-ink-muted">{formatActivityTime(new Date(latestThread.updated_at), new Date())}</span>}
         </span>
         <span className="block truncate text-xs text-ink-muted">
-          {latestThread?.busy ? "Trabalhando…" : latestThread ? describePreview(latestThread) : agent.role}
+          {latestThread?.busy ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
         </span>
       </span>
     </NavLink>

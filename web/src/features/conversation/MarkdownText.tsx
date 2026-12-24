@@ -8,7 +8,7 @@ const COMPONENTS: Components = {
     </a>
   ),
   // O texto vem de um modelo: uma imagem poderia avisar outro site de que a conversa foi aberta.
-  img: ({ alt }) => <span className="text-ink-muted">[imagem: {alt}]</span>,
+  img: ({ alt }) => <span className="text-ink-muted">[image: {alt}]</span>,
 };
 
 /** HTML dentro do texto aparece como texto, porque react-markdown não o interpreta. */

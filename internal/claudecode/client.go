@@ -33,9 +33,9 @@ func Models() []string { return []string{"default", "opus", "sonnet", "haiku"} }
 
 var (
 	// ErrNotInstalled means that the program was not found.
-	ErrNotInstalled = errors.New("o Claude Code não está instalado")
+	ErrNotInstalled = errors.New("Claude Code is not installed")
 	// ErrLoginInProgress means that the browser is already waiting for the user.
-	ErrLoginInProgress = errors.New("o login do Claude Code já está aberto no navegador")
+	ErrLoginInProgress = errors.New("the Claude Code sign-in is already open in the browser")
 )
 
 // Status says whether agents can use the plan of the user.
@@ -94,7 +94,7 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 	}
 	// Being signed out also exits with an error, so the answer matters more than the code.
 	if err := json.Unmarshal(output, &reply); err != nil {
-		return Status{}, fmt.Errorf("consultar o login do Claude Code: %w", errors.Join(runErr, err))
+		return Status{}, fmt.Errorf("check the Claude Code sign-in: %w", errors.Join(runErr, err))
 	}
 	return Status{Installed: true, SignedIn: reply.LoggedIn, Plan: reply.SubscriptionType}, nil
 }
@@ -109,7 +109,7 @@ func (c *Client) StartLogin() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
-		return errors.New("o CubeTrail está fechando")
+		return errors.New("CubeTrail is closing")
 	}
 	if c.cancel != nil {
 		return ErrLoginInProgress
@@ -118,7 +118,7 @@ func (c *Client) StartLogin() error {
 	command := newCommand(ctx, program, "auth", "login")
 	if err := command.Start(); err != nil {
 		cancel()
-		return fmt.Errorf("abrir o login do Claude Code: %w", err)
+		return fmt.Errorf("open the Claude Code sign-in: %w", err)
 	}
 	c.cancel = cancel
 	c.logins.Go(func() {

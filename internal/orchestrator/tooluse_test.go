@@ -45,7 +45,7 @@ func TestToolResultsAndMistakesGoBackToTheModel(t *testing.T) {
 	f.waitUntilIdle(t)
 
 	second := requests[1].Messages[len(requests[1].Messages)-1]
-	if second.Role != llm.RoleTool || !strings.Contains(second.Content, "argumentos inválidos") {
+	if second.Role != llm.RoleTool || !strings.Contains(second.Content, "invalid arguments") {
 		t.Fatalf("the model did not see its mistake: %+v", second)
 	}
 	learned, err := f.runner.Identities.Read("coder", memory.MemoryFile)
@@ -61,7 +61,7 @@ func TestStepLimitStopsTheAgent(t *testing.T) {
 		return callTool("memory_save", fmt.Sprintf(`{"note":"passo %d"}`, calls)), nil
 	}))
 	f.send(t, "comece")
-	if reason := f.waitFor(t, events.AgentError)["reason"]; !strings.Contains(reason.(string), "limite") {
+	if reason := f.waitFor(t, events.AgentError)["reason"]; !strings.Contains(reason.(string), "limit") {
 		t.Fatalf("got %v", reason)
 	}
 	if calls != domain.DefaultMaxSteps {

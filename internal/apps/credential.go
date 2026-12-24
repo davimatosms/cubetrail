@@ -54,7 +54,7 @@ func (m *Manager) load(connectionID string) (credential, error) {
 		return saved, err
 	}
 	if json.Unmarshal([]byte(encoded), &saved) != nil {
-		return credential{}, errors.New("o acesso guardado do app está ilegível, conecte de novo")
+		return credential{}, errors.New("the saved access to the app is unreadable, connect again")
 	}
 	return saved, nil
 }
@@ -96,7 +96,7 @@ func (m *Manager) token(ctx context.Context, connection domain.Connection) (stri
 		return "", errors.Join(signedOut(connection), m.save(connection.ID, saved))
 	}
 	if err != nil {
-		return "", fmt.Errorf("%w: renovar o acesso a %s: %w", ErrUnavailable, connection.Name, err)
+		return "", fmt.Errorf("%w: renew access to %s: %w", ErrUnavailable, connection.Name, err)
 	}
 	if tokens.RefreshToken != "" && tokens.RefreshToken != saved.RefreshToken {
 		saved.RefreshToken = tokens.RefreshToken
@@ -113,7 +113,7 @@ func (m *Manager) token(ctx context.Context, connection domain.Connection) (stri
 }
 
 func signedOut(connection domain.Connection) error {
-	return fmt.Errorf("%w: o login de %s expirou, entre de novo em Plugins", ErrUnavailable, connection.Name)
+	return fmt.Errorf("%w: the sign-in to %s expired, sign in again in Plugins", ErrUnavailable, connection.Name)
 }
 
 // forgetAccess makes the next call renew a token that the app refused.

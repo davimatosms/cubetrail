@@ -39,7 +39,7 @@ export interface Frequency {
   cron: string;
 }
 
-export const WEEKDAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const DEFAULT_FREQUENCY: Frequency = { kind: "weekdays", time: "09:00", days: [1], cron: "" };
 
 const FIXED_TIME_CRON = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6](?:,[0-6])*)$/;
@@ -63,15 +63,14 @@ export function toCron({ kind, time, days, cron }: Frequency): string {
   return `${minute} ${hour} * * ${weekdays}`;
 }
 
-/** Texto para o meio de uma frase: "dias úteis às 9:00". */
+/** Texto para o meio de uma frase: "weekdays at 9:00". */
 export function describeFrequency(cron: string): string {
   const { kind, time, days } = parseFrequency(cron);
-  if (kind === "custom") return `horário personalizado (${cron})`;
-  if (kind === "hourly") return "a cada hora";
-  const at = `às ${time.replace(/^0/, "")}`;
-  if (kind === "daily") return `todo dia ${at}`;
-  if (kind === "weekdays") return `dias úteis ${at}`;
+  if (kind === "custom") return `custom schedule (${cron})`;
+  if (kind === "hourly") return "every hour";
+  const at = `at ${time.replace(/^0/, "")}`;
+  if (kind === "daily") return `every day ${at}`;
+  if (kind === "weekdays") return `weekdays ${at}`;
   const names = days.map((day) => WEEKDAY_NAMES[day] ?? "");
-  const isMasculine = days.length === 1 && (days[0] === 0 || days[0] === 6);
-  return days.length === 1 ? `${isMasculine ? "todo" : "toda"} ${names[0]} ${at}` : `${new Intl.ListFormat("pt-BR").format(names)} ${at}`;
+  return days.length === 1 ? `every ${names[0]} ${at}` : `${new Intl.ListFormat("en-US").format(names)} ${at}`;
 }

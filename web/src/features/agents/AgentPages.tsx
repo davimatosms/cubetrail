@@ -25,8 +25,8 @@ export function NewAgentPage() {
 
   return (
     <AgentForm
-      title="Novo agente"
-      submitLabel="Criar agente"
+      title="New agent"
+      submitLabel="Create agent"
       initial={createBlankDraft(settings.data.max_steps)}
       connections={connections.data}
       onSaved={(agent) => void navigate(buildAgentPath(agent.id))}
@@ -39,7 +39,7 @@ export function EditAgentPage() {
   const { agentId = "" } = useParams();
   const { data: agents = [] } = useAgents();
   const agent = agents.find(({ id }) => id === agentId);
-  if (!agent) return <EmptyState title="Agente não encontrado">Escolha um agente na lista ao lado.</EmptyState>;
+  if (!agent) return <EmptyState title="Agent not found">Choose an agent from the list on the side.</EmptyState>;
   return <EditAgent key={agent.id} agent={agent} />;
 }
 
@@ -57,8 +57,8 @@ function EditAgent({ agent }: { agent: Agent }) {
   return (
     <>
       <AgentForm
-        title={`Editar ${agent.name}`}
-        submitLabel="Salvar"
+        title={`Edit ${agent.name}`}
+        submitLabel="Save"
         agentId={agent.id}
         initial={{
           ...pickAgentFields(agent),
@@ -71,7 +71,7 @@ function EditAgent({ agent }: { agent: Agent }) {
         onCancel={goBack}
         extraAction={
           <Button variant="quietDanger" onClick={() => setIsDeleting(true)}>
-            Apagar agente
+            Delete agent
           </Button>
         }
       />
@@ -92,16 +92,16 @@ function DeleteAgentDialog({ agent, onClose }: { agent: Agent; onClose: () => vo
   });
   return (
     <ConfirmDialog
-      title={`Apagar ${agent.name}?`}
-      confirmLabel={hasUnsavedWork ? "Apagar e perder as mudanças" : "Apagar"}
+      title={`Delete ${agent.name}?`}
+      confirmLabel={hasUnsavedWork ? "Delete and lose the changes" : "Delete"}
       isWorking={isWorking}
       error={error}
       onConfirm={confirm}
       onClose={onClose}
     >
       {hasUnsavedWork
-        ? "Este agente tem mudanças em arquivos que ainda não estão em um commit. Elas serão perdidas para sempre."
-        : "As conversas, a memória e as tarefas agendadas deste agente serão apagadas para sempre."}
+        ? "This agent has file changes that are not in a commit yet. They will be lost forever."
+        : "This agent's conversations, memory and scheduled tasks will be deleted forever."}
     </ConfirmDialog>
   );
 }

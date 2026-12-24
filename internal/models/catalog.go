@@ -124,19 +124,19 @@ func (p keyProvider) listModels(ctx context.Context, client *http.Client, key st
 	p.authenticate(request, key)
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("conectar a %s: %w", p.name, err)
+		return nil, fmt.Errorf("connect to %s: %w", p.name, err)
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxModelListBytes))
 	if err != nil {
-		return nil, fmt.Errorf("ler resposta de %s: %w", p.name, err)
+		return nil, fmt.Errorf("read response from %s: %w", p.name, err)
 	}
 	if response.StatusCode != http.StatusOK {
 		return nil, llm.NewAPIError(response.StatusCode, body, key)
 	}
 	models, err := p.parseModels(body)
 	if err != nil {
-		return nil, fmt.Errorf("resposta inesperada de %s: %w", p.name, err)
+		return nil, fmt.Errorf("unexpected response from %s: %w", p.name, err)
 	}
 	slices.Sort(models)
 	return models, nil
@@ -157,13 +157,13 @@ func (r *Resolver) keyProvider(id string) (keyProvider, error) {
 			return provider, nil
 		}
 	}
-	return keyProvider{}, fmt.Errorf("provedor %q: %w", id, domain.ErrNotFound)
+	return keyProvider{}, fmt.Errorf("provider %q: %w", id, domain.ErrNotFound)
 }
 
 func (r *Resolver) key(provider keyProvider) (string, error) {
 	key, err := r.vault.Get(keyName(provider.id))
 	if errors.Is(err, secrets.ErrNotFound) {
-		return "", &domain.ValidationError{Field: "provider", Message: "falta a chave de API de " + provider.name + ", adicione em Configurações"}
+		return "", &domain.ValidationError{Field: "provider", Message: "missing the API key for " + provider.name + ", add it in Settings"}
 	}
 	return key, err
 }
@@ -197,7 +197,7 @@ func (r *Resolver) SaveKey(ctx context.Context, providerID, key string) error {
 	}
 	key = strings.TrimSpace(key)
 	if key == "" || strings.ContainsFunc(key, unicode.IsSpace) || strings.ContainsFunc(key, unicode.IsControl) {
-		return &domain.ValidationError{Field: "key", Message: "a chave está vazia ou tem espaços"}
+		return &domain.ValidationError{Field: "key", Message: "the key is empty or has spaces"}
 	}
 	if _, err := provider.listModels(ctx, r.client, key); err != nil {
 		return asKeyError(err)

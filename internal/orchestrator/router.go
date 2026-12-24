@@ -64,7 +64,7 @@ func teamPrompt(self domain.Agent, team []domain.Agent) string {
 	if text.Len() == 0 {
 		return ""
 	}
-	return "# Sua equipe\n\n" + text.String() +
-		"\nPara passar uma tarefa, termine a resposta com uma linha que comece com a menção, como \"@nome faça tal coisa\". " +
-		"Só passe tarefas que são da função do outro agente e que o usuário pediu. Quando o trabalho terminar, não mencione ninguém."
+	return "# Your team\n\n" + text.String() +
+		"\nTo hand over a task, end your answer with a line that starts with the mention, like \"@name do this\". " +
+		"Only hand over tasks that fit the other agent's role and that the user asked for. When the work is finished, do not mention anyone."
 }

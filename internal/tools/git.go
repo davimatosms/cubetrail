@@ -31,7 +31,7 @@ type GitStatus struct{}
 
 // Spec implements Tool.
 func (GitStatus) Spec() Spec {
-	return Spec{Name: "git_status", Summary: "Mostra a branch atual, os arquivos alterados e os últimos commits", Schema: json.RawMessage(`{"type":"object","properties":{}}`)}
+	return Spec{Name: "git_status", Summary: "Shows the current branch, the changed files and the latest commits", Schema: json.RawMessage(`{"type":"object","properties":{}}`)}
 }
 
 // Prepare implements Tool.
@@ -42,16 +42,16 @@ func (GitStatus) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (C
 	if scope.Dir == "" {
 		return Call{}, ErrNoProject
 	}
-	return Call{Title: "Ver o estado do git", Action: domain.ActionReadFiles, Risk: RiskFollowsPolicy, Run: func(ctx context.Context) (string, error) {
+	return Call{Title: "View the git status", Action: domain.ActionReadFiles, Risk: RiskFollowsPolicy, Run: func(ctx context.Context) (string, error) {
 		changes, err := git.Run(ctx, scope.Dir, "status", "--short", "--branch", "--untracked-files=all", "--", ".")
 		if err != nil {
 			return "", err
 		}
 		history, err := git.Run(ctx, scope.Dir, "log", "--oneline", "--no-decorate", "--max-count=10")
 		if err != nil {
-			history = "[nenhum commit]\n"
+			history = "[no commits]\n"
 		}
-		return changes + "\nÚltimos commits:\n" + history, nil
+		return changes + "\nLatest commits:\n" + history, nil
 	}}, nil
 }
 
@@ -60,8 +60,8 @@ type GitDiff struct{}
 
 // Spec implements Tool.
 func (GitDiff) Spec() Spec {
-	return Spec{Name: "git_diff", Summary: "Mostra as linhas alteradas desde o último commit, em tudo ou em um caminho. Arquivos novos aparecem só em git_status",
-		Schema: json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","description":"Arquivo ou pasta. Padrão: tudo"}}}`)}
+	return Spec{Name: "git_diff", Summary: "Shows the lines changed since the last commit, in everything or in one path. New files only appear in git_status",
+		Schema: json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","description":"File or folder. Default: everything"}}}`)}
 }
 
 // Prepare implements Tool.
@@ -77,7 +77,7 @@ func (GitDiff) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (Cal
 		if err != nil {
 			return Call{}, err
 		}
-		return Call{Title: "Ver as alterações do git", Action: domain.ActionReadFiles, Risk: RiskFollowsPolicy, Run: func(ctx context.Context) (string, error) {
+		return Call{Title: "View the git changes", Action: domain.ActionReadFiles, Risk: RiskFollowsPolicy, Run: func(ctx context.Context) (string, error) {
 			return withFiles(scope, func(files *workspace.Files) (string, error) { return readDiff(ctx, scope.Dir, files, name) })
 		}}, nil
 	})
@@ -97,7 +97,7 @@ func readDiff(ctx context.Context, dir string, files *workspace.Files, name stri
 			shown = append(shown, changed)
 		}
 	}
-	text := "[nada mudou desde o último commit]"
+	text := "[nothing changed since the last commit]"
 	if len(shown) > 0 {
 		args := append([]string{"diff", "--relative", "--no-renames", "--no-ext-diff", "--no-textconv", "HEAD", "--"}, shown...)
 		if text, err = git.Run(ctx, dir, args...); err != nil {
@@ -105,7 +105,7 @@ func readDiff(ctx context.Context, dir string, files *workspace.Files, name stri
 		}
 	}
 	if len(hidden) > 0 {
-		text += "\n[mudaram, mas podem ter senhas e não são mostrados: " + strings.Join(hidden, ", ") + "]"
+		text += "\n[changed, but may contain passwords and are not shown: " + strings.Join(hidden, ", ") + "]"
 	}
 	return text, nil
 }
@@ -135,10 +135,10 @@ type GitCommit struct{}
 
 // Spec implements Tool.
 func (GitCommit) Spec() Spec {
-	return Spec{Name: "git_commit", Summary: "Faz um commit, na branch atual, só com os arquivos informados. Os hooks do git não rodam",
+	return Spec{Name: "git_commit", Summary: "Makes a commit, on the current branch, with only the given files. Git hooks do not run",
 		Schema: json.RawMessage(`{"type":"object","properties":{
 			"message":{"type":"string"},
-			"paths":{"type":"array","items":{"type":"string"},"description":"Arquivos ou pastas que entram no commit"}},"required":["message","paths"]}`)}
+			"paths":{"type":"array","items":{"type":"string"},"description":"Files or folders to include in the commit"}},"required":["message","paths"]}`)}
 }
 
 // Prepare implements Tool.
@@ -152,7 +152,7 @@ func (GitCommit) Prepare(ctx context.Context, scope Scope, raw json.RawMessage) 
 	}
 	message := strings.TrimSpace(arguments.Message)
 	if message == "" || len(message) > maxCommitMessage || len(arguments.Paths) == 0 {
-		return Call{}, errors.New("informe a mensagem, com até 10.000 caracteres, e pelo menos um caminho")
+		return Call{}, errors.New("enter the message, with up to 10,000 characters, and at least one path")
 	}
 	return withFiles(scope, func(files *workspace.Files) (Call, error) {
 		branch, err := git.CurrentBranch(ctx, scope.Dir)
@@ -160,7 +160,7 @@ func (GitCommit) Prepare(ctx context.Context, scope Scope, raw json.RawMessage) 
 			return Call{}, err
 		}
 		if branch == "" {
-			return Call{}, errors.New("o repositório não está em nenhuma branch, então o commit se perderia")
+			return Call{}, errors.New("the repository is not on any branch, so the commit would be lost")
 		}
 		changed, err := changedFiles(ctx, scope.Dir, files, arguments.Paths)
 		if err != nil {
@@ -173,7 +173,7 @@ func (GitCommit) Prepare(ctx context.Context, scope Scope, raw json.RawMessage) 
 			}
 		}
 		return Call{
-			Title: "Fazer um commit em " + branch, Action: domain.ActionWriteFiles, Risk: risk,
+			Title: "Make a commit on " + branch, Action: domain.ActionWriteFiles, Risk: risk,
 			Details: CommitDetails{Branch: branch, Message: message, Files: changed},
 			Run: func(ctx context.Context) (string, error) {
 				return commit(ctx, scope, branch, message, arguments.Paths, changed)
@@ -203,22 +203,22 @@ func changedFiles(ctx context.Context, dir string, files *workspace.Files, paths
 	entries := splitNul(output)
 	switch {
 	case len(entries) == 0:
-		return nil, errors.New("nada mudou nesses caminhos")
+		return nil, errors.New("nothing changed in these paths")
 	case len(entries) > maxCommitFiles:
-		return nil, fmt.Errorf("são %d arquivos, e um commit pode ter até %d", len(entries), maxCommitFiles)
+		return nil, fmt.Errorf("there are %d files, and a commit can have up to %d", len(entries), maxCommitFiles)
 	}
 	var changed []CommittedFile
 	for _, entry := range entries {
 		// Each entry is two letters, a space and the path from the root of the repository.
 		if len(entry) < 4 {
-			return nil, errors.New("resposta inesperada do git")
+			return nil, errors.New("unexpected response from git")
 		}
 		state, name := entry[:2], strings.TrimPrefix(entry[3:], strings.TrimSuffix(prefix, "\n"))
 		if strings.Contains(state, "U") || state == "AA" || state == "DD" {
-			return nil, fmt.Errorf("%s está em conflito, resolva antes", name)
+			return nil, fmt.Errorf("%s is in conflict, resolve it first", name)
 		}
 		if strings.HasSuffix(name, "/") {
-			return nil, fmt.Errorf("%s é outro repositório git", name)
+			return nil, fmt.Errorf("%s is another git repository", name)
 		}
 		file, err := describeChange(ctx, dir, files, name, state)
 		if err != nil {
@@ -254,7 +254,7 @@ func describeChange(ctx context.Context, dir string, files *workspace.Files, nam
 		}
 		after = []byte(target)
 	case !info.Mode().IsRegular():
-		return CommittedFile{}, fmt.Errorf("%s não é um arquivo comum", name)
+		return CommittedFile{}, fmt.Errorf("%s is not a regular file", name)
 	default:
 		if after, err = files.ReadFile(name); err != nil {
 			return CommittedFile{}, explainFileError(name, err)
@@ -292,7 +292,7 @@ func commit(ctx context.Context, scope Scope, branch, message string, paths []st
 			return a.Path == b.Path && a.Change == b.Change && a.fingerprint == b.fingerprint
 		})
 		if !same || currentBranch != branch {
-			return "", errors.New("os arquivos ou a branch mudaram depois do pedido, confira e peça o commit de novo")
+			return "", errors.New("the files or the branch changed after the request, check them and ask for the commit again")
 		}
 		names := make([]string, len(approved))
 		for index, file := range approved {
@@ -307,7 +307,7 @@ func commit(ctx context.Context, scope Scope, branch, message string, paths []st
 		if _, err := git.RunWithInput(ctx, scope.Dir, message, args...); err != nil {
 			return "", err
 		}
-		return git.Run(ctx, scope.Dir, "log", "--max-count=1", "--no-decorate", "--stat", "--format=Commit %h em "+strings.ReplaceAll(branch, "%", "%%")+": %s")
+		return git.Run(ctx, scope.Dir, "log", "--max-count=1", "--no-decorate", "--stat", "--format=Commit %h on "+strings.ReplaceAll(branch, "%", "%%")+": %s")
 	})
 }
 
@@ -325,7 +325,7 @@ type GitPush struct{}
 
 // Spec implements Tool.
 func (GitPush) Spec() Spec {
-	return Spec{Name: "git_push", Summary: "Envia os commits da branch atual para o repositório remoto. Sempre pede aprovação", Schema: json.RawMessage(`{"type":"object","properties":{}}`)}
+	return Spec{Name: "git_push", Summary: "Pushes the commits of the current branch to the remote repository. Always asks for approval", Schema: json.RawMessage(`{"type":"object","properties":{}}`)}
 }
 
 // Prepare implements Tool.
@@ -341,7 +341,7 @@ func (GitPush) Prepare(ctx context.Context, scope Scope, raw json.RawMessage) (C
 		return Call{}, err
 	}
 	if branch == "" {
-		return Call{}, errors.New("o repositório não está em nenhuma branch")
+		return Call{}, errors.New("the repository is not on any branch")
 	}
 	remote := "origin"
 	if configured, err := git.Run(ctx, scope.Dir, "config", "--get", "branch."+branch+".remote"); err == nil {
@@ -349,7 +349,7 @@ func (GitPush) Prepare(ctx context.Context, scope Scope, raw json.RawMessage) (C
 	}
 	address, err := git.Run(ctx, scope.Dir, "remote", "get-url", "--push", "--all", "--", remote)
 	if err != nil {
-		return Call{}, fmt.Errorf("o repositório remoto %s não está configurado", remote)
+		return Call{}, fmt.Errorf("the remote repository %s is not configured", remote)
 	}
 	tip, err := git.Run(ctx, scope.Dir, "rev-parse", "--verify", "refs/heads/"+branch)
 	if err != nil {
@@ -366,13 +366,13 @@ func (GitPush) Prepare(ctx context.Context, scope Scope, raw json.RawMessage) (C
 	}
 	details := PushDetails{Remote: remote, URL: git.HideCredentials(strings.TrimSpace(address)), Branch: branch, Commits: commits[:min(len(commits), maxShownCommits)], More: len(commits) > maxShownCommits}
 	return Call{
-		Title: "Enviar " + branch + " para " + remote, Action: domain.ActionRunCommands, Risk: RiskAlwaysAsk, Details: details,
+		Title: "Push " + branch + " to " + remote, Action: domain.ActionRunCommands, Risk: RiskAlwaysAsk, Details: details,
 		Run: func(ctx context.Context) (string, error) {
 			// The approved commit is sent, even if the branch has moved since then.
 			if _, err := git.Run(ctx, scope.Dir, "push", "--quiet", "--", remote, tip+":refs/heads/"+branch); err != nil {
 				return "", err
 			}
-			return fmt.Sprintf("Enviado: %s para %s", branch, remote), nil
+			return fmt.Sprintf("Pushed: %s to %s", branch, remote), nil
 		},
 	}, nil
 }

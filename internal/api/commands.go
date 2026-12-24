@@ -10,7 +10,7 @@ func (s *Server) sendUserMessage(ctx context.Context, command Command) error {
 		Content string `json:"content"`
 	}
 	if err := json.Unmarshal(command.Payload, &payload); err != nil {
-		return badRequest("payload inválido")
+		return badRequest("invalid payload")
 	}
 	return s.runner.Send(ctx, command.ThreadID, payload.Content)
 }

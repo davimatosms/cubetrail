@@ -18,8 +18,8 @@ import (
 const ApprovalTimeout = 24 * time.Hour
 
 var (
-	errRejected        = errors.New("o usuário recusou esta ação. Não tente de novo sem que ele peça")
-	errApprovalExpired = errors.New("o pedido de aprovação expirou sem resposta")
+	errRejected        = errors.New("the user rejected this action. Do not try again unless they ask for it")
+	errApprovalExpired = errors.New("the approval request expired without an answer")
 )
 
 // approvalGate pauses agents until the user decides. The database is the source of truth,
@@ -41,7 +41,7 @@ func newApprovalGate(store *memory.Store, hub *events.Hub) *approvalGate {
 func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domain.ToolCall, call tools.Call) error {
 	details, err := json.Marshal(call.Details)
 	if err != nil {
-		return fmt.Errorf("montar pedido de aprovação: %w", err)
+		return fmt.Errorf("build approval request: %w", err)
 	}
 	approval := domain.Approval{
 		ID: domain.NewID(), ThreadID: scope.ThreadID, AgentID: scope.Agent.ID, ToolCallID: request.ID, ToolName: request.Name,
@@ -111,7 +111,7 @@ func (g *approvalGate) resolve(ctx context.Context, id string, status domain.App
 // Decide applies the user's answer to a pending request.
 func (r *Runner) Decide(ctx context.Context, approvalID string, decision domain.ApprovalStatus) (domain.Approval, error) {
 	if decision != domain.ApprovalApproved && decision != domain.ApprovalRejected {
-		return domain.Approval{}, &domain.ValidationError{Field: "decision", Message: "a decisão precisa ser approved ou rejected"}
+		return domain.Approval{}, &domain.ValidationError{Field: "decision", Message: "the decision must be approved or rejected"}
 	}
 	return r.approvals.resolve(ctx, approvalID, decision)
 }

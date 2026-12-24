@@ -5,9 +5,9 @@ import "errors"
 
 var (
 	// ErrNotFound means the requested entity does not exist.
-	ErrNotFound = errors.New("não encontrado")
+	ErrNotFound = errors.New("not found")
 	// ErrConflict means the change clashes with something that already exists.
-	ErrConflict = errors.New("conflito com um item existente")
+	ErrConflict = errors.New("conflict with an existing item")
 )
 
 // ValidationError explains to the user why a field was refused.

@@ -27,7 +27,7 @@ const (
 	probe = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"CubeTrail","version":"1"}}}`
 )
 
-var errNeedsClient = errors.New("este app não registra o CubeTrail sozinho: crie um app OAuth nele e informe o Client ID")
+var errNeedsClient = errors.New("this app does not register CubeTrail by itself: create an OAuth app in it and enter the Client ID")
 
 // OAuthClient is the registration that some apps require the user to create. Optional.
 type OAuthClient struct{ ID, Secret string }
@@ -244,9 +244,9 @@ func loginFailure(ctx context.Context, connection domain.Connection, err error) 
 	}
 	var refusal *oauth2.RetrieveError
 	if errors.As(err, &refusal) {
-		return fmt.Errorf("%w: %s recusou o login (%s)", ErrUnavailable, connection.Name, shorten(refusal.ErrorCode, 60))
+		return fmt.Errorf("%w: %s refused the sign-in (%s)", ErrUnavailable, connection.Name, shorten(refusal.ErrorCode, 60))
 	}
-	return fmt.Errorf("%w: entrar em %s: %s", ErrUnavailable, connection.Name, shorten(err.Error(), maxErrorRunes))
+	return fmt.Errorf("%w: sign in to %s: %s", ErrUnavailable, connection.Name, shorten(err.Error(), maxErrorRunes))
 }
 
 // loginTransport talks to the login server that the app indicates. It refuses plain HTTP, so
@@ -268,7 +268,7 @@ func (t *loginTransport) client() *http.Client {
 
 func (t *loginTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	if request.URL.Scheme != "https" && !t.allowHTTP {
-		return nil, errors.New("o app indicou um endereço de login sem https")
+		return nil, errors.New("the app gave a sign-in address without https")
 	}
 	response, err := http.DefaultTransport.RoundTrip(request)
 	if err != nil || request.Method != http.MethodGet || response.StatusCode != http.StatusOK {

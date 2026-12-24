@@ -32,7 +32,7 @@ export interface ApprovalDescription {
 /** Transforma o pedido em uma pergunta e no que a pessoa precisa conferir antes de responder. */
 export function describeApproval(approval: Approval): ApprovalDescription {
   const details = isRecord(approval.details) ? approval.details : {};
-  const question = `Posso ${lowerFirst(approval.title)}?`;
+  const question = `Can I ${lowerFirst(approval.title)}?`;
 
   if (isFileChange(details)) return { question, facts: [], files: [details] };
   if (Array.isArray(details.files)) return describeCommit(question, details);
@@ -44,18 +44,18 @@ export function describeApproval(approval: Approval): ApprovalDescription {
 }
 
 const FACT_LABELS: Record<string, string> = {
-  command: "Comando",
-  dir: "Pasta",
-  path: "Arquivo",
+  command: "Command",
+  dir: "Folder",
+  path: "File",
   app: "App",
-  tool: "Ferramenta",
-  arguments: "Dados enviados",
-  remote: "Repositório remoto",
-  url: "Endereço",
+  tool: "Tool",
+  arguments: "Data sent",
+  remote: "Remote repository",
+  url: "Address",
   branch: "Branch",
-  created: "Arquivo novo",
+  created: "New file",
   commits: "Commits",
-  more: "Há mais commits além destes",
+  more: "There are more commits than these",
 };
 
 function describeCommit(question: string, details: Record<string, unknown>): ApprovalDescription {
@@ -63,9 +63,9 @@ function describeCommit(question: string, details: Record<string, unknown>): App
   const withoutDiff = files.filter((file) => !isFileChange(file)).map((file) => String(file.path));
   const facts: ApprovalFact[] = [
     { label: "Branch", value: String(details.branch ?? ""), isCode: true },
-    { label: "Mensagem", value: String(details.message ?? "") },
+    { label: "Message", value: String(details.message ?? "") },
   ];
-  if (withoutDiff.length > 0) facts.push({ label: "Sem comparação disponível", value: withoutDiff.join("\n"), isCode: true });
+  if (withoutDiff.length > 0) facts.push({ label: "No comparison available", value: withoutDiff.join("\n"), isCode: true });
   return { question, facts, files: files.filter(isFileChange) };
 }
 

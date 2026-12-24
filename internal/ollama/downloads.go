@@ -59,15 +59,15 @@ func NewDownloads(client *Client, hub *events.Hub) *Downloads {
 func (d *Downloads) Start(model string) error {
 	model = strings.TrimSpace(model)
 	if model == "" || strings.ContainsAny(model, " \t\r\n") {
-		return &domain.ValidationError{Field: "model", Message: "informe o nome do modelo, como qwen3:8b"}
+		return &domain.ValidationError{Field: "model", Message: "enter the model name, like qwen3:8b"}
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.closed {
-		return errors.New("o CubeTrail está fechando")
+		return errors.New("CubeTrail is closing")
 	}
 	if d.active[model] != nil {
-		return fmt.Errorf("este modelo já está sendo baixado: %w", domain.ErrConflict)
+		return fmt.Errorf("this model is already being downloaded: %w", domain.ErrConflict)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	download := &activeDownload{progress: Download{Model: model, Status: Downloading}, cancel: cancel}

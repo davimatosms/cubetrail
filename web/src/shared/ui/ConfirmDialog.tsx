@@ -20,7 +20,7 @@ export function ConfirmDialog({ title, confirmLabel, isWorking, error, onConfirm
       {error ? <ErrorNotice error={error} /> : null}
       <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose}>
-          Cancelar
+          Cancel
         </Button>
         <Button variant="danger" disabled={isWorking} onClick={onConfirm}>
           {confirmLabel}

@@ -2,10 +2,10 @@ import { Check, CircleSlash, LoaderCircle, X, type LucideIcon } from "lucide-rea
 import type { ToolActivityStatus } from "../../domain/timeline";
 
 const STATUS: Record<ToolActivityStatus, { Icon: LucideIcon; className: string; label: string }> = {
-  running: { Icon: LoaderCircle, className: "animate-spin motion-reduce:animate-none", label: "em andamento" },
-  complete: { Icon: Check, className: "text-success", label: "concluído" },
-  failed: { Icon: X, className: "text-danger", label: "falhou" },
-  interrupted: { Icon: CircleSlash, className: "", label: "interrompido" },
+  running: { Icon: LoaderCircle, className: "animate-spin motion-reduce:animate-none", label: "in progress" },
+  complete: { Icon: Check, className: "text-success", label: "done" },
+  failed: { Icon: X, className: "text-danger", label: "failed" },
+  interrupted: { Icon: CircleSlash, className: "", label: "interrupted" },
 };
 
 export function ToolActivityLine({ text, status, output }: { text: string; status: ToolActivityStatus; output?: string }) {

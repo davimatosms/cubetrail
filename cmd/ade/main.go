@@ -40,7 +40,7 @@ func main() {
 
 	err := run(ctx, os.Args[1:], os.Getenv, os.Stderr)
 	if err != nil && !errors.Is(err, flag.ErrHelp) {
-		fmt.Fprintln(os.Stderr, "erro:", err)
+		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
@@ -76,6 +76,13 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return err
 	}
 	defer func() { err = errors.Join(err, identities.Close()) }()
+	agents, err := store.Agents(ctx)
+	if err != nil {
+		return err
+	}
+	if err := identities.RenameInitialTeam(agents); err != nil {
+		return err
+	}
 
 	hub := events.NewHub()
 	notifier := notify.Start(store, hub, desktop.ShowNotification, logger)
@@ -115,11 +122,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	sessionToken := rand.Text()
 	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
-	logger.Info("servidor iniciado", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
+	logger.Info("server started", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.
-	fmt.Fprintf(output, "Abra o CubeTrail em http://%s/auth?token=%s\n", listener.Addr(), sessionToken)
+	fmt.Fprintf(output, "Open CubeTrail at http://%s/auth?token=%s\n", listener.Addr(), sessionToken)
 
 	err = server.Serve(ctx, listener)
-	logger.Info("servidor encerrado")
+	logger.Info("server stopped")
 	return err
 }

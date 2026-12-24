@@ -11,7 +11,7 @@ import (
 )
 
 // ErrOutside means a path leaves the folder the agent may touch.
-var ErrOutside = errors.New("o caminho fica fora da pasta do projeto")
+var ErrOutside = errors.New("the path is outside the project folder")
 
 // Files gives access to the files of one folder. os.Root refuses any path that leaves it,
 // including through "..", and symbolic links.
@@ -24,7 +24,7 @@ type Files struct {
 func OpenFiles(dir string) (*Files, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return nil, fmt.Errorf("abrir pasta do projeto: %w", err)
+		return nil, fmt.Errorf("open project folder: %w", err)
 	}
 	return &Files{Root: root, dir: dir}, nil
 }

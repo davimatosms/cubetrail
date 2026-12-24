@@ -23,7 +23,7 @@ type CatalogApp struct {
 
 const (
 	googleDocs  = "https://developers.google.com/workspace/guides/configure-mcp-servers"
-	googleNote  = "O Google exige um projeto seu no Google Cloud, com o serviço MCP ativado e um cliente OAuth."
+	googleNote  = "Google requires a Google Cloud project of your own, with the MCP service enabled and an OAuth client."
 	googleScope = "https://www.googleapis.com/auth/"
 )
 
@@ -33,7 +33,7 @@ func Catalog() []CatalogApp {
 	return []CatalogApp{
 		{
 			Name: "GitHub", URL: "https://api.githubcopilot.com/mcp/", Access: []string{AccessToken, AccessOwnClient},
-			Note: "Cole um token de acesso pessoal criado no GitHub, só com as permissões que os agentes precisam.",
+			Note: "Paste a personal access token created on GitHub, with only the permissions your agents need.",
 			Docs: "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp/set-up-the-github-mcp-server",
 		},
 		{
@@ -42,7 +42,7 @@ func Catalog() []CatalogApp {
 		},
 		{
 			Name: "Slack", URL: "https://mcp.slack.com/mcp", Access: []string{AccessOwnClient},
-			Note: "Crie um app interno no Slack, ative o servidor MCP nele e cadastre http://127.0.0.1 como endereço de retorno.",
+			Note: "Create an internal app in Slack, enable the MCP server in it and register http://127.0.0.1 as a redirect address.",
 			Docs: "https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses",
 		},
 		{Name: "Notion", URL: "https://mcp.notion.com/mcp", Access: []string{AccessLogin}, Docs: "https://developers.notion.com/docs/mcp"},
@@ -60,14 +60,36 @@ func Catalog() []CatalogApp {
 		},
 		{
 			Name: "Figma", URL: "http://127.0.0.1:3845/mcp", Access: []string{AccessNone},
-			Note: "Ative o servidor MCP no app do Figma para computador. O servidor online do Figma só aceita programas aprovados por ele.",
+			Note: "Enable the MCP server in the Figma desktop app. Figma's online server only accepts programs it has approved.",
 			Docs: "https://developers.figma.com/docs/figma-mcp-server/local-server-installation/",
 		},
 		{
-			Name: "Jira", URL: "https://mcp.atlassian.com/v2/mcp", Access: []string{AccessLogin}, Note: "O mesmo servidor da Atlassian atende o Confluence.",
+			Name: "Jira", URL: "https://mcp.atlassian.com/v2/mcp", Access: []string{AccessLogin}, Note: "The same Atlassian server also covers Confluence.",
 			Docs: "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/configuring-oauth-2-1",
 		},
 		{Name: "Linear", URL: "https://mcp.linear.app/mcp", Access: []string{AccessLogin}, Docs: "https://linear.app/docs/mcp"},
+		{Name: "Sentry", URL: "https://mcp.sentry.dev/mcp", Access: []string{AccessLogin}, Docs: "https://docs.sentry.io/ai/mcp/"},
+		{Name: "Stripe", URL: "https://mcp.stripe.com", Access: []string{AccessLogin}, Docs: "https://docs.stripe.com/mcp"},
+		{Name: "Vercel", URL: "https://mcp.vercel.com", Access: []string{AccessLogin}, Docs: "https://vercel.com/docs/agent-resources/vercel-mcp"},
+		{Name: "Airtable", URL: "https://mcp.airtable.com/mcp", Access: []string{AccessLogin}, Docs: "https://support.airtable.com/docs/using-the-airtable-mcp-server"},
+		{Name: "Supabase", URL: "https://mcp.supabase.com/mcp", Access: []string{AccessLogin}, Docs: "https://supabase.com/docs/guides/ai-tools/mcp"},
+		{Name: "Miro", URL: "https://mcp.miro.com", Access: []string{AccessLogin}, Docs: "https://developers.miro.com/docs/connecting-to-miro-mcp"},
+		{Name: "Zapier", URL: "https://mcp.zapier.com/api/mcp/mcp", Access: []string{AccessLogin}, Docs: "https://docs.zapier.com/mcp/home"},
+		{Name: "Dropbox", URL: "https://mcp.dropbox.com/mcp", Access: []string{AccessLogin}, Docs: "https://help.dropbox.com/integrations/connect-dropbox-mcp-server"},
+		{Name: "Neon", URL: "https://mcp.neon.tech/mcp", Access: []string{AccessLogin}, Docs: "https://neon.com/docs/ai/neon-mcp-server"},
+		{Name: "Intercom", URL: "https://mcp.intercom.com/mcp", Access: []string{AccessLogin}, Docs: "https://developers.intercom.com/docs/guides/mcp"},
+		{Name: "GitLab", URL: "https://gitlab.com/api/v4/mcp", Access: []string{AccessLogin}, Docs: "https://docs.gitlab.com/user/model_context_protocol/mcp_server/"},
+		{Name: "Cloudflare", URL: "https://mcp.cloudflare.com/mcp", Access: []string{AccessLogin}, Docs: "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"},
+		{Name: "ClickUp", URL: "https://mcp.clickup.com/mcp", Access: []string{AccessLogin}, Docs: "https://developer.clickup.com/docs/connect-an-ai-assistant-to-clickups-mcp-server"},
+		{Name: "Hugging Face", URL: "https://huggingface.co/mcp", Access: []string{AccessNone, AccessToken}, Note: "Without a sign-in it only reaches public content. Paste a Hugging Face token to include yours.", Docs: "https://huggingface.co/docs/hub/agents-mcp"},
+		{Name: "Webflow", URL: "https://mcp.webflow.com/mcp", Access: []string{AccessLogin}, Docs: "https://developers.webflow.com/mcp/reference/getting-started"},
+		{Name: "Todoist", URL: "https://ai.todoist.net/mcp", Access: []string{AccessLogin}, Docs: "https://developer.todoist.com/api/v1/"},
+		{Name: "PayPal", URL: "https://mcp.paypal.com/mcp", Access: []string{AccessLogin}, Docs: "https://developer.paypal.com/ai-tools/mcp-server"},
+		{Name: "Confluence", URL: "https://mcp.atlassian.com/v2/mcp", Access: []string{AccessLogin}, Note: "The same Atlassian server also covers Jira.", Docs: "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/configuring-oauth-2-1"},
+		{Name: "Netlify", URL: "https://netlify-mcp.netlify.app/mcp", Access: []string{AccessLogin}, Docs: "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/"},
+		{Name: "PostHog", URL: "https://mcp.posthog.com/mcp", Access: []string{AccessLogin}, Docs: "https://posthog.com/docs/model-context-protocol"},
+		{Name: "Postman", URL: "https://mcp.postman.com/mcp", Access: []string{AccessLogin}, Docs: "https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/overview/"},
+		{Name: "Prisma", URL: "https://mcp.prisma.io/mcp", Access: []string{AccessLogin}, Docs: "https://www.prisma.io/docs/ai/tools/mcp-server"},
 	}
 }
 

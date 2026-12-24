@@ -42,16 +42,16 @@ export function MessageComposer({ agentName, isBusy, onSend, onStop }: MessageCo
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
           rows={1}
-          aria-label={`Mensagem para ${agentName}`}
-          placeholder={`Mensagem para ${agentName}`}
+          aria-label={`Message ${agentName}`}
+          placeholder={`Message ${agentName}`}
           className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:text-ink-muted"
         />
         {isBusy ? (
-          <button type="button" onClick={onStop} aria-label="Parar resposta" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
+          <button type="button" onClick={onStop} aria-label="Stop answer" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
             <Square size={14} fill="currentColor" aria-hidden="true" />
           </button>
         ) : (
-          <button type="submit" disabled={!canSend} aria-label="Enviar mensagem" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas disabled:opacity-40">
+          <button type="submit" disabled={!canSend} aria-label="Send message" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas disabled:opacity-40">
             <ArrowUp size={18} aria-hidden="true" />
           </button>
         )}

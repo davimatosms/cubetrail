@@ -180,7 +180,7 @@ func (p *Gemini) Stream(ctx context.Context, request Request, onText func(string
 	err = readServerSentEvents(body, func(data []byte) error {
 		var chunk geminiChunk
 		if err := json.Unmarshal(data, &chunk); err != nil {
-			return fmt.Errorf("resposta inesperada do provedor: %w", err)
+			return fmt.Errorf("unexpected response from the provider: %w", err)
 		}
 		if len(chunk.Error) > 0 {
 			return &APIError{StatusCode: http.StatusOK, Message: cleanErrorMessage(errorMessage(data), p.apiKey)}
@@ -241,8 +241,8 @@ func geminiFinishError(reason string) error {
 	case "SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION":
 		return ErrRefused
 	case "MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL":
-		return errors.New("o modelo pediu uma ferramenta de forma inválida, tente de novo")
+		return errors.New("the model asked for a tool in an invalid way, try again")
 	default:
-		return fmt.Errorf("o modelo parou antes de terminar (%s)", reason)
+		return fmt.Errorf("the model stopped before finishing (%s)", reason)
 	}
 }

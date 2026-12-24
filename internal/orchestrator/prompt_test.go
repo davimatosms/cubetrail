@@ -18,7 +18,7 @@ func toolCall(id string) domain.ToolCall {
 }
 
 func TestPromptGoesFromStableToVolatile(t *testing.T) {
-	coder, reviewer := domain.Agent{ID: "coder", Name: "Coder"}, domain.Agent{ID: "revisor", Name: "Revisor"}
+	coder, reviewer := domain.Agent{ID: "coder", Name: "Coder"}, domain.Agent{ID: "revisor", Name: "Reviewer"}
 	prompt := buildPrompt(promptInput{
 		Agent: coder, Team: []domain.Agent{coder, reviewer}, Soul: "Alma", Memory: "Lembrança", Summary: "Antes",
 		History: []domain.Message{
@@ -36,7 +36,7 @@ func TestPromptGoesFromStableToVolatile(t *testing.T) {
 	if !strings.Contains(got[0], "Alma") || strings.Contains(got[0], "Lembrança") || !strings.Contains(got[1], "Lembrança") || !strings.Contains(got[1], "Antes") {
 		t.Fatalf("unexpected beginning: %q", got[:2])
 	}
-	want := []string{"user:oi", "assistant:", "tool:achei", "tool:" + interruptedToolResult, "user:[Revisor]: revisei"}
+	want := []string{"user:oi", "assistant:", "tool:achei", "tool:" + interruptedToolResult, "user:[Reviewer]: revisei"}
 	if strings.Join(got[2:], "|") != strings.Join(want, "|") {
 		t.Fatalf("got %q, want %q", got[2:], want)
 	}

@@ -16,7 +16,7 @@ it("junta o resultado à ferramenta que o produziu, mesmo com ids repetidos", ()
       buildMessage({ tool_calls: [{ ...read, id: "c2" }] }),
     ],
   }).filter((item) => item.type === "toolActivity");
-  expect(items.map(({ text, status }) => `${text} ${status}`)).toEqual(["Leu runner.go complete", "Leu runner.go failed", "Leu runner.go running"]);
+  expect(items.map(({ text, status }) => `${text} ${status}`)).toEqual(["Read runner.go complete", "Read runner.go failed", "Read runner.go running"]);
 });
 
 it("troca a ferramenta pelo pedido de aprovação e mostra o pedido que chegou antes da mensagem", () => {

@@ -13,7 +13,7 @@ func (s *Server) openInstaller(page string) handlerFunc {
 			return err
 		}
 		if !request.Confirmed {
-			return badRequest("confirme a instalação")
+			return badRequest("confirm the installation")
 		}
 		if err := s.openBrowser(r.Context(), page); err != nil {
 			return err

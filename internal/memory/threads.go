@@ -24,15 +24,15 @@ func (s *Store) CreateThread(ctx context.Context, thread domain.Thread) error {
 func insertThread(ctx context.Context, tx *sql.Tx, thread domain.Thread) error {
 	var exists bool
 	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM agents WHERE id = ?)", thread.AgentID).Scan(&exists); err != nil {
-		return fmt.Errorf("criar conversa: %w", err)
+		return fmt.Errorf("create conversation: %w", err)
 	}
 	if !exists {
-		return fmt.Errorf("agente da conversa: %w", domain.ErrNotFound)
+		return fmt.Errorf("conversation agent: %w", domain.ErrNotFound)
 	}
 	_, err := tx.ExecContext(ctx, "INSERT INTO threads ("+threadColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
 		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli())
 	if err != nil {
-		return fmt.Errorf("criar conversa: %w", err)
+		return fmt.Errorf("create conversation: %w", err)
 	}
 	return nil
 }
@@ -44,7 +44,7 @@ func (s *Store) Thread(ctx context.Context, id string) (domain.Thread, error) {
 		return domain.Thread{}, err
 	}
 	if len(threads) == 0 {
-		return domain.Thread{}, fmt.Errorf("conversa: %w", domain.ErrNotFound)
+		return domain.Thread{}, fmt.Errorf("conversation: %w", domain.ErrNotFound)
 	}
 	return threads[0], nil
 }
@@ -55,7 +55,7 @@ func (s *Store) Threads(ctx context.Context) ([]domain.Thread, error) { return s
 func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]domain.Thread, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+threadColumns+" FROM threads "+where+" ORDER BY updated_at DESC, rowid DESC", args...)
 	if err != nil {
-		return nil, fmt.Errorf("ler conversas: %w", err)
+		return nil, fmt.Errorf("read conversations: %w", err)
 	}
 	defer rows.Close()
 
@@ -64,7 +64,7 @@ func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]
 		var thread domain.Thread
 		var createdAt, updatedAt int64
 		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt); err != nil {
-			return nil, fmt.Errorf("ler conversas: %w", err)
+			return nil, fmt.Errorf("read conversations: %w", err)
 		}
 		thread.CreatedAt, thread.UpdatedAt = time.UnixMilli(createdAt).UTC(), time.UnixMilli(updatedAt).UTC()
 		threads = append(threads, thread)
@@ -76,7 +76,7 @@ func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]
 func (s *Store) RenameThread(ctx context.Context, id, title string) error {
 	result, err := s.db.ExecContext(ctx, "UPDATE threads SET title = ? WHERE id = ?", title, id)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("renomear conversa: %w", err)
+		return fmt.Errorf("rename conversation: %w", err)
 	}
 	return nil
 }
@@ -85,7 +85,7 @@ func (s *Store) RenameThread(ctx context.Context, id, title string) error {
 func (s *Store) SaveSummary(ctx context.Context, threadID, summary string, until int64) error {
 	result, err := s.db.ExecContext(ctx, "UPDATE threads SET summary = ?, summarized_until = ? WHERE id = ?", summary, until, threadID)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("salvar resumo: %w", err)
+		return fmt.Errorf("save summary: %w", err)
 	}
 	return nil
 }
@@ -94,7 +94,7 @@ func (s *Store) SaveSummary(ctx context.Context, threadID, summary string, until
 func (s *Store) DeleteThread(ctx context.Context, id string) error {
 	result, err := s.db.ExecContext(ctx, "DELETE FROM threads WHERE id = ?", id)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("remover conversa: %w", err)
+		return fmt.Errorf("remove conversation: %w", err)
 	}
 	return nil
 }
@@ -106,7 +106,7 @@ func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (doma
 	}
 	toolCalls, err := json.Marshal(message.ToolCalls)
 	if err != nil {
-		return domain.Message{}, fmt.Errorf("salvar mensagem: %w", err)
+		return domain.Message{}, fmt.Errorf("save message: %w", err)
 	}
 	err = s.inTransaction(ctx, func(tx *sql.Tx) error {
 		// Updating first also checks that the thread still exists.
@@ -120,7 +120,7 @@ func (s *Store) AppendMessage(ctx context.Context, message domain.Message) (doma
 			message.CreatedAt.UnixMilli(), string(message.ProviderState)).Scan(&message.Position)
 	})
 	if err != nil {
-		return domain.Message{}, fmt.Errorf("salvar mensagem: %w", err)
+		return domain.Message{}, fmt.Errorf("save message: %w", err)
 	}
 	return message, nil
 }
@@ -140,7 +140,7 @@ func (s *Store) MessagesBefore(ctx context.Context, threadID string, position in
 func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) ([]domain.Message, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+messageColumns+" FROM messages "+clauses, args...)
 	if err != nil {
-		return nil, fmt.Errorf("ler mensagens: %w", err)
+		return nil, fmt.Errorf("read messages: %w", err)
 	}
 	defer rows.Close()
 
@@ -153,10 +153,10 @@ func (s *Store) queryMessages(ctx context.Context, clauses string, args ...any) 
 			&message.ToolCallID, &message.Status, &message.Provider, &message.Model, &message.Usage.TokensIn, &message.Usage.TokensOut,
 			&message.Usage.CachedTokens, &createdAt, &providerState)
 		if err != nil {
-			return nil, fmt.Errorf("ler mensagens: %w", err)
+			return nil, fmt.Errorf("read messages: %w", err)
 		}
 		if err := json.Unmarshal([]byte(toolCalls), &message.ToolCalls); err != nil {
-			return nil, fmt.Errorf("ler ferramentas da mensagem %s: %w", message.ID, err)
+			return nil, fmt.Errorf("read tools of message %s: %w", message.ID, err)
 		}
 		message.CreatedAt = time.UnixMilli(createdAt).UTC()
 		if providerState != "" {
@@ -181,7 +181,7 @@ func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, e
 	rows, err := s.db.QueryContext(ctx, `SELECT m.thread_id, m.role, substr(m.content, 1, ?) FROM messages m
 		WHERE m.position = (SELECT max(position) FROM messages WHERE thread_id = m.thread_id AND role <> 'tool' AND content <> '')`, previewLength)
 	if err != nil {
-		return nil, fmt.Errorf("ler as últimas mensagens: %w", err)
+		return nil, fmt.Errorf("read the latest messages: %w", err)
 	}
 	defer rows.Close()
 	previews := map[string]ThreadPreview{}
@@ -189,7 +189,7 @@ func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, e
 		var threadID string
 		var preview ThreadPreview
 		if err := rows.Scan(&threadID, &preview.Role, &preview.Text); err != nil {
-			return nil, fmt.Errorf("ler a última mensagem: %w", err)
+			return nil, fmt.Errorf("read the last message: %w", err)
 		}
 		previews[threadID] = preview
 	}

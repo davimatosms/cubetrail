@@ -77,7 +77,7 @@ func TestKeyIsCheckedBeforeBeingSaved(t *testing.T) {
 func TestAgentUsesItsProviderOrTheDefault(t *testing.T) {
 	settings := domain.Settings{ComplexModel: domain.ModelChoice{Provider: "openai", Model: "padrao"}}
 	resolver, vault := newTestResolver(newCloud(t).URL, settings)
-	if _, err := resolver.Resolve(t.Context(), domain.Agent{}, Complex); err == nil || !strings.Contains(err.Error(), "chave de API de OpenAI") {
+	if _, err := resolver.Resolve(t.Context(), domain.Agent{}, Complex); err == nil || !strings.Contains(err.Error(), "API key for OpenAI") {
 		t.Fatalf("missing key: %v", err)
 	}
 	vault[keyName("openai")] = validKey

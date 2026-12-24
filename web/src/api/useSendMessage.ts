@@ -17,10 +17,10 @@ export function useSendMessage(agentId: string, thread: Thread | undefined) {
   async function sendMessage(text: string): Promise<boolean> {
     setError(null);
     try {
-      if (!isConnected) throw new ApiError("Sem conexão. Sua mensagem continua aqui, tente de novo em instantes.", "offline");
+      if (!isConnected) throw new ApiError("No connection. Your message is still here, try again in a moment.", "offline");
       const target = thread ?? (await request<Thread>("POST", "/threads", { agent_id: agentId, title: buildThreadTitle(text) }));
       if (!sendCommand({ type: "user.message", thread_id: target.id, payload: { content: text } })) {
-        throw new ApiError("A conexão caiu antes do envio. Tente de novo.", "offline");
+        throw new ApiError("The connection dropped before sending. Try again.", "offline");
       }
       if (!thread) {
         client.setQueryData<Thread[]>(queryKeys.threads, (threads = []) => [target, ...threads]);

@@ -22,7 +22,7 @@ const (
 )
 
 // errRefused means that the app did not accept the credential.
-var errRefused = errors.New("recusou o acesso, confira o login")
+var errRefused = errors.New("refused access, check the sign-in")
 
 type session struct{ *mcp.ClientSession }
 
@@ -76,7 +76,7 @@ type guardedTransport struct {
 
 func (t *guardedTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	if request.URL.Host != t.host || request.URL.Scheme != t.scheme {
-		return nil, errors.New("o app tentou usar outro endereço")
+		return nil, errors.New("the app tried to use another address")
 	}
 	if t.token != "" {
 		request = request.Clone(request.Context())
@@ -101,7 +101,7 @@ func (t *guardedTransport) explain(ctx context.Context, name string, err error) 
 	case errors.Is(ctx.Err(), context.Canceled):
 		return ctx.Err()
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return fmt.Errorf("%w a tempo: %s", ErrUnavailable, name)
+		return fmt.Errorf("%w in time: %s", ErrUnavailable, name)
 	case t.unauthorized:
 		return fmt.Errorf("%w: %s %w", ErrUnavailable, name, errRefused)
 	}

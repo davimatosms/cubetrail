@@ -3,8 +3,8 @@ import { useState } from "react";
 import { getFileName, revealHiddenCharacters, type DiffLineKind, type FileChange } from "../../domain/fileChange";
 
 const LINE_STYLES: Record<DiffLineKind, { row: string; sign: string; signClass: string; label: string }> = {
-  added: { row: "bg-success/12", sign: "+", signClass: "text-success", label: "Adicionada: " },
-  removed: { row: "bg-danger/12", sign: "-", signClass: "text-danger", label: "Removida: " },
+  added: { row: "bg-success/12", sign: "+", signClass: "text-success", label: "Added: " },
+  removed: { row: "bg-danger/12", sign: "-", signClass: "text-danger", label: "Removed: " },
   unchanged: { row: "text-ink-muted", sign: "", signClass: "", label: "" },
   skipped: { row: "text-ink-muted", sign: "", signClass: "", label: "" },
 };
@@ -20,7 +20,7 @@ export function FileChangePanel({ files, onClose }: FileChangePanelProps) {
   if (!change) return null;
 
   return (
-    <aside aria-label={`Mudança em ${getFileName(change.path)}`} className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
+    <aside aria-label={`Change to ${getFileName(change.path)}`} className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <div className="flex items-center justify-between gap-2 p-3">
         <div className="flex min-w-0 gap-1 overflow-x-auto p-0.5">
           {files.map(({ path }) => (
@@ -36,7 +36,7 @@ export function FileChangePanel({ files, onClose }: FileChangePanelProps) {
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose} aria-label="Fechar mudança" className="rounded-lg p-2 text-ink-muted hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close change" className="rounded-lg p-2 text-ink-muted hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
@@ -47,10 +47,10 @@ export function FileChangePanel({ files, onClose }: FileChangePanelProps) {
       </p>
       {change.diff.truncated && (
         <p role="alert" className="border-b border-line px-6 py-3 text-[13px] text-attention">
-          A mudança é grande e só uma parte aparece aqui. Confira o arquivo antes de aprovar.
+          This change is large and only part of it is shown here. Check the file before approving.
         </p>
       )}
-      <div tabIndex={0} role="region" aria-label="Código" className="min-h-0 flex-1 overflow-auto py-3 font-mono text-[13px]">
+      <div tabIndex={0} role="region" aria-label="Code" className="min-h-0 flex-1 overflow-auto py-3 font-mono text-[13px]">
         <ol className="w-max min-w-full">
           {change.diff.lines.map((line, index) => {
             const style = LINE_STYLES[line.kind];

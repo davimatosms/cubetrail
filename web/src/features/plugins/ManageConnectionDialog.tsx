@@ -28,14 +28,14 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
   if (isLeaving) {
     return (
       <ConfirmDialog
-        title={`Desconectar ${name}?`}
-        confirmLabel="Desconectar"
+        title={`Disconnect ${name}?`}
+        confirmLabel="Disconnect"
         isWorking={disconnect.isPending}
         error={disconnect.error}
         onConfirm={() => disconnect.mutate(undefined, { onSuccess: ({ revoked }) => onDisconnected(revoked) })}
         onClose={() => setIsLeaving(false)}
       >
-        Os agentes param de usar este app, e o acesso guardado é apagado do cofre do sistema.
+        Agents stop using this app, and its saved access is deleted from the system vault.
       </ConfirmDialog>
     );
   }
@@ -43,8 +43,8 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
   return (
     <Dialog title={name} onClose={onClose}>
       <p className="font-mono text-[13px] wrap-anywhere text-ink-muted">{url}</p>
-      <section aria-label="Quem pode usar">
-        <h3 className="font-medium">Quem pode usar</h3>
+      <section aria-label="Who can use it">
+        <h3 className="font-medium">Who can use it</h3>
         <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-card px-4">
           {agents.map((agent) => (
             <li key={agent.id} className="flex items-center gap-3 py-2.5">
@@ -62,13 +62,13 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
       </section>
       <details>
         <summary className="cursor-pointer rounded-md font-medium">
-          {tools.length} {tools.length === 1 ? "ferramenta" : "ferramentas"}
+          {tools.length} {tools.length === 1 ? "tool" : "tools"}
         </summary>
         <ul className="mt-2 flex max-h-56 flex-col gap-2 overflow-y-auto">
           {tools.map((tool) => (
             <li key={tool.name} className="text-[13px]">
               <span className="font-mono wrap-anywhere">{tool.name}</span>
-              <span className="text-ink-muted">{tool.read_only && trusts_read_only ? " · sem aprovação" : " · pede aprovação"}</span>
+              <span className="text-ink-muted">{tool.read_only && trusts_read_only ? " · no approval" : " · asks for approval"}</span>
               {tool.description && <span className="line-clamp-2 text-ink-muted">{tool.description}</span>}
             </li>
           ))}
@@ -77,13 +77,13 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
       {error && <ErrorNotice error={error} />}
       <div className="flex flex-wrap gap-3">
         <Button variant="secondary" disabled={refresh.isPending} onClick={() => refresh.mutate(undefined)}>
-          {refresh.isPending ? "Atualizando" : "Atualizar ferramentas"}
+          {refresh.isPending ? "Refreshing" : "Refresh tools"}
         </Button>
         <Button variant="secondary" disabled={login.isPending} onClick={() => login.mutate({ connectionId: id, client_id: "", client_secret: "" }, { onSuccess: onClose })}>
-          Entrar de novo
+          Sign in again
         </Button>
         <Button variant="quietDanger" onClick={() => setIsLeaving(true)}>
-          Desconectar
+          Disconnect
         </Button>
       </div>
     </Dialog>

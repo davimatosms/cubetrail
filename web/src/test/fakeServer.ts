@@ -23,7 +23,7 @@ export class FakeServer {
   private readonly handlers = new Map<string, Handler>();
 
   constructor() {
-    this.on("GET /api/agents", { agents: [buildAgent("arquiteto", "Arquiteto"), buildAgent("coder", "Coder")] });
+    this.on("GET /api/agents", { agents: [buildAgent("arquiteto", "Architect"), buildAgent("coder", "Coder")] });
     this.on("GET /api/threads", { threads: [] });
     this.on("GET /api/approvals", { approvals: [] });
     this.on("GET /api/onboarding", { done: true, project: { dir: "/projeto", valid: true, git: true }, ready_providers: ["ollama"], missing: [] });
@@ -111,13 +111,13 @@ class FakeSocket {
 
 export function buildAgent(id: string, name: string, changes: Partial<Agent> = {}): Agent {
   return {
-    id, slug: id, name, role: `Função do ${name}`, provider: "", model: "", workspace_mode: "shared", max_steps: 8, color: "blue", accessory: "headphones",
+    id, slug: id, name, role: `Role of ${name}`, provider: "", model: "", workspace_mode: "shared", max_steps: 8, color: "blue", accessory: "headphones",
     permissions: { read_files: "allow", write_files: "ask", run_commands: "ask" }, ...changes,
   };
 }
 
 export function buildThread(id: string, agentId: string, changes: Partial<Thread> = {}): Thread {
-  return { id, agent_id: agentId, title: `Conversa ${id}`, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z", busy: false, ...changes };
+  return { id, agent_id: agentId, title: `Conversation ${id}`, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z", busy: false, ...changes };
 }
 
 let position = 0;
@@ -128,7 +128,7 @@ export function buildMessage(changes: Partial<Message>): Message {
 
 export function buildApproval(changes: Partial<Approval> = {}): Approval {
   return {
-    id: "a1", thread_id: "t1", agent_id: "coder", tool_call_id: "c1", tool_name: "fs_edit", title: "Alterar guard.go", status: "pending", created_at: "2026-01-01T12:00:00Z",
+    id: "a1", thread_id: "t1", agent_id: "coder", tool_call_id: "c1", tool_name: "fs_edit", title: "Change guard.go", status: "pending", created_at: "2026-01-01T12:00:00Z",
     details: { path: "internal/guard.go", created: false, diff: { added: 1, removed: 1, truncated: false, lines: [{ kind: "removed", number: 5, text: "steps int" }, { kind: "added", number: 5, text: "maxSteps int" }] } },
     ...changes,
   };

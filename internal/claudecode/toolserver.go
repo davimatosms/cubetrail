@@ -35,7 +35,7 @@ type toolServer struct {
 func startToolServer(ctx context.Context, fail context.CancelCauseFunc, tools []llm.ToolSpec, handler llm.LoopHandler) (*toolServer, error) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
-		return nil, fmt.Errorf("abrir porta para o Claude Code: %w", err)
+		return nil, fmt.Errorf("open port for Claude Code: %w", err)
 	}
 	server := &toolServer{
 		address: "http://" + listener.Addr().String() + "/mcp", token: rand.Text(), tools: tools, handler: handler,
@@ -142,7 +142,7 @@ func (s *toolServer) answer(request rpcRequest) (any, error) {
 	case "tools/call":
 		return s.useTool(request.Params)
 	default:
-		return nil, fmt.Errorf("método desconhecido: %s", request.Method)
+		return nil, fmt.Errorf("unknown method: %s", request.Method)
 	}
 }
 
@@ -158,7 +158,7 @@ func (s *toolServer) useTool(raw json.RawMessage) (any, error) {
 		return nil, err
 	}
 	if params.Meta.ToolUseID == "" {
-		return nil, fmt.Errorf("chamada sem identificação")
+		return nil, fmt.Errorf("call without identification")
 	}
 	if len(params.Arguments) == 0 {
 		params.Arguments = json.RawMessage("{}")

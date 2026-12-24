@@ -17,9 +17,9 @@ const sessionCookieName = "cubetrail_session"
 var localHosts = []string{"127.0.0.1", "localhost"}
 
 var (
-	errForbiddenHost   = &apiError{Status: http.StatusForbidden, Code: "forbidden_host", Message: "endereço não permitido"}
-	errForbiddenOrigin = &apiError{Status: http.StatusForbidden, Code: "forbidden_origin", Message: "origem não permitida"}
-	errUnauthenticated = &apiError{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "abra o CubeTrail pelo endereço mostrado ao iniciar"}
+	errForbiddenHost   = &apiError{Status: http.StatusForbidden, Code: "forbidden_host", Message: "address not allowed"}
+	errForbiddenOrigin = &apiError{Status: http.StatusForbidden, Code: "forbidden_origin", Message: "origin not allowed"}
+	errUnauthenticated = &apiError{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "open CubeTrail at the address shown when it starts"}
 )
 
 // guard refuses requests that do not come from CubeTrail's own interface.

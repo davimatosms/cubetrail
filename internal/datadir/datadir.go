@@ -10,7 +10,7 @@ import (
 )
 
 // ErrInUse means another CubeTrail process is using the same folder.
-var ErrInUse = errors.New("o CubeTrail já está aberto com esta pasta de dados")
+var ErrInUse = errors.New("CubeTrail is already open with this data folder")
 
 // Dir is a data folder locked for this process.
 type Dir struct {
@@ -22,18 +22,18 @@ type Dir struct {
 // recovery would otherwise mark work of a running process as interrupted.
 func Open(path string) (*Dir, error) {
 	if err := os.MkdirAll(path, 0o700); err != nil {
-		return nil, fmt.Errorf("criar pasta de dados: %w", err)
+		return nil, fmt.Errorf("create data folder: %w", err)
 	}
 	lock, err := os.OpenFile(filepath.Join(path, "ade.lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
-		return nil, fmt.Errorf("abrir trava da pasta de dados: %w", err)
+		return nil, fmt.Errorf("open data folder lock: %w", err)
 	}
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		lock.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
 			return nil, ErrInUse
 		}
-		return nil, fmt.Errorf("travar pasta de dados: %w", err)
+		return nil, fmt.Errorf("lock data folder: %w", err)
 	}
 	return &Dir{path: path, lock: lock}, nil
 }

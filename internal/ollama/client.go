@@ -28,7 +28,7 @@ const (
 )
 
 // ErrUnavailable means that Ollama did not answer.
-var ErrUnavailable = errors.New("o Ollama não está respondendo, abra o Ollama e tente de novo")
+var ErrUnavailable = errors.New("Ollama is not responding, open Ollama and try again")
 
 // State says whether models can run on this computer.
 type State string
@@ -140,7 +140,7 @@ func (c *Client) pull(ctx context.Context, model string, onStep func(pullStep)) 
 		}
 		var step pullStep
 		if err := json.Unmarshal(lines.Bytes(), &step); err != nil {
-			return fmt.Errorf("resposta inesperada do Ollama: %w", err)
+			return fmt.Errorf("unexpected response from Ollama: %w", err)
 		}
 		switch {
 		case step.Error != "":
@@ -150,7 +150,7 @@ func (c *Client) pull(ctx context.Context, model string, onStep func(pullStep)) 
 		}
 		onStep(step)
 	}
-	return errors.Join(errors.New("o download foi interrompido antes do fim"), lines.Err())
+	return errors.Join(errors.New("the download was interrupted before the end"), lines.Err())
 }
 
 type pullStep struct {
@@ -171,7 +171,7 @@ func (c *Client) call(ctx context.Context, method, path string, body, reply any)
 		return nil
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxReplyBytes)).Decode(reply); err != nil {
-		return fmt.Errorf("resposta inesperada do Ollama: %w", err)
+		return fmt.Errorf("unexpected response from Ollama: %w", err)
 	}
 	return nil
 }
@@ -202,11 +202,11 @@ func (c *Client) send(ctx context.Context, method, path string, body any) (*http
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("modelo do Ollama: %w", domain.ErrNotFound)
+		return nil, fmt.Errorf("Ollama model: %w", domain.ErrNotFound)
 	}
 	var refusal struct {
 		Error string `json:"error"`
 	}
 	_ = json.NewDecoder(io.LimitReader(response.Body, maxReplyBytes)).Decode(&refusal) // The status is enough without it.
-	return nil, fmt.Errorf("o Ollama recusou o pedido (%d): %s", response.StatusCode, refusal.Error)
+	return nil, fmt.Errorf("Ollama refused the request (%d): %s", response.StatusCode, refusal.Error)
 }

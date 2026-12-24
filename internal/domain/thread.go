@@ -31,7 +31,7 @@ func NewThread(agentID, title string, now time.Time) (Thread, error) {
 func ValidateThreadTitle(title string) (string, error) {
 	title = strings.TrimSpace(title)
 	if title == "" || utf8.RuneCountInString(title) > maxTitleLength {
-		return "", invalid("title", "informe um título com até 120 caracteres")
+		return "", invalid("title", "enter a title with up to 120 characters")
 	}
 	return title, nil
 }

@@ -24,11 +24,11 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
     <div className="flex items-center justify-between gap-2 px-3 pt-3">
       {agentThreads.length > 0 ? (
         <Menu
-          label="Conversas"
+          label="Conversations"
           triggerClassName="flex max-w-full items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] text-ink-muted hover:bg-card hover:text-ink"
           trigger={
             <>
-              <span className="truncate">{thread?.title ?? "Nova conversa"}</span>
+              <span className="truncate">{thread?.title ?? "New conversation"}</span>
               <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
             </>
           }
@@ -42,10 +42,10 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
           {thread && (
             <div className="mt-1.5 border-t border-line pt-1.5">
               <MenuItem onSelect={() => setOpenDialog("rename")}>
-                <Pencil size={16} aria-hidden="true" /> Renomear esta conversa
+                <Pencil size={16} aria-hidden="true" /> Rename this conversation
               </MenuItem>
               <MenuItem isDanger onSelect={() => setOpenDialog("delete")}>
-                <Trash2 size={16} aria-hidden="true" /> Apagar esta conversa
+                <Trash2 size={16} aria-hidden="true" /> Delete this conversation
               </MenuItem>
             </div>
           )}
@@ -54,8 +54,8 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
         <span />
       )}
       <div className="flex shrink-0 text-ink-muted">
-        <IconAction label="Nova conversa" Icon={SquarePen} onClick={() => void navigate(buildNewThreadPath(agent.id))} />
-        <IconAction label={`Editar ${agent.name}`} Icon={Settings2} onClick={() => void navigate(buildEditAgentPath(agent.id))} />
+        <IconAction label="New conversation" Icon={SquarePen} onClick={() => void navigate(buildNewThreadPath(agent.id))} />
+        <IconAction label={`Edit ${agent.name}`} Icon={Settings2} onClick={() => void navigate(buildEditAgentPath(agent.id))} />
       </div>
       {openDialog === "rename" && thread && <RenameThreadDialog thread={thread} onClose={() => setOpenDialog(null)} />}
       {openDialog === "delete" && thread && <DeleteThreadDialog agentId={agent.id} thread={thread} onClose={() => setOpenDialog(null)} />}

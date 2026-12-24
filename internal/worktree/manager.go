@@ -21,10 +21,10 @@ const maxBranchTitle = 40
 
 var (
 	// ErrUnsavedWork means that removing the copy would lose changes that are not in a commit.
-	ErrUnsavedWork = errors.New("a cópia isolada tem alterações sem commit, confirme para descartar")
+	ErrUnsavedWork = errors.New("the isolated copy has changes without a commit, confirm to discard them")
 
-	errNotRepository = errors.New("este agente trabalha em uma cópia isolada, e isso exige que a pasta do projeto seja um repositório git com pelo menos um commit")
-	errOtherProject  = errors.New("esta conversa tem uma cópia isolada de outro projeto, comece uma conversa nova para este")
+	errNotRepository = errors.New("this agent works in an isolated copy, which requires the project folder to be a git repository with at least one commit")
+	errOtherProject  = errors.New("this conversation has an isolated copy of another project, start a new conversation for this one")
 )
 
 // Manager keeps every copy in one folder, named after the thread.
@@ -101,7 +101,7 @@ func (m *Manager) checkOut(ctx context.Context, worktree domain.Worktree) error 
 		return nil
 	}
 	if err := os.MkdirAll(m.dir, 0o700); err != nil {
-		return fmt.Errorf("criar cópia isolada: %w", err)
+		return fmt.Errorf("create isolated copy: %w", err)
 	}
 	args := []string{"worktree", "add", "-b", worktree.Branch, path, "HEAD"}
 	if _, err := git.Run(ctx, worktree.ProjectDir, "show-ref", "--verify", "--quiet", "refs/heads/"+worktree.Branch); err == nil {
@@ -109,7 +109,7 @@ func (m *Manager) checkOut(ctx context.Context, worktree domain.Worktree) error 
 		args = []string{"worktree", "add", "--force", path, worktree.Branch}
 	}
 	if _, err := git.Run(ctx, worktree.ProjectDir, args...); err != nil {
-		return fmt.Errorf("criar cópia isolada: %w", err)
+		return fmt.Errorf("create isolated copy: %w", err)
 	}
 	return nil
 }
@@ -170,7 +170,7 @@ func (m *Manager) Remove(ctx context.Context, threadID string, discard bool) err
 			err = os.RemoveAll(path) // The project itself may be gone.
 		}
 		if err != nil {
-			return fmt.Errorf("remover cópia isolada: %w", err)
+			return fmt.Errorf("remove isolated copy: %w", err)
 		}
 	}
 	deleteRedundantBranch(ctx, worktree)

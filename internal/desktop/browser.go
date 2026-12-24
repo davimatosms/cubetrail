@@ -14,14 +14,14 @@ func OpenBrowser(ctx context.Context, address string) error {
 	// Other schemes could open files or start programs.
 	parsed, err := url.Parse(address)
 	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-		return fmt.Errorf("endereço não permitido: %q", address)
+		return fmt.Errorf("address not allowed: %q", address)
 	}
 	opener := "xdg-open"
 	if runtime.GOOS == "darwin" {
 		opener = "/usr/bin/open"
 	}
 	if err := exec.CommandContext(ctx, opener, parsed.String()).Run(); err != nil {
-		return fmt.Errorf("abrir o navegador: %w", err)
+		return fmt.Errorf("open the browser: %w", err)
 	}
 	return nil
 }

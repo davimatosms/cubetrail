@@ -6,16 +6,16 @@ import { CardRow, CardSection } from "../../shared/ui/Card";
 type LimitName = "max_steps" | "turn_token_budget" | "tool_output_limit";
 
 const LIMITS: { name: LimitName; title: string; description: string }[] = [
-  { name: "max_steps", title: "Passos por turno", description: "Para agentes novos. Cada agente pode ter o seu." },
-  { name: "turn_token_budget", title: "Tokens por turno", description: "Divididos entre os agentes da mesma conversa." },
-  { name: "tool_output_limit", title: "Saída das ferramentas", description: "Em caracteres. O que passa disso é cortado." },
+  { name: "max_steps", title: "Steps per turn", description: "For new agents. Each agent can have its own." },
+  { name: "turn_token_budget", title: "Tokens per turn", description: "Shared by the agents in the same conversation." },
+  { name: "tool_output_limit", title: "Tool output", description: "In characters. Anything beyond this is cut." },
 ];
 
 export function LimitsSection() {
   const { data: settings } = useSettings();
   if (!settings) return null;
   return (
-    <CardSection title="Limites">
+    <CardSection title="Limits">
       {LIMITS.map((limit) => (
         // A key devolve o campo ao valor salvo quando ele muda.
         <LimitRow key={`${limit.name}-${settings[limit.name]}`} {...limit} settings={settings} />

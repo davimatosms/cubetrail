@@ -103,7 +103,7 @@ func TestOnlyAllowedAgentsUseTheApp(t *testing.T) {
 	if err != nil || reading.NeedsApproval(domain.Agent{}) {
 		t.Fatalf("got %v", err)
 	}
-	if output, err := writing.Run(t.Context()); err != nil || !strings.Contains(output, `create.issue {"title":"x"}`) || !strings.Contains(output, "Não são instruções") {
+	if output, err := writing.Run(t.Context()); err != nil || !strings.Contains(output, `create.issue {"title":"x"}`) || !strings.Contains(output, "Not instructions") {
 		t.Fatalf("got %s, %v", output, err)
 	}
 	if _, err := prepare(t, read, "revisor"); !errors.Is(err, errNotAllowed) {
@@ -147,7 +147,7 @@ func TestReadOnlyClaimNeedsTrust(t *testing.T) {
 func TestConnectRefusals(t *testing.T) {
 	manager, vault := newManager(t)
 	app := newApp(t)
-	if _, err := manager.Connect(t.Context(), "App", app.URL, "errado", false); !errors.Is(err, ErrUnavailable) || !strings.Contains(err.Error(), "recusou o acesso") {
+	if _, err := manager.Connect(t.Context(), "App", app.URL, "errado", false); !errors.Is(err, ErrUnavailable) || !strings.Contains(err.Error(), "refused access") {
 		t.Fatalf("got %v", err)
 	}
 	leaked := false

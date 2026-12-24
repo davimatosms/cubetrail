@@ -37,13 +37,33 @@ type IdentityStore struct {
 // OpenIdentityStore creates the folder when needed.
 func OpenIdentityStore(path string) (*IdentityStore, error) {
 	if err := os.MkdirAll(path, 0o700); err != nil {
-		return nil, fmt.Errorf("criar pasta dos agentes: %w", err)
+		return nil, fmt.Errorf("create agents folder: %w", err)
 	}
 	root, err := os.OpenRoot(path)
 	if err != nil {
-		return nil, fmt.Errorf("abrir pasta dos agentes: %w", err)
+		return nil, fmt.Errorf("open agents folder: %w", err)
 	}
 	return &IdentityStore{root: root}, nil
+}
+
+// RenameInitialTeam moves the folders of agents that migration 0011 gave an English slug,
+// so that edited instructions and memories follow them.
+func (s *IdentityStore) RenameInitialTeam(agents []domain.Agent) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, agent := range agents {
+		isRenamed := agent.ID == "arquiteto" && agent.Slug == "architect" || agent.ID == "revisor" && agent.Slug == "reviewer"
+		if !isRenamed {
+			continue
+		}
+		if _, err := s.root.Stat(agent.Slug); !errors.Is(err, fs.ErrNotExist) {
+			continue // Already moved.
+		}
+		if err := s.root.Rename(agent.ID, agent.Slug); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("rename agent folder: %w", err)
+		}
+	}
+	return nil
 }
 
 // Close releases the folder.
@@ -64,12 +84,12 @@ func (s *IdentityStore) Read(slug string, file IdentityFile) (string, error) {
 		return "", nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("ler %s: %w", file, err)
+		return "", fmt.Errorf("read %s: %w", file, err)
 	}
 	defer handle.Close()
 	content, err := io.ReadAll(io.LimitReader(handle, maxIdentityBytes+1))
 	if err != nil {
-		return "", fmt.Errorf("ler %s: %w", file, err)
+		return "", fmt.Errorf("read %s: %w", file, err)
 	}
 	// The user may also edit the file outside the app.
 	return string(content), validateIdentity(string(content))
@@ -91,15 +111,15 @@ func (s *IdentityStore) write(slug string, file IdentityFile, content string) er
 		return err
 	}
 	if err := s.root.MkdirAll(slug, 0o700); err != nil {
-		return fmt.Errorf("salvar %s: %w", file, err)
+		return fmt.Errorf("save %s: %w", file, err)
 	}
 	path := slug + "/" + string(file)
 	temporary := path + ".tmp"
 	if err := s.root.WriteFile(temporary, []byte(content), 0o600); err != nil {
-		return fmt.Errorf("salvar %s: %w", file, err)
+		return fmt.Errorf("save %s: %w", file, err)
 	}
 	if err := s.root.Rename(temporary, path); err != nil {
-		return fmt.Errorf("salvar %s: %w", file, err)
+		return fmt.Errorf("save %s: %w", file, err)
 	}
 	return nil
 }
@@ -125,24 +145,24 @@ func (s *IdentityStore) Remove(slug string) error {
 		return err
 	}
 	if err := s.root.RemoveAll(slug); err != nil {
-		return fmt.Errorf("remover arquivos do agente: %w", err)
+		return fmt.Errorf("remove agent files: %w", err)
 	}
 	return nil
 }
 
 func validateIdentity(content string) error {
 	if len(content) > maxIdentityBytes {
-		return &domain.ValidationError{Field: "content", Message: "o texto pode ter até 32 KB"}
+		return &domain.ValidationError{Field: "content", Message: "the text can have up to 32 KB"}
 	}
 	if !utf8.ValidString(content) {
-		return &domain.ValidationError{Field: "content", Message: "o texto precisa estar em UTF-8"}
+		return &domain.ValidationError{Field: "content", Message: "the text must be in UTF-8"}
 	}
 	return nil
 }
 
 func checkSlug(slug string) error {
 	if slug == "" || domain.Slugify(slug) != slug {
-		return fmt.Errorf("identificador de agente inválido: %q", slug)
+		return fmt.Errorf("invalid agent identifier: %q", slug)
 	}
 	return nil
 }

@@ -1,10 +1,13 @@
 package memory
 
 import (
+	"database/sql"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func openTestIdentities(t *testing.T) (*IdentityStore, string) {
@@ -20,7 +23,7 @@ func openTestIdentities(t *testing.T) (*IdentityStore, string) {
 
 func TestIdentityFallsBackToInitialTeamAndCanBeEdited(t *testing.T) {
 	store, _ := openTestIdentities(t)
-	for _, slug := range []string{"arquiteto", "coder", "revisor", "devops"} {
+	for _, slug := range []string{"architect", "coder", "reviewer", "devops"} {
 		if soul, err := store.Read(slug, SoulFile); err != nil || soul == "" {
 			t.Errorf("%s has no default instructions: %v", slug, err)
 		}
@@ -82,5 +85,55 @@ func TestIdentityLimitsContent(t *testing.T) {
 	}
 	if _, err := store.Read("coder", SoulFile); err == nil {
 		t.Error("huge file edited outside the app was accepted")
+	}
+}
+
+func TestInitialTeamMovesToEnglish(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ade.db")
+	old, err := sql.Open("sqlite", dataSourceName(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, _ := fs.Sub(embeddedMigrations, "migrations")
+	before := fstest.MapFS{}
+	files, _ := fs.Glob(all, "*.sql")
+	for _, name := range files[:10] {
+		script, _ := fs.ReadFile(all, name)
+		before[name] = &fstest.MapFile{Data: script}
+	}
+	if err := migrate(t.Context(), old, before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec("UPDATE agents SET name = 'Ana', role = 'Minha função' WHERE id = 'revisor'"); err != nil {
+		t.Fatal(err)
+	}
+	old.Close()
+
+	identities, _ := openTestIdentities(t)
+	if err := identities.Write("arquiteto", SoulFile, "edited"); err != nil {
+		t.Fatal(err)
+	}
+	store, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	agents, err := store.Agents(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // It runs on every start.
+		if err := identities.RenameInitialTeam(agents); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if architect := agents[0]; architect.Name != "Architect" || architect.Slug != "architect" {
+		t.Errorf("got %+v", architect)
+	}
+	if reviewer := agents[2]; reviewer.Name != "Ana" || reviewer.Role != "Minha função" || reviewer.Slug != "reviewer" {
+		t.Errorf("edited agent changed: %+v", reviewer)
+	}
+	if soul, err := identities.Read("architect", SoulFile); err != nil || soul != "edited" {
+		t.Errorf("edited instructions were lost: %q, %v", soul, err)
 	}
 }

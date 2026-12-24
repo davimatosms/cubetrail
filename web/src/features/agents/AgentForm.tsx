@@ -18,9 +18,9 @@ import { PermissionsField } from "./PermissionsField";
 import { useSaveAgent } from "./useSaveAgent";
 
 const WORKSPACE_LABELS: Record<WorkspaceMode, string> = {
-  shared: "Direto na pasta do projeto",
-  worktree: "Em uma cópia isolada, com branch própria (precisa de Git)",
-  none: "Sem acesso ao projeto",
+  shared: "Directly in the project folder",
+  worktree: "In an isolated copy, on its own branch (needs Git)",
+  none: "No access to the project",
 };
 
 /** Campos que já mostram o próprio erro. Os outros aparecem no fim do formulário. */
@@ -62,21 +62,21 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
           }}
         >
           <div className="grid gap-4 md:grid-cols-2">
-            <TextField label="Nome" value={draft.name} onChange={(event) => change({ name: event.target.value })} error={errorOf("name")} />
-            <TextField label="Função" value={draft.role} onChange={(event) => change({ role: event.target.value })} error={errorOf("role")} />
+            <TextField label="Name" value={draft.name} onChange={(event) => change({ name: event.target.value })} error={errorOf("name")} />
+            <TextField label="Role" value={draft.role} onChange={(event) => change({ role: event.target.value })} error={errorOf("role")} />
           </div>
           <TextArea
-            label="Instruções"
-            hint="Salvas no SOUL.md do agente"
+            label="Instructions"
+            hint="Saved in the agent's SOUL.md"
             value={draft.instructions}
             onChange={(event) => change({ instructions: event.target.value })}
-            placeholder="Como este agente deve trabalhar e responder?"
+            placeholder="How should this agent work and answer?"
           />
           <div>
-            <h2 className="font-medium">Modelo</h2>
+            <h2 className="font-medium">Model</h2>
             <ModelSelect
-              label="Modelo"
-              emptyLabel="Usar o modelo padrão"
+              label="Model"
+              emptyLabel="Use the default model"
               value={{ provider: draft.provider, model: draft.model }}
               onChange={({ provider, model }) => change({ provider, model })}
               className="mt-2 w-full"
@@ -84,7 +84,7 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
             {errorOf("model") && <p className="mt-1.5 text-[13px] text-danger">{errorOf("model")}</p>}
           </div>
           <fieldset>
-            <legend className="font-medium">Apps que pode usar</legend>
+            <legend className="font-medium">Apps it can use</legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {connections.map(({ id, name }) => (
                 <label key={id} className="flex h-12 cursor-pointer items-center gap-2.5 rounded-2xl border border-line bg-card px-4 has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
@@ -96,17 +96,17 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
               ))}
               <Link to={ROUTES.plugins} className="flex h-12 items-center gap-2.5 rounded-2xl border border-dashed border-line px-4 text-ink-muted hover:text-ink">
                 <Puzzle size={16} aria-hidden="true" />
-                {connections.length > 0 ? "Conectar outro" : "Conectar um app"}
+                {connections.length > 0 ? "Connect another" : "Connect an app"}
               </Link>
             </div>
           </fieldset>
           <PermissionsField permissions={draft.permissions} onChange={(permissions) => change({ permissions })} />
           <details>
-            <summary className="cursor-pointer rounded-md font-medium">Avançado</summary>
+            <summary className="cursor-pointer rounded-md font-medium">Advanced</summary>
             <div className="mt-4 flex flex-col gap-5">
-              <TextField label="Passos por turno" type="number" min={1} max={100} value={draft.max_steps || ""} onChange={(event) => change({ max_steps: Number(event.target.value) })} error={errorOf("max_steps")} className="max-w-52" />
+              <TextField label="Steps per turn" type="number" min={1} max={100} value={draft.max_steps || ""} onChange={(event) => change({ max_steps: Number(event.target.value) })} error={errorOf("max_steps")} className="max-w-52" />
               <label className="flex flex-col gap-2 font-medium">
-                Onde trabalha
+                Where it works
                 <Select value={draft.workspace_mode} onChange={(event) => change({ workspace_mode: event.target.value as WorkspaceMode })} className="w-full font-normal">
                   {Object.entries(WORKSPACE_LABELS).map(([mode, label]) => (
                     <option key={mode} value={mode}>
@@ -115,7 +115,7 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
                   ))}
                 </Select>
               </label>
-              {agentId && <TextArea label="Memória" hint="O que o agente guardou para lembrar depois" value={draft.memory} onChange={(event) => change({ memory: event.target.value })} />}
+              {agentId && <TextArea label="Memory" hint="What the agent saved to remember later" value={draft.memory} onChange={(event) => change({ memory: event.target.value })} />}
             </div>
           </details>
           {save.error && !FIELDS_WITH_ERROR.includes(failedField ?? "") && <ErrorNotice error={save.error} />}
@@ -123,7 +123,7 @@ export function AgentForm({ title, submitLabel, initial, connections, agentId, o
             {extraAction}
             <span className="flex-1" />
             <Button variant="secondary" onClick={onCancel}>
-              Cancelar
+              Cancel
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {submitLabel}

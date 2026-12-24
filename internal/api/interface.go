@@ -16,7 +16,7 @@ const contentPolicy = "default-src 'none'; script-src 'self'; style-src 'self' '
 // because the routes of the interface exist only in the browser.
 func serveInterface(files fs.FS) handlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		notFound := &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "página não encontrada"}
+		notFound := &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "page not found"}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			return notFound
 		}
@@ -28,7 +28,7 @@ func serveInterface(files fs.FS) handlerFunc {
 			name = "index.html"
 		}
 		if _, err := fs.Stat(files, name); errors.Is(err, fs.ErrNotExist) {
-			return &apiError{Status: http.StatusNotFound, Code: "interface_not_built", Message: "a interface não foi incluída: rode npm run build em web/ e compile de novo"}
+			return &apiError{Status: http.StatusNotFound, Code: "interface_not_built", Message: "the interface was not included: run npm run build in web/ and compile again"}
 		}
 		w.Header().Set("Content-Security-Policy", contentPolicy)
 		// Vite puts a hash in the name of everything in assets.

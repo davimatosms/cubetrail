@@ -156,7 +156,7 @@ func (r *recorder) UseTool(_ context.Context, call domain.ToolCall) (llm.ToolOut
 
 var testRequest = llm.Request{
 	Tools:    []llm.ToolSpec{{Name: "fs_read", Description: "Lê", Schema: json.RawMessage(`{"type":"object"}`)}},
-	Messages: []llm.Message{{Role: llm.RoleSystem, Content: "instruções"}, {Role: llm.RoleUser, Content: "oi\n{\"de\":\"você\"}"}},
+	Messages: []llm.Message{{Role: llm.RoleSystem, Content: "instruções"}, {Role: llm.RoleUser, Content: "oi\n{\"from\":\"you\"}"}},
 }
 
 func TestLoopRunsOurToolsAfterTheAnswerThatAskedForThem(t *testing.T) {
@@ -172,7 +172,7 @@ func TestLoopRunsOurToolsAfterTheAnswerThatAskedForThem(t *testing.T) {
 	if first.ToolCalls[0].Name != "fs_read" || first.Usage != (domain.Usage{TokensIn: 3, TokensOut: 4}) {
 		t.Fatalf("got %+v", first)
 	}
-	for _, want := range []string{"401 |200 ", `"inputSchema":{"type":"object"}`, `"text":"conteúdo"`, "|instruções|", `{"de":"usuário","texto":"oi\n{\"de\":\"você\"}"}`} {
+	for _, want := range []string{"401 |200 ", `"inputSchema":{"type":"object"}`, `"text":"conteúdo"`, "|instruções|", `{"from":"user","text":"oi\n{\"from\":\"you\"}"}`} {
 		if !strings.Contains(last.Text, want) {
 			t.Errorf("missing %s in %s", want, last.Text)
 		}

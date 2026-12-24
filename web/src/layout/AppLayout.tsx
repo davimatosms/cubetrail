@@ -16,18 +16,18 @@ export function AppLayout() {
   if (hasErrorCode(agents.error, "unauthenticated")) {
     return (
       <div className="flex h-full p-2">
-        <EmptyState title="Esta sessão terminou">O CubeTrail foi reiniciado. Abra o endereço novo que ele mostrou ao iniciar.</EmptyState>
+        <EmptyState title="This session has ended">CubeTrail was restarted. Open the new address it showed when starting.</EmptyState>
       </div>
     );
   }
-  if (agents.isPending || onboarding.isPending) return <p role="status" className="sr-only">Carregando</p>;
+  if (agents.isPending || onboarding.isPending) return <p role="status" className="sr-only">Loading</p>;
   if (!agents.data) {
     return (
       <div className="flex h-full p-2">
-        <EmptyState title="Não foi possível abrir">
+        <EmptyState title="Could not open">
           <p>{agents.error?.message}</p>
           <Button className="mt-5" onClick={() => void agents.refetch()}>
-            Tentar de novo
+            Try again
           </Button>
         </EmptyState>
       </div>
@@ -40,14 +40,14 @@ export function AppLayout() {
     <div className="flex h-full flex-col p-2">
       {!isConnected && (
         <p role="status" className="mb-2 rounded-xl bg-card px-4 py-2 text-center text-[13px] text-ink-muted">
-          Sem conexão com o CubeTrail. Tentando de novo.
+          No connection to CubeTrail. Trying again.
         </p>
       )}
       {commandError && (
         <div role="alert" className="mb-2 flex items-center justify-center gap-4 rounded-xl bg-card px-4 py-2 text-[13px] text-danger">
           {commandError}
           <button type="button" onClick={dismissCommandError} className="text-ink-muted underline underline-offset-2 hover:text-ink">
-            Fechar
+            Close
           </button>
         </div>
       )}

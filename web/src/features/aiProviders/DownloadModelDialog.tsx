@@ -7,9 +7,9 @@ import { TextField } from "../../shared/ui/TextField";
 
 /** Sugestões que sabem usar ferramentas, do menor para o maior. */
 const SUGGESTIONS = [
-  { name: "llama3.2:3b", description: "Leve, para resumos e tarefas simples. Cerca de 2 GB" },
-  { name: "qwen2.5-coder:7b", description: "Bom para código em computadores com 16 GB de memória. Cerca de 4,7 GB" },
-  { name: "qwen2.5-coder:14b", description: "Mais capaz, pede 32 GB de memória. Cerca de 9 GB" },
+  { name: "llama3.2:3b", description: "Light, for summaries and simple tasks. About 2 GB" },
+  { name: "qwen2.5-coder:7b", description: "Good for code on computers with 16 GB of memory. About 4.7 GB" },
+  { name: "qwen2.5-coder:14b", description: "More capable, needs 32 GB of memory. About 9 GB" },
 ];
 
 export function DownloadModelDialog({ installed, onClose }: { installed: string[]; onClose: () => void }) {
@@ -18,7 +18,7 @@ export function DownloadModelDialog({ installed, onClose }: { installed: string[
   const start = (name: string) => download.mutate(name, { onSuccess: onClose });
 
   return (
-    <Dialog title="Instalar modelo" onClose={onClose}>
+    <Dialog title="Install model" onClose={onClose}>
       <ul className="flex flex-col gap-2">
         {SUGGESTIONS.filter(({ name }) => !installed.includes(name)).map(({ name, description }) => (
           <li key={name}>
@@ -36,9 +36,9 @@ export function DownloadModelDialog({ installed, onClose }: { installed: string[
           start(model.trim());
         }}
       >
-        <TextField label="Outro modelo" value={model} onChange={(event) => setModel(event.target.value)} placeholder="nome:versão" hint="Use o nome que aparece em ollama.com/library." error={download.error?.message} />
+        <TextField label="Another model" value={model} onChange={(event) => setModel(event.target.value)} placeholder="name:version" hint="Use the name shown on ollama.com/library." error={download.error?.message} />
         <Button type="submit" className="self-end" disabled={model.trim() === "" || download.isPending}>
-          Baixar
+          Download
         </Button>
       </form>
     </Dialog>

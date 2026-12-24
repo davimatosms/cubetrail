@@ -9,12 +9,12 @@ export function DefaultModelsSection() {
   if (!settings) return null;
 
   return (
-    <CardSection title="Modelos padrão" note="Usados pelos agentes que não têm um modelo próprio.">
-      <CardRow title="Tarefas simples" description="Resumos e triagem">
-        <ModelSelect label="Modelo para tarefas simples" emptyLabel="Automático" value={settings.simple_model} onChange={(simple_model) => update.mutate({ simple_model })} className="w-52" />
+    <CardSection title="Default models" note="Used by agents that don't have their own model.">
+      <CardRow title="Simple tasks" description="Summaries and triage">
+        <ModelSelect label="Model for simple tasks" emptyLabel="Automatic" value={settings.simple_model} onChange={(simple_model) => update.mutate({ simple_model })} className="w-52" />
       </CardRow>
-      <CardRow title="Tarefas complexas" description="Arquitetura e revisão final">
-        <ModelSelect label="Modelo para tarefas complexas" emptyLabel="Automático" value={settings.complex_model} onChange={(complex_model) => update.mutate({ complex_model })} className="w-52" />
+      <CardRow title="Complex tasks" description="Architecture and final review">
+        <ModelSelect label="Model for complex tasks" emptyLabel="Automatic" value={settings.complex_model} onChange={(complex_model) => update.mutate({ complex_model })} className="w-52" />
       </CardRow>
       {update.error && (
         <div className="py-3">

@@ -17,7 +17,7 @@ const (
 )
 
 // ErrNotFound means there is no secret with that name.
-var ErrNotFound = errors.New("credencial não encontrada")
+var ErrNotFound = errors.New("credential not found")
 
 // Vault stores named secrets of one application.
 type Vault struct{ service string }
@@ -29,10 +29,10 @@ func NewVault(service string) *Vault { return &Vault{service: service} }
 // Set saves or replaces a secret.
 func (v *Vault) Set(name, secret string) error {
 	if strings.TrimSpace(secret) == "" {
-		return errors.New("a credencial está vazia")
+		return errors.New("the credential is empty")
 	}
 	if err := keyring.Set(v.service, name, secret); err != nil {
-		return vaultError("salvar", err)
+		return vaultError("save", err)
 	}
 	return nil
 }
@@ -44,7 +44,7 @@ func (v *Vault) Get(name string) (string, error) {
 		return "", ErrNotFound
 	}
 	if err != nil {
-		return "", vaultError("ler", err)
+		return "", vaultError("read", err)
 	}
 	return secret, nil
 }
@@ -52,7 +52,7 @@ func (v *Vault) Get(name string) (string, error) {
 // Delete removes a secret. Removing one that does not exist is not an error.
 func (v *Vault) Delete(name string) error {
 	if err := keyring.Delete(v.service, name); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-		return vaultError("remover", err)
+		return vaultError("remove", err)
 	}
 	return nil
 }
@@ -66,5 +66,5 @@ func Hint(secret string) string {
 }
 
 func vaultError(action string, err error) error {
-	return fmt.Errorf("%s credencial no cofre do sistema: %w", action, err)
+	return fmt.Errorf("%s credential in the system vault: %w", action, err)
 }

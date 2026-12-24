@@ -19,9 +19,9 @@ import (
 )
 
 // ErrDenied means that the user refused, or the server did not accept the request.
-var ErrDenied = errors.New("o acesso não foi autorizado")
+var ErrDenied = errors.New("access was not authorized")
 
-const donePage = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>CubeTrail</title>
+const donePage = `<!doctype html><html lang="en"><meta charset="utf-8"><title>CubeTrail</title>
 <body style="font:16px system-ui;background:#000;color:#fff;display:grid;place-items:center;height:90vh"><p>%s</p></body></html>`
 
 // Attempt is one sign-in: it waits on a local port for the browser to come back.
@@ -41,7 +41,7 @@ type Attempt struct {
 func Start(path string) (*Attempt, error) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
-		return nil, fmt.Errorf("abrir porta para o login: %w", err)
+		return nil, fmt.Errorf("open port for the sign-in: %w", err)
 	}
 	attempt := &Attempt{
 		RedirectURI: "http://" + listener.Addr().String() + path, State: rand.Text(),
@@ -68,12 +68,12 @@ func (a *Attempt) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	values := r.URL.Query()
 	if subtle.ConstantTimeCompare([]byte(values.Get("state")), []byte(a.State)) != 1 {
-		http.Error(w, "pedido desconhecido", http.StatusBadRequest)
+		http.Error(w, "unknown request", http.StatusBadRequest)
 		return
 	}
-	message := "Pronto. Pode fechar esta aba e voltar ao CubeTrail."
+	message := "Done. You can close this tab and go back to CubeTrail."
 	if values.Has("error") {
-		message = "O acesso não foi autorizado. Volte ao CubeTrail para tentar de novo."
+		message = "Access was not authorized. Go back to CubeTrail to try again."
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -90,7 +90,7 @@ func (a *Attempt) Wait(ctx context.Context) (url.Values, error) {
 			return nil, fmt.Errorf("%w (%s)", ErrDenied, shortCode(values.Get("error")))
 		}
 		if values.Get("code") == "" {
-			return nil, errors.New("o login voltou sem o código de acesso")
+			return nil, errors.New("the sign-in returned without the access code")
 		}
 		return values, nil
 	case <-ctx.Done():

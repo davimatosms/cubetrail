@@ -7,7 +7,7 @@ import { CardRow, CardSection } from "../../shared/ui/Card";
 
 export function AccountsSection() {
   return (
-    <CardSection title="Suas contas" note="O login acontece na página de cada empresa. O CubeTrail não vê sua senha.">
+    <CardSection title="Your accounts" note="You sign in on each company's own page. CubeTrail never sees your password.">
       <ClaudeCodeRow />
       <ChatGPTRow />
     </CardSection>
@@ -22,11 +22,11 @@ export function ClaudeCodeRow() {
 
   return (
     <div>
-      <CardRow Icon={SquareTerminal} title="Claude Code" description={status ? describeClaudeCode(status) : "Verificando"} isConnected={status?.signed_in}>
-        {status && !status.installed && <Button onClick={() => install.mutate()}>Instalar</Button>}
+      <CardRow Icon={SquareTerminal} title="Claude Code" description={status ? describeClaudeCode(status) : "Checking"} isConnected={status?.signed_in}>
+        {status && !status.installed && <Button onClick={() => install.mutate()}>Install</Button>}
         {status?.installed && !status.signed_in && (
           <Button onClick={() => login.mutate()} disabled={login.isPending}>
-            Abrir login
+            Open sign-in
           </Button>
         )}
       </CardRow>
@@ -36,9 +36,9 @@ export function ClaudeCodeRow() {
 }
 
 function describeClaudeCode({ installed, signed_in, plan }: ClaudeCodeStatus): string {
-  if (!installed) return "Não instalado neste computador";
-  if (!signed_in) return "Instalado, falta entrar na sua conta";
-  return plan ? `Conectado, usa seu plano Claude ${plan.charAt(0).toUpperCase()}${plan.slice(1)}` : "Conectado";
+  if (!installed) return "Not installed on this computer";
+  if (!signed_in) return "Installed, but not signed in yet";
+  return plan ? `Connected, uses your Claude ${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : "Connected";
 }
 
 export function ChatGPTRow() {
@@ -50,24 +50,24 @@ export function ChatGPTRow() {
 
   return (
     <div>
-      <CardRow Icon={MessageCircle} title="ChatGPT" description={status ? describeChatGPT(status) : "Verificando"} isConnected={status?.signed_in && status.plan_allowed}>
+      <CardRow Icon={MessageCircle} title="ChatGPT" description={status ? describeChatGPT(status) : "Checking"} isConnected={status?.signed_in && status.plan_allowed}>
         {status?.signing_in && (
           <Button variant="secondary" onClick={() => cancel.mutate()}>
-            Cancelar
+            Cancel
           </Button>
         )}
         {status && !status.signing_in && !status.signed_in && (
           <Button onClick={() => login.mutate(false)} disabled={login.isPending}>
-            Entrar com ChatGPT
+            Sign in with ChatGPT
           </Button>
         )}
         {status && !status.signing_in && status.signed_in && (
           <>
             <Button variant="secondary" onClick={() => login.mutate(true)}>
-              Trocar conta
+              Switch account
             </Button>
             <Button variant="secondary" onClick={() => logout.mutate()} disabled={logout.isPending}>
-              Sair
+              Sign out
             </Button>
           </>
         )}
@@ -75,7 +75,7 @@ export function ChatGPTRow() {
       {status?.signed_in && (
         <p className="pb-3 pl-13 text-[13px]">
           <a href={status.usage_page} target="_blank" rel="noreferrer" className="text-ink-muted underline underline-offset-2 hover:text-ink">
-            Ver e limitar o uso do plano
+            View and limit plan usage
           </a>
         </p>
       )}
@@ -85,10 +85,10 @@ export function ChatGPTRow() {
 }
 
 function describeChatGPT({ signed_in, signing_in, plan_allowed, email }: ChatGPTStatus): string {
-  if (signing_in) return "Termine o login no navegador";
-  if (!signed_in) return "Use seu plano do ChatGPT";
-  if (!plan_allowed) return "Conectado, mas este plano não pode ser usado em outros apps";
-  return email ? `Conectado como ${email}` : "Conectado";
+  if (signing_in) return "Finish sign-in in your browser";
+  if (!signed_in) return "Use your ChatGPT plan";
+  if (!plan_allowed) return "Connected, but this plan can't be used in other apps";
+  return email ? `Connected as ${email}` : "Connected";
 }
 
 function RowError({ error }: { error: unknown }) {

@@ -17,21 +17,21 @@ func ResolveProject(path, dataDir string) (string, error) {
 		return "", &domain.ValidationError{Field: "project_dir", Message: message}
 	}
 	if !filepath.IsAbs(path) {
-		return refuse("informe o caminho completo da pasta")
+		return refuse("enter the full path of the folder")
 	}
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
-		return refuse("a pasta não existe ou não pode ser aberta")
+		return refuse("the folder does not exist or cannot be opened")
 	}
 	info, err := os.Stat(resolved)
 	if err != nil || !info.IsDir() {
-		return refuse("escolha uma pasta, e não um arquivo")
+		return refuse("choose a folder, not a file")
 	}
 	if home, err := os.UserHomeDir(); err == nil && contains(resolved, home) {
-		return refuse("escolha a pasta de um projeto, e não a sua pasta pessoal ou uma acima dela")
+		return refuse("choose a project folder, not your home folder or one above it")
 	}
 	if contains(resolved, dataDir) || contains(dataDir, resolved) {
-		return refuse("a pasta de dados do CubeTrail não pode ser usada como projeto")
+		return refuse("the CubeTrail data folder cannot be used as a project")
 	}
 	return resolved, nil
 }

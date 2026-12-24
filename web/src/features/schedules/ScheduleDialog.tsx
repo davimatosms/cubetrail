@@ -37,7 +37,7 @@ export function ScheduleDialog({ agents, schedule, onClose }: ScheduleDialogProp
   }
 
   return (
-    <Dialog title={schedule ? "Editar tarefa" : "Nova tarefa"} onClose={onClose}>
+    <Dialog title={schedule ? "Edit task" : "New task"} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -45,10 +45,10 @@ export function ScheduleDialog({ agents, schedule, onClose }: ScheduleDialogProp
           save();
         }}
       >
-        <TextField label="Nome" value={title} onChange={(event) => setTitle(event.target.value)} error={isTitleError ? error.message : undefined} autoFocus />
+        <TextField label="Name" value={title} onChange={(event) => setTitle(event.target.value)} error={isTitleError ? error.message : undefined} autoFocus />
         {!schedule && (
           <label className="flex flex-col gap-2 font-medium">
-            Quem faz
+            Who does it
             <Select value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-full font-normal">
               {agents.map(({ id, name }) => (
                 <option key={id} value={id}>
@@ -58,12 +58,12 @@ export function ScheduleDialog({ agents, schedule, onClose }: ScheduleDialogProp
             </Select>
           </label>
         )}
-        <TextArea label="O que fazer" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Escreva como se fosse uma mensagem para o agente." />
+        <TextArea label="What to do" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Write it as a message to the agent." />
         <FrequencyField value={frequency} onChange={setFrequency} />
-        <p className="text-[13px] text-ink-muted">Se a tarefa precisar da sua aprovação, ela para e espera por você.</p>
+        <p className="text-[13px] text-ink-muted">If the task needs your approval, it stops and waits for you.</p>
         {error && !isTitleError && <ErrorNotice error={error} />}
         <Button type="submit" className="self-end" disabled={isMissingField || isPending}>
-          {schedule ? "Salvar" : "Criar tarefa"}
+          {schedule ? "Save" : "Create task"}
         </Button>
       </form>
     </Dialog>

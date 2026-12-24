@@ -25,10 +25,10 @@ func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.
 	status := domain.StatusComplete
 	if err != nil {
 		status = domain.StatusFailed
-		output = fmt.Sprintf("Erro: %v\n%s", err, output)
+		output = fmt.Sprintf("Error: %v\n%s", err, output)
 	}
 	output = tools.Truncate(output, outputLimit)
-	r.Logger.Info("ferramenta usada", "thread_id", scope.ThreadID, "agent", scope.Agent.Slug, "tool", request.Name, "status", status)
+	r.Logger.Info("tool used", "thread_id", scope.ThreadID, "agent", scope.Agent.Slug, "tool", request.Name, "status", status)
 	r.publish(events.ToolResult, scope.ThreadID, events.ToolResultPayload{
 		ToolCallID: request.ID, Status: status, Preview: tools.Truncate(output, toolPreviewLimit),
 	})

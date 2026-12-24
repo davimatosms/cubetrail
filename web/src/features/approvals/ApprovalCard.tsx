@@ -5,9 +5,9 @@ import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 
 const OUTCOMES: Record<Exclude<ApprovalStatus, "pending">, { text: string; className: string }> = {
-  approved: { text: "Você aprovou", className: "text-success" },
-  rejected: { text: "Você recusou", className: "text-danger" },
-  expired: { text: "Expirou sem resposta", className: "text-ink-muted" },
+  approved: { text: "You approved", className: "text-success" },
+  rejected: { text: "You rejected", className: "text-danger" },
+  expired: { text: "Expired without an answer", className: "text-ink-muted" },
 };
 
 interface ApprovalCardProps {
@@ -28,7 +28,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
       </h2>
       {files.length > 0 && (
         <button type="button" onClick={() => onOpenFiles(files)} className="mt-1 text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
-          Ver mudança: {describeFileChanges(files)}
+          View change: {describeFileChanges(files)}
         </button>
       )}
       {facts.length > 0 && (
@@ -44,10 +44,10 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
       {approval.status === "pending" ? (
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Button disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved" })}>
-            Aprovar
+            Approve
           </Button>
           <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "rejected" })}>
-            Recusar
+            Reject
           </Button>
         </div>
       ) : (

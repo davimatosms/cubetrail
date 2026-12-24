@@ -38,7 +38,7 @@ func (t *ScheduledTask) Plan(now time.Time) error {
 	}
 	t.Title, t.Prompt, t.Cron = title, strings.TrimSpace(t.Prompt), strings.Join(strings.Fields(t.Cron), " ")
 	if t.Prompt == "" || utf8.RuneCountInString(t.Prompt) > maxPromptLength {
-		return invalid("prompt", "diga o que o agente deve fazer, com até 20.000 caracteres")
+		return invalid("prompt", "say what the agent should do, in up to 20,000 characters")
 	}
 	next, err := t.Next(now)
 	if err != nil {
@@ -56,18 +56,18 @@ func (t *ScheduledTask) Plan(now time.Time) error {
 func (t *ScheduledTask) Next(now time.Time) (time.Time, error) {
 	// LoadLocation accepts these two, but their meaning depends on the computer.
 	if t.Timezone == "" || t.Timezone == "Local" {
-		return time.Time{}, invalid("timezone", "informe um fuso, como America/Sao_Paulo")
+		return time.Time{}, invalid("timezone", "enter a time zone, like America/New_York")
 	}
 	location, err := time.LoadLocation(t.Timezone)
 	if err != nil {
-		return time.Time{}, invalid("timezone", "fuso desconhecido, use um nome como America/Sao_Paulo")
+		return time.Time{}, invalid("timezone", "unknown time zone, use a name like America/New_York")
 	}
 	if strings.Contains(t.Cron, "TZ=") {
-		return time.Time{}, invalid("cron", "informe o fuso no campo próprio")
+		return time.Time{}, invalid("cron", "enter the time zone in its own field")
 	}
 	schedule, err := cronFields.Parse(t.Cron)
 	if err != nil {
-		return time.Time{}, invalid("cron", "horário inválido, use cinco campos, como 0 9 * * 1-5")
+		return time.Time{}, invalid("cron", "invalid schedule, use five fields, like 0 9 * * 1-5")
 	}
 	// The library walks over the clock on the wall, written as if it were UTC, so that it
 	// never meets a jump. Each result is then placed in the real time zone.
@@ -76,7 +76,7 @@ func (t *ScheduledTask) Next(now time.Time) (time.Time, error) {
 	for {
 		wall = schedule.Next(wall)
 		if wall.IsZero() {
-			return time.Time{}, invalid("cron", "este horário nunca acontece")
+			return time.Time{}, invalid("cron", "this time never happens")
 		}
 		if moment := atWallClock(wall, location); moment.After(now) {
 			return moment.UTC(), nil

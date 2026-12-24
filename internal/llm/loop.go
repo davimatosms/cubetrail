@@ -8,7 +8,7 @@ import (
 )
 
 // ErrStepLimit means that a loop used all the steps it was given.
-var ErrStepLimit = errors.New("limite de passos atingido")
+var ErrStepLimit = errors.New("step limit reached")
 
 // AgentLoop is a provider that calls the model again after each tool by itself, such as
 // Claude Code. The handler still runs every tool, so approvals and limits stay with us.

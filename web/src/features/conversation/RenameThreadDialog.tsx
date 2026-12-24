@@ -19,7 +19,7 @@ export function RenameThreadDialog({ thread, onClose }: { thread: Thread; onClos
   });
 
   return (
-    <Dialog title="Renomear conversa" onClose={onClose}>
+    <Dialog title="Rename conversation" onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -27,9 +27,9 @@ export function RenameThreadDialog({ thread, onClose }: { thread: Thread; onClos
           rename.mutate();
         }}
       >
-        <TextField label="Nome" value={title} onChange={(event) => setTitle(event.target.value)} error={rename.error?.message} autoFocus />
+        <TextField label="Name" value={title} onChange={(event) => setTitle(event.target.value)} error={rename.error?.message} autoFocus />
         <Button type="submit" className="self-end" disabled={rename.isPending || title.trim() === ""}>
-          Salvar
+          Save
         </Button>
       </form>
     </Dialog>

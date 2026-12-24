@@ -19,10 +19,10 @@ func migrate(ctx context.Context, db *sql.DB, migrations fs.FS) error {
 
 	var current int
 	if err := db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&current); err != nil {
-		return fmt.Errorf("ler versão do banco: %w", err)
+		return fmt.Errorf("read database version: %w", err)
 	}
 	if current > len(files) {
-		return fmt.Errorf("o banco é de uma versão mais nova do CubeTrail (%d, esta conhece até %d)", current, len(files))
+		return fmt.Errorf("the database is from a newer version of CubeTrail (%d, this one knows up to %d)", current, len(files))
 	}
 
 	for index := current; index < len(files); index++ {
@@ -38,7 +38,7 @@ func migrate(ctx context.Context, db *sql.DB, migrations fs.FS) error {
 			return err
 		})
 		if err != nil {
-			return fmt.Errorf("aplicar migration %s: %w", files[index], err)
+			return fmt.Errorf("apply migration %s: %w", files[index], err)
 		}
 	}
 	return nil

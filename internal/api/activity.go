@@ -70,7 +70,7 @@ func (s *Server) listActivity(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if limit < 1 || limit > maxActivityPage {
-		return badRequest("limit vai de 1 a 200")
+		return badRequest("limit goes from 1 to 200")
 	}
 	before, err := decodeCursor(r.URL.Query().Get("cursor"))
 	if err != nil {
@@ -146,7 +146,7 @@ func queryPeriod(r *http.Request) (period domain.Period, err error) {
 			continue
 		}
 		if *target, err = time.Parse(time.RFC3339, value); err != nil {
-			return period, badRequest(name + " precisa ser uma data como 2026-12-23T00:00:00-03:00")
+			return period, badRequest(name + " must be a date like 2026-12-23T00:00:00-03:00")
 		}
 	}
 	return period, nil
@@ -164,7 +164,7 @@ func decodeCursor(cursor string) (*domain.Activity, error) {
 	at, id, found := strings.Cut(string(decoded), " ")
 	moment, numberErr := strconv.ParseInt(at, 10, 64)
 	if err != nil || numberErr != nil || !found {
-		return nil, badRequest("cursor inválido")
+		return nil, badRequest("invalid cursor")
 	}
 	return &domain.Activity{ID: id, At: time.UnixMilli(moment)}, nil
 }

@@ -28,7 +28,7 @@ export function PluginsPage() {
 
   const connected = connections.data ?? [];
   const managed = connected.find(({ id }) => id === (managingId ?? loginResult?.connection_id));
-  const matches = (name: string) => name.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"));
+  const matches = (name: string) => name.toLocaleLowerCase("en-US").includes(search.trim().toLocaleLowerCase("en-US"));
   const visibleConnected = connected.filter(({ name }) => matches(name));
   const available = (catalog.data ?? []).filter(({ name, url }) => matches(name) && !connected.some((connection) => connection.url === url));
   const loadError = connections.error ?? catalog.error;
@@ -41,11 +41,11 @@ export function PluginsPage() {
   return (
     <Page
       title="Plugins"
-      description="Conecte os apps que seus agentes podem usar."
+      description="Connect the apps your agents can use."
       action={
         <label className="flex h-10 w-65 items-center gap-2.5 rounded-full border border-line bg-card px-4 focus-within:border-ink">
           <Search size={18} aria-hidden="true" className="text-ink-muted" />
-          <input type="search" aria-label="Buscar app" placeholder="Buscar app" value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-muted" />
+          <input type="search" aria-label="Search apps" placeholder="Search apps" value={search} onChange={(event) => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-muted" />
         </label>
       }
     >
@@ -53,30 +53,30 @@ export function PluginsPage() {
         {loadError && <ErrorNotice error={loadError} />}
         {login.data?.in_progress && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
-            Termine o login no navegador.
+            Finish sign-in in your browser.
             <Button variant="secondary" onClick={() => cancelLogin.mutate()}>
-              Cancelar
+              Cancel
             </Button>
           </div>
         )}
         {loginResult?.error && (
           <ErrorNotice error={new Error(loginResult.error)}>
             <Button variant="secondary" onClick={() => setIsFollowingLogin(false)}>
-              Fechar aviso
+              Close notice
             </Button>
           </ErrorNotice>
         )}
         {wasNotRevoked && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3">
-            O acesso foi apagado deste computador, mas o app não confirmou o fim dele. Para garantir, remova o CubeTrail nas configurações do app.
+            The access was deleted from this computer, but the app did not confirm that it ended. To be sure, remove CubeTrail in the app's settings.
             <Button variant="secondary" onClick={() => setWasNotRevoked(false)}>
-              Entendi
+              Got it
             </Button>
           </div>
         )}
         {visibleConnected.length > 0 && (
-          <section aria-label="Conectados">
-            <h2 className="mb-4 text-[15px] font-semibold">Conectados</h2>
+          <section aria-label="Connected">
+            <h2 className="mb-4 text-[15px] font-semibold">Connected</h2>
             <ul className="grid gap-4 xl:grid-cols-2">
               {visibleConnected.map((connection) => (
                 <ConnectedApp key={connection.id} connection={connection} onManage={() => setManagingId(connection.id)} />
@@ -84,11 +84,11 @@ export function PluginsPage() {
             </ul>
           </section>
         )}
-        <section aria-label="Disponíveis">
-          <h2 className="mb-4 text-[15px] font-semibold">Disponíveis</h2>
+        <section aria-label="Available">
+          <h2 className="mb-4 text-[15px] font-semibold">Available</h2>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {available.map((app) => (
-              <li key={app.url} className="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-4.5">
+              <li key={app.name} className="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-4.5">
                 <div className="flex items-center gap-3.5">
                   <AppIcon name={app.name} />
                   <div>
@@ -96,8 +96,8 @@ export function PluginsPage() {
                     <p className="text-[13px] text-ink-muted">{APP_ARTWORK[app.name]?.description}</p>
                   </div>
                 </div>
-                <Button aria-label={`Conectar ${app.name}`} className="mt-auto self-end" onClick={() => setConnecting(app)}>
-                  Conectar
+                <Button aria-label={`Connect ${app.name}`} className="mt-auto self-end" onClick={() => setConnecting(app)}>
+                  Connect
                 </Button>
               </li>
             ))}
@@ -107,12 +107,12 @@ export function PluginsPage() {
                   <Plus aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="font-medium">Outro app</h3>
-                  <p className="text-[13px] text-ink-muted">Usar um servidor MCP próprio</p>
+                  <h3 className="font-medium">Another app</h3>
+                  <p className="text-[13px] text-ink-muted">Use your own MCP server</p>
                 </div>
               </div>
               <Button variant="secondary" className="mt-auto self-end" onClick={() => setConnecting("other")}>
-                Adicionar
+                Add
               </Button>
             </li>
           </ul>
@@ -154,15 +154,15 @@ function ConnectedApp({ connection, onManage }: { connection: Connection; onMana
           <h3 className="truncate font-medium">{connection.name}</h3>
           <p className="text-[13px] text-ink-muted">
             <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-success" />
-            Conectado, {connection.tools.length} {connection.tools.length === 1 ? "ferramenta" : "ferramentas"}
+            Connected, {connection.tools.length} {connection.tools.length === 1 ? "tool" : "tools"}
           </p>
         </div>
-        <Button variant="secondary" aria-label={`Gerenciar ${connection.name}`} onClick={onManage}>
-          Gerenciar
+        <Button variant="secondary" aria-label={`Manage ${connection.name}`} onClick={onManage}>
+          Manage
         </Button>
       </div>
       <div className="mt-4 flex min-h-7 flex-wrap items-center gap-2 text-[13px] text-ink-muted">
-        {users.length > 0 ? "Quem pode usar" : "Nenhum agente pode usar ainda"}
+        {users.length > 0 ? "Who can use it" : "No agent can use it yet"}
         {users.map((agent) => (
           <span key={agent.id} role="img" aria-label={agent.name} title={agent.name}>
             <Mascot agent={agent} size={28} />

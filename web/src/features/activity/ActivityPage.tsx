@@ -24,9 +24,9 @@ export function ActivityPage() {
     <div className="flex min-w-0 flex-1 gap-1 max-xl:flex-col max-xl:overflow-y-auto">
       <main className="min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel px-12 py-9 max-xl:overflow-visible max-lg:px-5">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-[26px] leading-tight font-semibold">Atividade</h1>
-          <Select aria-label="Filtrar por agente" value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-44">
-            <option value="">Todos os agentes</option>
+          <h1 className="text-[26px] leading-tight font-semibold">Activity</h1>
+          <Select aria-label="Filter by agent" value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-44">
+            <option value="">All agents</option>
             {agents.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -58,15 +58,15 @@ function PendingSection({ agents, agentId, onOpenFiles }: SectionProps & { onOpe
   if (visible.length === 0) return null;
 
   return (
-    <section aria-label="Esperando você">
-      <h2 className="mb-4 text-[15px] font-semibold text-attention">Esperando você</h2>
+    <section aria-label="Waiting for you">
+      <h2 className="mb-4 text-[15px] font-semibold text-attention">Waiting for you</h2>
       <ul className="flex flex-col gap-4">
         {visible.map((approval) => {
           const agent = agents.find(({ id }) => id === approval.agent_id);
           return (
             <li key={approval.id} className="flex items-start gap-4">
               {agent && (
-                <Link to={buildThreadPath(agent.id, approval.thread_id)} aria-label={`Abrir conversa com ${agent.name}`} title={agent.name} className="mt-2 rounded-xl">
+                <Link to={buildThreadPath(agent.id, approval.thread_id)} aria-label={`Open conversation with ${agent.name}`} title={agent.name} className="mt-2 rounded-xl">
                   <Mascot agent={agent} size={40} />
                 </Link>
               )}
@@ -84,7 +84,7 @@ function HistorySection({ agents, agentId }: SectionProps) {
   if (error) return <ErrorNotice error={error} />;
   if (!data) return null;
   const activities = data.pages.flatMap(({ activity }) => activity);
-  if (activities.length === 0) return <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nada por aqui ainda. O que os agentes fizerem aparece nesta lista.</p>;
+  if (activities.length === 0) return <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nothing here yet. What your agents do will show up in this list.</p>;
 
   return (
     <>
@@ -100,14 +100,14 @@ function HistorySection({ agents, agentId }: SectionProps) {
       ))}
       {hasNextPage && (
         <Button variant="secondary" className="self-center" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-          Ver mais antigas
+          Show older
         </Button>
       )}
     </>
   );
 }
 
-const timeFormatter = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" });
 
 function ActivityRow({ activity, agent }: { activity: Activity; agent?: Agent }) {
   if (!agent) return null;

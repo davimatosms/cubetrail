@@ -45,22 +45,22 @@ func Load(args []string, getenv func(string) string, usageOutput io.Writer) (Con
 
 	cfg := Config{Port: port, LogLevel: slog.LevelInfo, OllamaURL: strings.TrimRight(cmp.Or(getenv(ollamaEnvVar), defaultOllamaURL), "/")}
 	if address, err := url.Parse(cfg.OllamaURL); err != nil || address.Host == "" || address.Scheme != "http" && address.Scheme != "https" {
-		return Config{}, fmt.Errorf("%s inválida: use um endereço como %s", ollamaEnvVar, defaultOllamaURL)
+		return Config{}, fmt.Errorf("invalid %s: use an address like %s", ollamaEnvVar, defaultOllamaURL)
 	}
 	flags := flag.NewFlagSet("ade", flag.ContinueOnError)
 	flags.SetOutput(usageOutput)
-	flags.StringVar(&cfg.DataDir, "data-dir", getenv(dataDirEnvVar), "pasta dos dados do CubeTrail")
-	flags.IntVar(&cfg.Port, "port", cfg.Port, "porta local do servidor (0 escolhe uma livre)")
-	flags.StringVar(&cfg.DevOrigin, "dev-origin", "", "origem extra permitida em desenvolvimento")
-	flags.TextVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "nível de log: debug, info, warn ou error")
+	flags.StringVar(&cfg.DataDir, "data-dir", getenv(dataDirEnvVar), "CubeTrail data folder")
+	flags.IntVar(&cfg.Port, "port", cfg.Port, "local server port (0 picks a free one)")
+	flags.StringVar(&cfg.DevOrigin, "dev-origin", "", "extra origin allowed in development")
+	flags.TextVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "log level: debug, info, warn or error")
 	if err := flags.Parse(args); err != nil {
 		return Config{}, err
 	}
 	if flags.NArg() > 0 {
-		return Config{}, fmt.Errorf("argumento desconhecido: %q", flags.Arg(0))
+		return Config{}, fmt.Errorf("unknown argument: %q", flags.Arg(0))
 	}
 	if cfg.Port < 0 || cfg.Port > 65535 {
-		return Config{}, fmt.Errorf("porta fora do intervalo: %d", cfg.Port)
+		return Config{}, fmt.Errorf("port out of range: %d", cfg.Port)
 	}
 	if cfg.DataDir == "" {
 		if cfg.DataDir, err = defaultDataDir(); err != nil {
@@ -68,7 +68,7 @@ func Load(args []string, getenv func(string) string, usageOutput io.Writer) (Con
 		}
 	}
 	if cfg.DataDir, err = filepath.Abs(cfg.DataDir); err != nil {
-		return Config{}, fmt.Errorf("resolver pasta de dados: %w", err)
+		return Config{}, fmt.Errorf("resolve data folder: %w", err)
 	}
 	return cfg, nil
 }
@@ -79,7 +79,7 @@ func portFromEnv(value string) (int, error) {
 	}
 	port, err := strconv.Atoi(value)
 	if err != nil {
-		return 0, fmt.Errorf("%s inválida: %q", portEnvVar, value)
+		return 0, fmt.Errorf("invalid %s: %q", portEnvVar, value)
 	}
 	return port, nil
 }
@@ -87,7 +87,7 @@ func portFromEnv(value string) (int, error) {
 func defaultDataDir() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
-		return "", errors.Join(errors.New("pasta padrão indisponível, use -data-dir"), err)
+		return "", errors.Join(errors.New("default folder unavailable, use -data-dir"), err)
 	}
 	return filepath.Join(base, "CubeTrail"), nil
 }

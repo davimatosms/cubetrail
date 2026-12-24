@@ -48,7 +48,7 @@ func TestGitStatusAndDiffHideSecrets(t *testing.T) {
 		t.Fatalf("got %s, %v", status, err)
 	}
 	changes, err := use(t, GitDiff{}, scope, args{})
-	if err != nil || !strings.Contains(changes, "+dois") || strings.Contains(changes, "SENHA") || !strings.Contains(changes, "não são mostrados: .env") {
+	if err != nil || !strings.Contains(changes, "+dois") || strings.Contains(changes, "SENHA") || !strings.Contains(changes, "are not shown: .env") {
 		t.Fatalf("got %s, %v", changes, err)
 	}
 	if _, err := use(t, GitDiff{}, scope, args{"path": "../fora"}); err == nil {

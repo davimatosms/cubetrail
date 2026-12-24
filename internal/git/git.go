@@ -55,19 +55,19 @@ func RunWithInput(ctx context.Context, dir, input string, args ...string) (strin
 	var exit *exec.ExitError
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return "", &Error{Message: "o comando demorou demais e foi encerrado"}
+		return "", &Error{Message: "the command took too long and was stopped"}
 	case ctx.Err() != nil:
 		return "", ctx.Err()
 	case errors.Is(err, exec.ErrNotFound):
-		return "", &Error{Message: "o programa não está instalado"}
+		return "", &Error{Message: "the program is not installed"}
 	case errors.As(err, &exit):
 		message := []rune(HideCredentials(strings.TrimSpace(strings.ToValidUTF8(failure.String(), "\uFFFD"))))
 		if len(message) == 0 {
-			message = []rune(fmt.Sprintf("terminou com código %d", exit.ExitCode()))
+			message = []rune(fmt.Sprintf("exited with code %d", exit.ExitCode()))
 		}
 		return "", &Error{Message: string(message[:min(len(message), maxErrorRunes)])}
 	case err != nil:
-		return "", fmt.Errorf("rodar git: %w", err)
+		return "", fmt.Errorf("run git: %w", err)
 	}
 	return output.String(), nil
 }

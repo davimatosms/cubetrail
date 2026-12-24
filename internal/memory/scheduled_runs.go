@@ -39,7 +39,7 @@ func (s *Store) StartScheduledRun(ctx context.Context, task domain.ScheduledTask
 		return err
 	})
 	if err != nil {
-		return false, fmt.Errorf("iniciar tarefa agendada: %w", err)
+		return false, fmt.Errorf("start scheduled task: %w", err)
 	}
 	return started, nil
 }
@@ -54,7 +54,7 @@ func (s *Store) PostponeScheduledRun(ctx context.Context, task domain.ScheduledT
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("adiar tarefa agendada: %w", err)
+		return fmt.Errorf("postpone scheduled task: %w", err)
 	}
 	return nil
 }
@@ -63,7 +63,7 @@ func (s *Store) PostponeScheduledRun(ctx context.Context, task domain.ScheduledT
 func (s *Store) FinishScheduledRun(ctx context.Context, id string, status domain.RunStatus, failure string) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE scheduled_runs SET status = ?, error = ?, finished_at = ? WHERE id = ?", status, failure, time.Now().UnixMilli(), id)
 	if err != nil {
-		return fmt.Errorf("encerrar tarefa agendada: %w", err)
+		return fmt.Errorf("finish scheduled task: %w", err)
 	}
 	return nil
 }
@@ -72,7 +72,7 @@ func (s *Store) FinishScheduledRun(ctx context.Context, id string, status domain
 func (s *Store) InterruptScheduledRuns(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE scheduled_runs SET status = 'interrupted', error = 'o CubeTrail foi fechado', finished_at = ? WHERE status = 'running'", time.Now().UnixMilli())
 	if err != nil {
-		return fmt.Errorf("encerrar tarefas agendadas antigas: %w", err)
+		return fmt.Errorf("finish old scheduled tasks: %w", err)
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ func (s *Store) InterruptScheduledRuns(ctx context.Context) error {
 // PauseScheduledTask stops a task that can no longer be planned.
 func (s *Store) PauseScheduledTask(ctx context.Context, id string) error {
 	if _, err := s.db.ExecContext(ctx, "UPDATE scheduled_tasks SET enabled = 0, next_run_at = NULL WHERE id = ?", id); err != nil {
-		return fmt.Errorf("pausar tarefa agendada: %w", err)
+		return fmt.Errorf("pause scheduled task: %w", err)
 	}
 	return nil
 }
@@ -105,7 +105,7 @@ func (s *Store) queryScheduledRuns(ctx context.Context, clauses string, args ...
 		CASE WHEN run.status = 'running' AND EXISTS (SELECT 1 FROM approvals WHERE thread_id = task.thread_id AND status = 'pending') THEN 'waiting_approval' ELSE run.status END
 		FROM scheduled_runs AS run JOIN scheduled_tasks AS task ON task.id = run.task_id `+clauses, args...)
 	if err != nil {
-		return nil, fmt.Errorf("ler execuções: %w", err)
+		return nil, fmt.Errorf("read runs: %w", err)
 	}
 	defer rows.Close()
 	runs := []domain.ScheduledRun{}
@@ -114,7 +114,7 @@ func (s *Store) queryScheduledRuns(ctx context.Context, clauses string, args ...
 		var scheduledFor, startedAt int64
 		var finishedAt sql.NullInt64
 		if err := rows.Scan(&run.ID, &run.TaskID, &scheduledFor, &run.Error, &startedAt, &finishedAt, &run.Status); err != nil {
-			return nil, fmt.Errorf("ler execuções: %w", err)
+			return nil, fmt.Errorf("read runs: %w", err)
 		}
 		run.ScheduledFor, run.StartedAt = time.UnixMilli(scheduledFor).UTC(), time.UnixMilli(startedAt).UTC()
 		if finishedAt.Valid {

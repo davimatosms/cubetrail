@@ -115,7 +115,7 @@ func (p *OpenAIResponses) Stream(ctx context.Context, request Request, onText fu
 		}
 		var event responsesEvent
 		if err := json.Unmarshal(data, &event); err != nil {
-			return fmt.Errorf("resposta inesperada do provedor: %w", err)
+			return fmt.Errorf("unexpected response from the provider: %w", err)
 		}
 		if usage := event.Response.Usage; usage.InputTokens > 0 {
 			response.Usage = domain.Usage{TokensIn: usage.InputTokens, TokensOut: usage.OutputTokens, CachedTokens: usage.InputTokensDetails.CachedTokens}
@@ -131,7 +131,7 @@ func (p *OpenAIResponses) Stream(ctx context.Context, request Request, onText fu
 		case "response.incomplete":
 			return incompleteReason(event.Response.IncompleteDetails.Reason)
 		case "response.failed":
-			message := "o provedor não explicou o motivo"
+			message := "the provider did not explain why"
 			if event.Response.Error != nil {
 				message = event.Response.Error.Message
 			}
@@ -174,7 +174,7 @@ func responsesToolCalls(items []json.RawMessage) ([]domain.ToolCall, error) {
 	for _, item := range items {
 		var call responsesCall
 		if err := json.Unmarshal(item, &call); err != nil {
-			return nil, fmt.Errorf("resposta inesperada do provedor: %w", err)
+			return nil, fmt.Errorf("unexpected response from the provider: %w", err)
 		}
 		if call.Type == "function_call" {
 			calls = append(calls, normalizeToolCall(call.CallID, call.Name, call.Arguments))
@@ -200,7 +200,7 @@ func newResponsesRequest(request Request) responsesRequest {
 	}
 	converted.Instructions = strings.Join(instructions, "\n\n")
 	if len(request.Tools) > 0 {
-		group := responsesNamespace{Type: "namespace", Name: toolNamespace, Description: "Ferramentas do CubeTrail para trabalhar no projeto do usuário."}
+		group := responsesNamespace{Type: "namespace", Name: toolNamespace, Description: "CubeTrail tools for working on the user's project."}
 		for _, tool := range request.Tools {
 			group.Tools = append(group.Tools, responsesFunction{Type: "function", Name: tool.Name, Description: tool.Description, Parameters: tool.Schema})
 		}

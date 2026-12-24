@@ -11,7 +11,7 @@ import (
 func ShowNotification(ctx context.Context, title, text string) error {
 	program, args := notificationCommand(runtime.GOOS, title, text)
 	if err := exec.CommandContext(ctx, program, args...).Run(); err != nil {
-		return fmt.Errorf("mostrar notificação: %w", err)
+		return fmt.Errorf("show notification: %w", err)
 	}
 	return nil
 }

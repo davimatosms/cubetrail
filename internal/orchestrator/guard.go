@@ -21,10 +21,10 @@ type guard struct {
 // beforeModelCall refuses a new call to the model when a limit was reached.
 func (g *guard) beforeModelCall(agent domain.Agent, stepsTaken int) error {
 	if stepsTaken >= agent.MaxSteps {
-		return fmt.Errorf("%s chegou ao limite de %d passos, diga se deve continuar", agent.Name, agent.MaxSteps)
+		return fmt.Errorf("%s reached the limit of %d steps, say whether to continue", agent.Name, agent.MaxSteps)
 	}
 	if g.used.Total() >= g.tokenBudget {
-		return fmt.Errorf("o limite de %d tokens desta tarefa foi atingido, diga se deve continuar", g.tokenBudget)
+		return fmt.Errorf("the limit of %d tokens for this task was reached, say whether to continue", g.tokenBudget)
 	}
 	return nil
 }
@@ -40,7 +40,7 @@ func (g *guard) beforeToolCall(agent domain.Agent, call domain.ToolCall) error {
 	}
 	g.repetitions++
 	if g.repetitions >= maxIdenticalCalls {
-		return fmt.Errorf("%s repetiu a mesma ação %d vezes sem avançar e foi interrompido", agent.Name, g.repetitions)
+		return fmt.Errorf("%s repeated the same action %d times without progress and was stopped", agent.Name, g.repetitions)
 	}
 	return nil
 }

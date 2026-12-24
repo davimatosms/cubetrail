@@ -56,7 +56,7 @@ function NewConversation({ agent }: { agent: Agent }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center">
       <ConversationHeader agent={agent} isWaitingForUser={false} isBusy={false} />
-      <p className="px-4 text-center text-ink-muted">O que vamos fazer?</p>
+      <p className="px-4 text-center text-ink-muted">What are we going to do?</p>
     </div>
   );
 }
@@ -96,7 +96,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles }: ThreadTimelinePr
         </div>
       )}
       <Timeline
-        label={`Conversa com ${agent.name}`}
+        label={`Conversation with ${agent.name}`}
         items={items}
         renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} />}
         hasOlder={messages.hasNextPage}

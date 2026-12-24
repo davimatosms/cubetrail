@@ -18,7 +18,7 @@ export function KeysSection() {
   return (
     <details className="group rounded-[20px] border border-line bg-card px-5">
       <summary className="cursor-pointer list-none rounded-[20px]">
-        <CardRow Icon={KeyRound} title="Chaves de API" description="Opcional, com cobrança por uso feita por cada empresa">
+        <CardRow Icon={KeyRound} title="API keys" description="Optional, billed by usage by each company">
           <span aria-hidden="true" className="text-lg text-ink-muted transition-transform group-open:rotate-90">
             ›
           </span>
@@ -26,13 +26,13 @@ export function KeysSection() {
       </summary>
       <div className="divide-y divide-line border-t border-line">
         {providers.map((provider) => (
-          <CardRow key={provider.id} title={provider.name} description={provider.connected ? `Chave terminada em ${provider.key_hint ?? "…"}` : "Sem chave"} isConnected={provider.connected}>
-            <Button variant="secondary" aria-label={`${provider.connected ? "Trocar" : "Adicionar"} chave de ${provider.name}`} onClick={() => setEditing(provider)}>
-              {provider.connected ? "Trocar" : "Adicionar"}
+          <CardRow key={provider.id} title={provider.name} description={provider.connected ? `Key ending in ${provider.key_hint ?? "…"}` : "No key"} isConnected={provider.connected}>
+            <Button variant="secondary" aria-label={`${provider.connected ? "Replace" : "Add"} ${provider.name} key`} onClick={() => setEditing(provider)}>
+              {provider.connected ? "Replace" : "Add"}
             </Button>
             {provider.connected && (
-              <Button variant="secondary" aria-label={`Remover chave de ${provider.name}`} disabled={forget.isPending} onClick={() => forget.mutate(provider.id)}>
-                Remover
+              <Button variant="secondary" aria-label={`Remove ${provider.name} key`} disabled={forget.isPending} onClick={() => forget.mutate(provider.id)}>
+                Remove
               </Button>
             )}
           </CardRow>
@@ -53,7 +53,7 @@ function KeyDialog({ provider, onClose }: { provider: KeyProvider; onClose: () =
   const save = useProviderAction((value: string) => request("PUT", `/providers/${provider.id}/key`, { key: value }));
 
   return (
-    <Dialog title={`Chave de ${provider.name}`} onClose={onClose}>
+    <Dialog title={`${provider.name} key`} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -62,17 +62,17 @@ function KeyDialog({ provider, onClose }: { provider: KeyProvider; onClose: () =
         }}
       >
         <TextField
-          label="Chave de API"
+          label="API key"
           type="password"
           autoComplete="off"
           value={key}
           onChange={(event) => setKey(event.target.value)}
-          hint="Fica guardada no cofre do sistema. Não aparece de novo na tela."
+          hint="Kept in the system vault. It is never shown again."
           error={save.error?.message}
           autoFocus
         />
         <Button type="submit" className="self-end" disabled={key.trim() === "" || save.isPending}>
-          {save.isPending ? "Conferindo" : "Salvar"}
+          {save.isPending ? "Checking" : "Save"}
         </Button>
       </form>
     </Dialog>

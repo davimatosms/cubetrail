@@ -39,7 +39,7 @@ func TestInitialTeamIsValidAndNeverComesBack(t *testing.T) {
 			t.Errorf("%s permissions: %v", agent.Slug, agent.Permissions)
 		}
 	}
-	if want := []string{"arquiteto", "coder", "revisor", "devops"}; !reflect.DeepEqual(slugs, want) {
+	if want := []string{"architect", "coder", "reviewer", "devops"}; !reflect.DeepEqual(slugs, want) {
 		t.Fatalf("got %v, want %v", slugs, want)
 	}
 

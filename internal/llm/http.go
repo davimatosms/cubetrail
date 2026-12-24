@@ -22,11 +22,11 @@ const (
 func postForStream(ctx context.Context, client *http.Client, url string, headers map[string]string, secret string, body any) (io.ReadCloser, error) {
 	payload, err := json.Marshal(body)
 	if err != nil {
-		return nil, fmt.Errorf("montar pedido ao provedor: %w", err)
+		return nil, fmt.Errorf("build provider request: %w", err)
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
-		return nil, fmt.Errorf("montar pedido ao provedor: %w", err)
+		return nil, fmt.Errorf("build provider request: %w", err)
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "text/event-stream")
@@ -36,7 +36,7 @@ func postForStream(ctx context.Context, client *http.Client, url string, headers
 
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("conectar ao provedor: %w", err)
+		return nil, fmt.Errorf("connect to the provider: %w", err)
 	}
 	if response.StatusCode != http.StatusOK {
 		defer response.Body.Close()
@@ -79,7 +79,7 @@ func errorMessage(body []byte) string {
 
 func cleanErrorMessage(message, secret string) string {
 	if secret != "" {
-		message = strings.ReplaceAll(message, secret, "[oculto]")
+		message = strings.ReplaceAll(message, secret, "[hidden]")
 	}
 	message = strings.TrimSpace(message)
 	if runes := []rune(message); len(runes) > maxErrorRunes {
@@ -117,7 +117,7 @@ func readServerSentEvents(stream io.Reader, onData func(data []byte) error) erro
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("ler resposta do provedor: %w", err)
+		return fmt.Errorf("read provider response: %w", err)
 	}
 	return flush()
 }

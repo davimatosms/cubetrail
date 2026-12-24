@@ -3,11 +3,11 @@ import type { Connection } from "../../domain/connection";
 import { FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 
-const notion: Connection = { id: "n1", name: "Notion", url: "https://notion.test/mcp", trusts_read_only: true, tools: [{ name: "search", description: "Busca", read_only: true }], agent_ids: [] };
+const notion: Connection = { id: "n1", name: "Notion", url: "https://notion.test/mcp", trusts_read_only: true, tools: [{ name: "search", description: "Search", read_only: true }], agent_ids: [] };
 const catalog = {
   apps: [
     { name: "Notion", url: notion.url, access: ["login"], docs: "https://notion.test" },
-    { name: "GitHub", url: "https://github.test/mcp", access: ["token", "own_client"], note: "Cole um token.", docs: "https://github.test" },
+    { name: "GitHub", url: "https://github.test/mcp", access: ["token", "own_client"], note: "Paste a token.", docs: "https://github.test" },
   ],
 };
 
@@ -20,9 +20,9 @@ it("conecta pelo navegador e abre a escolha dos agentes ao terminar", async () =
     .on("POST /api/connections/login", undefined)
     .on("PUT /api/connections/n1/agents", notion);
   const user = renderApp(server, "/plugins");
-  await user.click(await screen.findByRole("button", { name: "Conectar Notion" }));
-  await user.click(screen.getByRole("button", { name: "Continuar no navegador" }));
-  expect(await screen.findByText("Termine o login no navegador.")).toBeInTheDocument();
+  await user.click(await screen.findByRole("button", { name: "Connect Notion" }));
+  await user.click(screen.getByRole("button", { name: "Continue in the browser" }));
+  expect(await screen.findByText("Finish sign-in in your browser.")).toBeInTheDocument();
   isDone = true;
   const dialog = await screen.findByRole("dialog", { name: "Notion" }, { timeout: 3000 });
   await user.click(within(dialog).getByRole("switch", { name: "Coder" }));
@@ -35,8 +35,8 @@ it("não mostra o resultado de um login antigo", async () => {
     .on("GET /api/connections", { connections: [notion] })
     .on("GET /api/connections/login", { in_progress: false, connection_id: "n1" });
   renderApp(server, "/plugins");
-  expect(await screen.findByRole("button", { name: "Gerenciar Notion" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Conectar Notion" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Manage Notion" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Connect Notion" })).not.toBeInTheDocument();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
@@ -44,13 +44,13 @@ it("mostra a recusa do token no próprio campo", async () => {
   const server = new FakeServer()
     .on("GET /api/connections/catalog", catalog)
     .on("GET /api/connections/login", { in_progress: false })
-    .on("POST /api/connections", new FakeError(400, "invalid_field", "token recusado", "token"));
+    .on("POST /api/connections", new FakeError(400, "invalid_field", "token refused", "token"));
   const user = renderApp(server, "/plugins");
-  await user.click(await screen.findByRole("button", { name: "Conectar GitHub" }));
+  await user.click(await screen.findByRole("button", { name: "Connect GitHub" }));
   await user.type(screen.getByLabelText("Token"), "errado");
-  await user.click(screen.getByRole("button", { name: "Conectar" }));
-  expect(await screen.findByText("token recusado")).toBeInTheDocument();
-  expect(screen.getAllByText("token recusado")).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  expect(await screen.findByText("token refused")).toBeInTheDocument();
+  expect(screen.getAllByText("token refused")).toHaveLength(1);
   expect(screen.getByLabelText("Token")).toHaveAttribute("aria-invalid", "true");
 });
 
@@ -65,8 +65,8 @@ it("avisa quando o app não confirma o fim do acesso", async () => {
       return { revoked: false };
     });
   const user = renderApp(server, "/plugins");
-  await user.click(await screen.findByRole("button", { name: "Gerenciar Notion" }));
-  await user.click(screen.getByRole("button", { name: "Desconectar" }));
-  await user.click(screen.getByRole("button", { name: "Desconectar" }));
-  expect(await screen.findByText(/o app não confirmou/)).toBeInTheDocument();
+  await user.click(await screen.findByRole("button", { name: "Manage Notion" }));
+  await user.click(screen.getByRole("button", { name: "Disconnect" }));
+  await user.click(screen.getByRole("button", { name: "Disconnect" }));
+  expect(await screen.findByText(/the app did not confirm/)).toBeInTheDocument();
 });

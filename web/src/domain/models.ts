@@ -27,5 +27,5 @@ export function decodeModelChoice(value: string): ModelChoice {
 export function formatBytes(bytes: number): string {
   const gigabytes = bytes / 1e9;
   const [value, unit] = gigabytes >= 1 ? [gigabytes, "GB"] : [bytes / 1e6, "MB"];
-  return `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${unit}`;
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit}`;
 }

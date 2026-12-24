@@ -87,9 +87,9 @@ export function useModelGroups(): ModelGroup[] {
   const { data: providers = [] } = useKeyProviders();
   const { data: ollamaModels = [] } = useOllamaModels();
   const remote = [
-    { provider: "claude-code", label: "Seu plano Claude", path: "/claude-code/models", isReady: claudeCode?.signed_in ?? false },
-    { provider: "chatgpt", label: "Seu plano ChatGPT", path: "/chatgpt/models", isReady: (chatGPT?.signed_in && chatGPT.plan_allowed) ?? false },
-    ...providers.map(({ id, name, connected }) => ({ provider: id, label: `${name}, com chave de API`, path: `/providers/${id}/models`, isReady: connected })),
+    { provider: "claude-code", label: "Your Claude plan", path: "/claude-code/models", isReady: claudeCode?.signed_in ?? false },
+    { provider: "chatgpt", label: "Your ChatGPT plan", path: "/chatgpt/models", isReady: (chatGPT?.signed_in && chatGPT.plan_allowed) ?? false },
+    ...providers.map(({ id, name, connected }) => ({ provider: id, label: `${name}, with an API key`, path: `/providers/${id}/models`, isReady: connected })),
   ].filter(({ isReady }) => isReady);
   const results = useQueries({
     queries: remote.map(({ provider, path }) => ({
@@ -99,7 +99,7 @@ export function useModelGroups(): ModelGroup[] {
   });
 
   return [
-    { provider: "ollama", label: "No seu computador, pelo Ollama", models: ollamaModels },
+    { provider: "ollama", label: "On your computer, with Ollama", models: ollamaModels },
     ...remote.map(({ provider, label }, index) => ({ provider, label, models: results[index]?.data ?? [] })),
   ].filter(({ models }) => models.length > 0);
 }

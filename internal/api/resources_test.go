@@ -131,7 +131,7 @@ func TestThreadLifecycleAndMessagePages(t *testing.T) {
 func TestErrorsFollowOneFormat(t *testing.T) {
 	server, _ := newServerWithStore(t)
 	body := respond(server, newRequest("GET", "/api/threads/x", "")).Body.String()
-	if strings.TrimSpace(body) != `{"error":{"code":"not_found","message":"conversa: não encontrado"}}` {
+	if strings.TrimSpace(body) != `{"error":{"code":"not_found","message":"conversation: not found"}}` {
 		t.Fatalf("got %s", body)
 	}
 }

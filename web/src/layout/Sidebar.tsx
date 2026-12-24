@@ -7,10 +7,10 @@ import { ROUTES } from "../routes";
 import { AgentLink } from "./AgentLink";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
-  { label: "Agendadas", path: ROUTES.schedules, Icon: Clock },
+  { label: "Scheduled", path: ROUTES.schedules, Icon: Clock },
   { label: "Plugins", path: ROUTES.plugins, Icon: Puzzle },
-  { label: "Atividade", path: ROUTES.activity, Icon: Activity },
-  { label: "Configurações", path: ROUTES.settings, Icon: Settings2 },
+  { label: "Activity", path: ROUTES.activity, Icon: Activity },
+  { label: "Settings", path: ROUTES.settings, Icon: Settings2 },
 ];
 
 export function Sidebar({ agents }: { agents: Agent[] }) {
@@ -18,10 +18,10 @@ export function Sidebar({ agents }: { agents: Agent[] }) {
   const { data: approvals = [] } = usePendingApprovals();
 
   return (
-    <nav aria-label="Principal" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
+    <nav aria-label="Main" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
       <div className="flex h-12 items-center justify-center px-3 text-[13px] font-medium text-ink-muted md:justify-between">
-        <h2 className="max-md:sr-only">Agentes</h2>
-        <NavLink to={ROUTES.newAgent} aria-label="Novo agente" className="rounded-md p-1 hover:text-ink">
+        <h2 className="max-md:sr-only">Agents</h2>
+        <NavLink to={ROUTES.newAgent} aria-label="New agent" className="rounded-md p-1 hover:text-ink">
           <Plus size={18} aria-hidden="true" />
         </NavLink>
       </div>

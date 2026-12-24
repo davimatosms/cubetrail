@@ -106,23 +106,23 @@ func NewAgent(draft Agent, now time.Time) (Agent, error) {
 func (a Agent) Validate() error {
 	switch {
 	case strings.TrimSpace(a.Name) == "" || utf8.RuneCountInString(a.Name) > maxNameLength:
-		return invalid("name", "informe um nome com até 40 caracteres")
+		return invalid("name", "enter a name with up to 40 characters")
 	case a.Slug == "":
-		return invalid("name", "o nome precisa ter pelo menos uma letra ou número")
+		return invalid("name", "the name needs at least one letter or number")
 	case utf8.RuneCountInString(a.Role) > maxRoleLength:
-		return invalid("role", "a função pode ter até 120 caracteres")
+		return invalid("role", "the role can have up to 120 characters")
 	case (a.Provider == "") != (a.Model == ""):
-		return invalid("model", "informe o provedor e o modelo juntos")
+		return invalid("model", "enter the provider and the model together")
 	case len(a.Model) > maxModelLength:
-		return invalid("model", "nome de modelo longo demais")
+		return invalid("model", "model name too long")
 	case a.MaxSteps < 1 || a.MaxSteps > maxStepsLimit:
-		return invalid("max_steps", "o limite de passos vai de 1 a 100")
+		return invalid("max_steps", "the step limit goes from 1 to 100")
 	case !slices.Contains([]WorkspaceMode{WorkspaceNone, WorkspaceShared, WorkspaceWorktree}, a.WorkspaceMode):
-		return invalid("workspace_mode", "modo desconhecido")
+		return invalid("workspace_mode", "unknown mode")
 	case !slices.Contains(agentColors, a.Color):
-		return invalid("color", "cor desconhecida")
+		return invalid("color", "unknown color")
 	case !slices.Contains(agentAccessories, a.Accessory):
-		return invalid("accessory", "acessório desconhecido")
+		return invalid("accessory", "unknown accessory")
 	}
 	return a.Permissions.validate()
 }
@@ -131,10 +131,10 @@ func (p Permissions) validate() error {
 	known := DefaultPermissions()
 	for action, policy := range p {
 		if _, ok := known[action]; !ok {
-			return invalid("permissions", "ação desconhecida: "+string(action))
+			return invalid("permissions", "unknown action: "+string(action))
 		}
 		if policy != PolicyAllow && policy != PolicyAsk {
-			return invalid("permissions", "política desconhecida: "+string(policy))
+			return invalid("permissions", "unknown policy: "+string(policy))
 		}
 	}
 	return nil

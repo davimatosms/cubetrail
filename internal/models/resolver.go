@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	errNoModel = errors.New("nenhum modelo instalado no Ollama")
+	errNoModel = errors.New("no model installed in Ollama")
 )
 
 // Selection is a model ready to be called.

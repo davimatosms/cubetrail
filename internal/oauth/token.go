@@ -26,9 +26,9 @@ type Error struct {
 
 func (e *Error) Error() string {
 	if e.Code == "" {
-		return fmt.Sprintf("o servidor de login respondeu com erro %d", e.StatusCode)
+		return fmt.Sprintf("the sign-in server answered with error %d", e.StatusCode)
 	}
-	return fmt.Sprintf("o servidor de login respondeu com erro %d (%s)", e.StatusCode, e.Code)
+	return fmt.Sprintf("the sign-in server answered with error %d (%s)", e.StatusCode, e.Code)
 }
 
 // PostForm calls an OAuth endpoint.
@@ -41,12 +41,12 @@ func PostForm(ctx context.Context, client *http.Client, endpoint string, form ur
 	request.Header.Set("Accept", "application/json")
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("conectar ao servidor de login: %w", err)
+		return nil, fmt.Errorf("connect to the sign-in server: %w", err)
 	}
 	defer response.Body.Close()
 	body, err := readLimited(response.Body)
 	if err != nil {
-		return nil, fmt.Errorf("ler resposta do servidor de login: %w", err)
+		return nil, fmt.Errorf("read response from the sign-in server: %w", err)
 	}
 	if response.StatusCode != http.StatusOK {
 		return nil, &Error{StatusCode: response.StatusCode, Code: shortCode(errorCode(body))}
@@ -62,7 +62,7 @@ func RequestTokens(ctx context.Context, client *http.Client, endpoint string, fo
 	}
 	var tokens Tokens
 	if json.Unmarshal(body, &tokens) != nil || tokens.AccessToken == "" {
-		return Tokens{}, fmt.Errorf("o servidor de login não devolveu o acesso")
+		return Tokens{}, fmt.Errorf("the sign-in server did not return the access")
 	}
 	return tokens, nil
 }

@@ -117,7 +117,7 @@ func NewServer(options Options) *Server {
 	server.registerChatGPTRoutes()
 	server.mux.HandleFunc("GET /api/ws", server.serveWebSocket)
 	server.handle("/api/", func(http.ResponseWriter, *http.Request) error {
-		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "rota não encontrada"}
+		return &apiError{Status: http.StatusNotFound, Code: "not_found", Message: "route not found"}
 	})
 	server.handle("/", serveInterface(options.Interface))
 	return server
@@ -137,8 +137,8 @@ func (s *Server) handle(pattern string, handler handlerFunc) {
 func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	known := toAPIError(err)
 	if known == nil {
-		s.logger.Error("falha interna", "method", r.Method, "path", r.URL.Path, "error", err)
-		known = &apiError{Status: http.StatusInternalServerError, Code: "internal", Message: "algo deu errado, veja o log do CubeTrail"}
+		s.logger.Error("internal failure", "method", r.Method, "path", r.URL.Path, "error", err)
+		known = &apiError{Status: http.StatusInternalServerError, Code: "internal", Message: "something went wrong, check the CubeTrail log"}
 	}
 	writeJSON(w, known.Status, errorEnvelope{known})
 }
@@ -166,7 +166,7 @@ func (s *Server) recoverPanics(next http.Handler) http.Handler {
 func Listen(port int) (net.Listener, error) {
 	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return nil, fmt.Errorf("abrir porta local: %w", err)
+		return nil, fmt.Errorf("open local port: %w", err)
 	}
 	return listener, nil
 }
@@ -185,7 +185,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 
 	select {
 	case err := <-failed:
-		return fmt.Errorf("servidor HTTP: %w", err)
+		return fmt.Errorf("HTTP server: %w", err)
 	case <-ctx.Done():
 	}
 	// ctx is already over, so the shutdown needs its own deadline.
@@ -193,7 +193,7 @@ func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
 	defer cancel()
 	s.hub.Close() // Shutdown does not know about WebSockets; this makes them leave.
 	if err := errors.Join(httpServer.Shutdown(shutdownCtx), s.waitForSockets(shutdownCtx)); err != nil {
-		return errors.Join(fmt.Errorf("encerrar servidor HTTP: %w", err), httpServer.Close())
+		return errors.Join(fmt.Errorf("stop HTTP server: %w", err), httpServer.Close())
 	}
 	return nil
 }

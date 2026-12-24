@@ -11,9 +11,9 @@ const loginTimeout = 10 * time.Minute
 
 var (
 	// ErrLoginInProgress means that the browser is already waiting for the user.
-	ErrLoginInProgress = errors.New("já existe um login aberto no navegador")
+	ErrLoginInProgress = errors.New("a sign-in is already open in the browser")
 
-	errClosed = errors.New("o CubeTrail está fechando")
+	errClosed = errors.New("CubeTrail is closing")
 )
 
 // Login runs one sign-in at a time in the background, while the user is in the browser.
@@ -46,7 +46,7 @@ func (l *Login) Start(signIn func(context.Context) error) error {
 		l.cancel = nil
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
-			l.failure = "o login não foi concluído a tempo"
+			l.failure = "the sign-in was not finished in time"
 		case err != nil && !errors.Is(err, context.Canceled):
 			l.failure = err.Error()
 		}

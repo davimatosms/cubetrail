@@ -40,7 +40,7 @@ func (s *Store) Close() error { return s.db.Close() }
 func openDatabase(ctx context.Context, path string, migrations fs.FS) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", dataSourceName(path))
 	if err != nil {
-		return nil, fmt.Errorf("abrir banco: %w", err)
+		return nil, fmt.Errorf("open database: %w", err)
 	}
 	if err := migrate(ctx, db, migrations); err != nil {
 		return nil, errors.Join(err, db.Close())
@@ -67,14 +67,14 @@ func (s *Store) inTransaction(ctx context.Context, work func(*sql.Tx) error) err
 func inTransaction(ctx context.Context, db *sql.DB, work func(*sql.Tx) error) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("iniciar transação: %w", err)
+		return fmt.Errorf("start transaction: %w", err)
 	}
 	defer tx.Rollback() // No effect after a successful commit.
 	if err := work(tx); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("confirmar transação: %w", err)
+		return fmt.Errorf("commit transaction: %w", err)
 	}
 	return nil
 }

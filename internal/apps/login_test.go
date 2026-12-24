@@ -200,7 +200,7 @@ func TestExpiredLoginAsksToSignInAgain(t *testing.T) {
 	app.generation = 50 // The server forgot the session.
 	app.mu.Unlock()
 	for range 2 {
-		if _, err := manager.Refresh(t.Context(), id); err == nil || !strings.Contains(err.Error(), "entre de novo") {
+		if _, err := manager.Refresh(t.Context(), id); err == nil || !strings.Contains(err.Error(), "sign in again") {
 			t.Fatalf("got %v", err)
 		}
 	}

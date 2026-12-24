@@ -51,7 +51,7 @@ func (s *Store) Activity(ctx context.Context, filter ActivityFilter) ([]domain.A
 		ORDER BY at DESC, id DESC LIMIT ?7`,
 		activityTextLimit, filter.AgentID, since, until, beforeAt, beforeID, filter.Limit)
 	if err != nil {
-		return nil, fmt.Errorf("ler atividade: %w", err)
+		return nil, fmt.Errorf("read activity: %w", err)
 	}
 	defer rows.Close()
 	entries := []domain.Activity{}
@@ -59,7 +59,7 @@ func (s *Store) Activity(ctx context.Context, filter ActivityFilter) ([]domain.A
 		var entry domain.Activity
 		var at int64
 		if err := rows.Scan(&entry.ID, &entry.Kind, &entry.AgentID, &entry.ThreadID, &entry.Text, &entry.Status, &at); err != nil {
-			return nil, fmt.Errorf("ler atividade: %w", err)
+			return nil, fmt.Errorf("read activity: %w", err)
 		}
 		entry.At = time.UnixMilli(at).UTC()
 		entries = append(entries, entry)
@@ -74,14 +74,14 @@ func (s *Store) Usage(ctx context.Context, period domain.Period, agentID string)
 		FROM usage WHERE created_at >= ?1 AND created_at < ?2 AND (?3 = '' OR agent_id = ?3)
 		GROUP BY agent_id, provider, model ORDER BY sum(tokens_in + tokens_out) DESC, agent_id, provider, model`, since, until, agentID)
 	if err != nil {
-		return nil, fmt.Errorf("ler consumo: %w", err)
+		return nil, fmt.Errorf("read usage: %w", err)
 	}
 	defer rows.Close()
 	usage := []domain.AgentUsage{}
 	for rows.Next() {
 		var spent domain.AgentUsage
 		if err := rows.Scan(&spent.AgentID, &spent.Provider, &spent.Model, &spent.Usage.TokensIn, &spent.Usage.TokensOut, &spent.Usage.CachedTokens); err != nil {
-			return nil, fmt.Errorf("ler consumo: %w", err)
+			return nil, fmt.Errorf("read usage: %w", err)
 		}
 		usage = append(usage, spent)
 	}

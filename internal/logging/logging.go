@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const redactedValue = "[oculto]"
+const redactedValue = "[hidden]"
 
 var secretKeyParts = []string{"secret", "password", "authorization", "api_key", "apikey", "cookie", "credential"}
 

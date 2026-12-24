@@ -16,19 +16,19 @@ export function SchedulesPage() {
 
   return (
     <Page
-      title="Agendadas"
-      description="Tarefas que seus agentes fazem sozinhos enquanto o CubeTrail está aberto."
+      title="Scheduled"
+      description="Tasks your agents do on their own while CubeTrail is open."
       action={
         <Button className="flex items-center gap-2" disabled={agents.length === 0} onClick={() => setIsCreating(true)}>
-          <Plus size={18} aria-hidden="true" /> Nova tarefa
+          <Plus size={18} aria-hidden="true" /> New task
         </Button>
       }
     >
       <div className="flex flex-col gap-8">
         {error && <ErrorNotice error={error} />}
-        {schedules?.length === 0 && <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nenhuma tarefa ainda. Peça, por exemplo, uma revisão do código novo todo dia de manhã.</p>}
-        <ScheduleList title="Ativas" schedules={schedules?.filter(({ enabled }) => enabled)} />
-        <ScheduleList title="Pausadas" schedules={schedules?.filter(({ enabled }) => !enabled)} />
+        {schedules?.length === 0 && <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">No tasks yet. For example, ask for a review of new code every morning.</p>}
+        <ScheduleList title="Active" schedules={schedules?.filter(({ enabled }) => enabled)} />
+        <ScheduleList title="Paused" schedules={schedules?.filter(({ enabled }) => !enabled)} />
       </div>
       {isCreating && <ScheduleDialog agents={agents} onClose={() => setIsCreating(false)} />}
     </Page>

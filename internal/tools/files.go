@@ -28,7 +28,7 @@ const (
 	binaryProbeBytes   = 8 << 10
 )
 
-var errSearchLimit = errors.New("limite de resultados")
+var errSearchLimit = errors.New("result limit")
 
 // withFiles opens the agent's folder for the duration of one operation.
 func withFiles[T any](scope Scope, use func(*workspace.Files) (T, error)) (T, error) {
@@ -60,7 +60,7 @@ func readCall(scope Scope, title, name string, run func(ctx context.Context, fil
 			Run: func(ctx context.Context) (string, error) {
 				return withFiles(scope, func(files *workspace.Files) (string, error) {
 					if risk != RiskAlwaysAsk && files.HoldsSecret(name) {
-						return "", errors.New("o arquivo mudou depois da verificação, tente de novo")
+						return "", errors.New("the file changed after the check, try again")
 					}
 					return run(ctx, files, name)
 				})
@@ -76,11 +76,11 @@ type ReadFile struct{}
 func (ReadFile) Spec() Spec {
 	return Spec{
 		Name:    "fs_read",
-		Summary: "Lê um arquivo de texto do projeto. Cada linha vem com o número e uma tabulação, que não fazem parte do arquivo",
+		Summary: "Reads a text file of the project. Each line comes with its number and a tab, which are not part of the file",
 		Schema: json.RawMessage(`{"type":"object","properties":{
-			"path":{"type":"string","description":"Caminho a partir da pasta do projeto"},
-			"start_line":{"type":"integer","description":"Primeira linha, a partir de 1"},
-			"end_line":{"type":"integer","description":"Última linha"}},"required":["path"]}`),
+			"path":{"type":"string","description":"Path from the project folder"},
+			"start_line":{"type":"integer","description":"First line, starting at 1"},
+			"end_line":{"type":"integer","description":"Last line"}},"required":["path"]}`),
 		Core: true,
 	}
 }
@@ -101,10 +101,10 @@ func (ReadFile) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (Ca
 		last = first + maxLinesPerRead - 1
 	}
 	if last < first {
-		return Call{}, errors.New("end_line vem antes de start_line")
+		return Call{}, errors.New("end_line comes before start_line")
 	}
 	last = min(last, first+maxLinesPerRead-1)
-	return readCall(scope, "Ler", arguments.Path, func(_ context.Context, files *workspace.Files, name string) (string, error) {
+	return readCall(scope, "Read", arguments.Path, func(_ context.Context, files *workspace.Files, name string) (string, error) {
 		return readLines(files, name, first, last)
 	})
 }
@@ -123,7 +123,7 @@ func readLines(files *workspace.Files, name string, first, last int) (string, er
 	for scanner.Scan() {
 		number++
 		if number > last {
-			fmt.Fprintf(&output, "[há mais linhas: use start_line=%d]\n", number)
+			fmt.Fprintf(&output, "[there are more lines: use start_line=%d]\n", number)
 			break
 		}
 		if number >= first {
@@ -131,10 +131,10 @@ func readLines(files *workspace.Files, name string, first, last int) (string, er
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("ler %s: %w", name, err)
+		return "", fmt.Errorf("read %s: %w", name, err)
 	}
 	if output.Len() == 0 {
-		return fmt.Sprintf("[nada para mostrar: o arquivo tem %d linhas]", number), nil
+		return fmt.Sprintf("[nothing to show: the file has %d lines]", number), nil
 	}
 	return output.String(), nil
 }
@@ -146,7 +146,7 @@ func openText(files *workspace.Files, name string) (fs.File, error) {
 		return nil, explainFileError(name, err)
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s não é um arquivo de texto", name)
+		return nil, fmt.Errorf("%s is not a text file", name)
 	}
 	file, err := files.Open(name)
 	if err != nil {
@@ -158,7 +158,7 @@ func openText(files *workspace.Files, name string) (fs.File, error) {
 		return nil, errors.Join(explainFileError(name, err), file.Close())
 	}
 	if bytes.IndexByte(probe[:read], 0) >= 0 {
-		return nil, errors.Join(fmt.Errorf("%s é um arquivo binário", name), file.Close())
+		return nil, errors.Join(fmt.Errorf("%s is a binary file", name), file.Close())
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return nil, errors.Join(err, file.Close())
@@ -169,11 +169,11 @@ func openText(files *workspace.Files, name string) (fs.File, error) {
 func explainFileError(name string, err error) error {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("%s não existe", name)
+		return fmt.Errorf("%s does not exist", name)
 	case errors.Is(err, fs.ErrPermission):
-		return fmt.Errorf("sem permissão para abrir %s", name)
+		return fmt.Errorf("no permission to open %s", name)
 	default:
-		return fmt.Errorf("abrir %s: %w", name, err)
+		return fmt.Errorf("open %s: %w", name, err)
 	}
 }
 
@@ -184,8 +184,8 @@ type ListFolder struct{}
 func (ListFolder) Spec() Spec {
 	return Spec{
 		Name:    "fs_list",
-		Summary: "Lista os arquivos e as pastas de uma pasta do projeto",
-		Schema:  json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","description":"Vazio para a pasta principal"}}}`),
+		Summary: "Lists the files and folders of a project folder",
+		Schema:  json.RawMessage(`{"type":"object","properties":{"path":{"type":"string","description":"Empty for the main folder"}}}`),
 		Core:    true,
 	}
 }
@@ -198,18 +198,18 @@ func (ListFolder) Prepare(_ context.Context, scope Scope, raw json.RawMessage) (
 	if err != nil {
 		return Call{}, err
 	}
-	return readCall(scope, "Listar", arguments.Path, func(_ context.Context, files *workspace.Files, name string) (string, error) {
+	return readCall(scope, "List", arguments.Path, func(_ context.Context, files *workspace.Files, name string) (string, error) {
 		entries, err := fs.ReadDir(files.FS(), name)
 		if err != nil {
 			return "", explainFileError(name, err)
 		}
 		if len(entries) == 0 {
-			return "[pasta vazia]", nil
+			return "[empty folder]", nil
 		}
 		var output strings.Builder
 		for index, entry := range entries {
 			if index == maxListedEntries {
-				fmt.Fprintf(&output, "[mais %d itens]\n", len(entries)-index)
+				fmt.Fprintf(&output, "[%d more items]\n", len(entries)-index)
 				break
 			}
 			output.WriteString(entry.Name())
@@ -229,11 +229,11 @@ type SearchFiles struct{}
 func (SearchFiles) Spec() Spec {
 	return Spec{
 		Name:    "fs_search",
-		Summary: "Procura no projeto por expressão regular, ou lista os arquivos que combinam com um nome. Ignora pastas geradas e arquivos com segredos",
+		Summary: "Searches the project by regular expression, or lists the files that match a name. Skips generated folders and files with secrets",
 		Schema: json.RawMessage(`{"type":"object","properties":{
-			"pattern":{"type":"string","description":"Expressão regular (RE2). Vazio lista os arquivos"},
-			"path":{"type":"string","description":"Pasta onde procurar"},
-			"file_name":{"type":"string","description":"Filtro do nome do arquivo, como *.go"}}}`),
+			"pattern":{"type":"string","description":"Regular expression (RE2). Empty lists the files"},
+			"path":{"type":"string","description":"Folder to search in"},
+			"file_name":{"type":"string","description":"File name filter, like *.go"}}}`),
 		Core: true,
 	}
 }
@@ -249,16 +249,16 @@ func (SearchFiles) Prepare(_ context.Context, scope Scope, raw json.RawMessage) 
 		return Call{}, err
 	}
 	if arguments.Pattern == "" && arguments.FileName == "" {
-		return Call{}, errors.New("informe pattern, file_name ou os dois")
+		return Call{}, errors.New("enter pattern, file_name or both")
 	}
 	expression, err := regexp.Compile(arguments.Pattern)
 	if err != nil {
-		return Call{}, fmt.Errorf("expressão regular inválida: %w", err)
+		return Call{}, fmt.Errorf("invalid regular expression: %w", err)
 	}
 	if _, err := path.Match(arguments.FileName, ""); err != nil {
-		return Call{}, fmt.Errorf("file_name inválido: %w", err)
+		return Call{}, fmt.Errorf("invalid file_name: %w", err)
 	}
-	return readCall(scope, "Procurar em", arguments.Path, func(ctx context.Context, files *workspace.Files, start string) (string, error) {
+	return readCall(scope, "Search in", arguments.Path, func(ctx context.Context, files *workspace.Files, start string) (string, error) {
 		search := fileSearch{files: files, fileName: arguments.FileName}
 		if arguments.Pattern != "" {
 			search.expression = expression
@@ -291,12 +291,12 @@ func (s *fileSearch) run(ctx context.Context, start string) (string, error) {
 		return s.searchFile(name)
 	})
 	if errors.Is(err, errSearchLimit) {
-		s.output.WriteString("[há mais resultados: refine a busca]\n")
+		s.output.WriteString("[there are more results: narrow the search]\n")
 	} else if err != nil {
 		return "", explainFileError(start, err)
 	}
 	if s.matches == 0 {
-		return "[nenhum resultado]", nil
+		return "[no results]", nil
 	}
 	return s.output.String(), nil
 }

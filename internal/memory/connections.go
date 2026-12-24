@@ -16,7 +16,7 @@ const connectionColumns = "id, slug, name, url, trusts_read_only, tools, created
 func (s *Store) CreateConnection(ctx context.Context, connection domain.Connection) error {
 	tools, err := json.Marshal(connection.Tools)
 	if err != nil {
-		return fmt.Errorf("salvar app: %w", err)
+		return fmt.Errorf("save app: %w", err)
 	}
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
 		if err := checkConnectionName(ctx, tx, connection); err != nil {
@@ -25,7 +25,7 @@ func (s *Store) CreateConnection(ctx context.Context, connection domain.Connecti
 		_, err := tx.ExecContext(ctx, "INSERT INTO connections ("+connectionColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
 			connection.ID, connection.Slug, connection.Name, connection.URL, connection.TrustsReadOnly, string(tools), connection.CreatedAt.UnixMilli())
 		if err != nil {
-			return fmt.Errorf("salvar app: %w", err)
+			return fmt.Errorf("save app: %w", err)
 		}
 		return nil
 	})
@@ -41,10 +41,10 @@ func checkConnectionName(ctx context.Context, db interface {
 }, connection domain.Connection) error {
 	var exists bool
 	if err := db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM connections WHERE slug = ?)", connection.Slug).Scan(&exists); err != nil {
-		return fmt.Errorf("conferir nome do app: %w", err)
+		return fmt.Errorf("check app name: %w", err)
 	}
 	if exists {
-		return fmt.Errorf("já existe um app chamado %s: %w", connection.Name, domain.ErrConflict)
+		return fmt.Errorf("there is already an app called %s: %w", connection.Name, domain.ErrConflict)
 	}
 	return nil
 }
@@ -53,11 +53,11 @@ func checkConnectionName(ctx context.Context, db interface {
 func (s *Store) SaveConnectionTools(ctx context.Context, id string, tools []domain.AppTool) error {
 	encoded, err := json.Marshal(tools)
 	if err != nil {
-		return fmt.Errorf("salvar ferramentas do app: %w", err)
+		return fmt.Errorf("save app tools: %w", err)
 	}
 	result, err := s.db.ExecContext(ctx, "UPDATE connections SET tools = ? WHERE id = ?", string(encoded), id)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("salvar ferramentas do app: %w", err)
+		return fmt.Errorf("save app tools: %w", err)
 	}
 	return nil
 }
@@ -66,7 +66,7 @@ func (s *Store) SaveConnectionTools(ctx context.Context, id string, tools []doma
 func (s *Store) DeleteConnection(ctx context.Context, id string) error {
 	result, err := s.db.ExecContext(ctx, "DELETE FROM connections WHERE id = ?", id)
 	if err := requireAffectedRow(result, err); err != nil {
-		return fmt.Errorf("remover app: %w", err)
+		return fmt.Errorf("remove app: %w", err)
 	}
 	return nil
 }
@@ -98,7 +98,7 @@ func (s *Store) queryConnections(ctx context.Context, where string, args ...any)
 		(SELECT json_group_array(agent_id) FROM (SELECT agent_id FROM agent_connections WHERE connection_id = connections.id ORDER BY agent_id))
 		FROM connections `+where+` ORDER BY created_at, rowid`, args...)
 	if err != nil {
-		return nil, fmt.Errorf("ler apps: %w", err)
+		return nil, fmt.Errorf("read apps: %w", err)
 	}
 	defer rows.Close()
 	connections := []domain.Connection{}
@@ -107,13 +107,13 @@ func (s *Store) queryConnections(ctx context.Context, where string, args ...any)
 		var tools, agents string
 		var createdAt int64
 		if err := rows.Scan(&connection.ID, &connection.Slug, &connection.Name, &connection.URL, &connection.TrustsReadOnly, &tools, &createdAt, &agents); err != nil {
-			return nil, fmt.Errorf("ler apps: %w", err)
+			return nil, fmt.Errorf("read apps: %w", err)
 		}
 		if err := json.Unmarshal([]byte(tools), &connection.Tools); err != nil {
-			return nil, fmt.Errorf("ler ferramentas do app: %w", err)
+			return nil, fmt.Errorf("read app tools: %w", err)
 		}
 		if err := json.Unmarshal([]byte(agents), &connection.AgentIDs); err != nil {
-			return nil, fmt.Errorf("ler agentes do app: %w", err)
+			return nil, fmt.Errorf("read app agents: %w", err)
 		}
 		connection.CreatedAt = time.UnixMilli(createdAt).UTC()
 		connections = append(connections, connection)
@@ -125,7 +125,7 @@ func (s *Store) queryConnections(ctx context.Context, where string, args ...any)
 func (s *Store) SetConnectionAgents(ctx context.Context, connectionID string, agentIDs []string) error {
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM agent_connections WHERE connection_id = ?", connectionID); err != nil {
-			return fmt.Errorf("liberar app: %w", err)
+			return fmt.Errorf("allow app: %w", err)
 		}
 		for _, agentID := range agentIDs {
 			// Selecting from both tables inserts nothing when one of them does not exist.
@@ -133,7 +133,7 @@ func (s *Store) SetConnectionAgents(ctx context.Context, connectionID string, ag
 				SELECT agents.id, connections.id FROM agents, connections WHERE agents.id = ? AND connections.id = ?
 				ON CONFLICT DO UPDATE SET agent_id = excluded.agent_id`, agentID, connectionID)
 			if err := requireAffectedRow(result, err); err != nil {
-				return fmt.Errorf("liberar app para o agente: %w", err)
+				return fmt.Errorf("allow app for the agent: %w", err)
 			}
 		}
 		return nil
@@ -144,7 +144,7 @@ func (s *Store) SetConnectionAgents(ctx context.Context, connectionID string, ag
 func (s *Store) MayUseConnection(ctx context.Context, agentID, connectionID string) (allowed bool, err error) {
 	err = s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM agent_connections WHERE agent_id = ? AND connection_id = ?)", agentID, connectionID).Scan(&allowed)
 	if err != nil {
-		return false, fmt.Errorf("conferir permissão do app: %w", err)
+		return false, fmt.Errorf("check app permission: %w", err)
 	}
 	return allowed, nil
 }

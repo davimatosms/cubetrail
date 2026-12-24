@@ -14,7 +14,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
-var errTooManyHandoffs = errors.New("os agentes passaram a tarefa entre si vezes demais, diga como quer continuar")
+var errTooManyHandoffs = errors.New("the agents handed the task to each other too many times, say how you want to continue")
 
 // runTurn makes each agent answer in order, following the tasks they pass to each other.
 func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity) error {
@@ -56,7 +56,7 @@ func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, aut
 	for _, target := range targets {
 		err := r.appendMessage(ctx, domain.Message{
 			ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: author.ID, Status: domain.StatusComplete,
-			Content: fmt.Sprintf("%s passou uma tarefa para %s", author.Name, target.Name),
+			Content: fmt.Sprintf("%s handed a task to %s", author.Name, target.Name),
 		})
 		if err != nil {
 			return nil, err
@@ -155,7 +155,7 @@ func (r *Runner) finishMessage(ctx context.Context, message domain.Message, resp
 		MessageID: message.ID, Status: message.Status,
 		TokensIn: message.Usage.TokensIn, TokensOut: message.Usage.TokensOut, CachedTokens: message.Usage.CachedTokens,
 	})
-	r.Logger.Info("resposta do modelo", "thread_id", message.ThreadID, "agent_id", message.AgentID, "model", message.Model, "status", message.Status,
+	r.Logger.Info("model answer", "thread_id", message.ThreadID, "agent_id", message.AgentID, "model", message.Model, "status", message.Status,
 		"tokens_in", message.Usage.TokensIn, "tokens_out", message.Usage.TokensOut, "cached_tokens", message.Usage.CachedTokens)
 	return err
 }
@@ -197,14 +197,14 @@ func (r *Runner) reportFailure(ctx context.Context, thread domain.Thread, agent 
 	if errors.Is(context.Cause(ctx), ErrStopped) {
 		return ErrStopped
 	}
-	r.Logger.Error("turno falhou", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
+	r.Logger.Error("turn failed", "thread_id", thread.ID, "agent", agent.Slug, "error", cause)
 	r.publish(events.AgentError, thread.ID, events.AgentErrorPayload{AgentID: agent.ID, Reason: cause.Error()})
 	notice := domain.Message{
 		ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: agent.ID, Status: domain.StatusFailed,
-		Content: fmt.Sprintf("%s não conseguiu terminar: %v", agent.Name, cause),
+		Content: fmt.Sprintf("%s could not finish: %v", agent.Name, cause),
 	}
 	if err := r.appendMessage(context.WithoutCancel(ctx), notice); err != nil {
-		r.Logger.Error("falha ao registrar o erro na conversa", "thread_id", thread.ID, "error", err)
+		r.Logger.Error("failed to record the error in the conversation", "thread_id", thread.ID, "error", err)
 	}
 	return cause
 }

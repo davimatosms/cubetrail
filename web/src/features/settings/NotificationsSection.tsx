@@ -5,9 +5,9 @@ import { CardRow, CardSection } from "../../shared/ui/Card";
 import { Switch } from "../../shared/ui/Switch";
 
 const OPTIONS: { name: keyof NotificationSettings; label: string }[] = [
-  { name: "needs_approval", label: "Quando um agente esperar por mim" },
-  { name: "failure", label: "Quando algo der errado" },
-  { name: "schedule_done", label: "Quando uma tarefa agendada terminar" },
+  { name: "needs_approval", label: "When an agent is waiting for me" },
+  { name: "failure", label: "When something goes wrong" },
+  { name: "schedule_done", label: "When a scheduled task finishes" },
 ];
 
 export function NotificationsSection() {
@@ -16,7 +16,7 @@ export function NotificationsSection() {
   if (!settings) return null;
 
   return (
-    <CardSection title="Notificações" note="Mostram só o nome do agente, nunca o conteúdo da conversa.">
+    <CardSection title="Notifications" note="They only show the agent's name, never the conversation.">
       {OPTIONS.map(({ name, label }) => (
         <CardRow key={name} title={label}>
           <Switch label={label} isOn={settings.notifications[name]} disabled={update.isPending} onChange={(isOn) => update.mutate({ notifications: { ...settings.notifications, [name]: isOn } })} />

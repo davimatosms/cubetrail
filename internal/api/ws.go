@@ -69,7 +69,7 @@ func (s *Server) writeEvents(ctx context.Context, socket *websocket.Conn, publis
 			continue
 		case event, open := <-published:
 			if !open {
-				socket.Close(websocket.StatusTryAgainLater, "reconecte para continuar")
+				socket.Close(websocket.StatusTryAgainLater, "reconnect to continue")
 				return
 			}
 			message = event
@@ -119,11 +119,11 @@ func (s *Server) readCommands(ctx context.Context, socket *websocket.Conn, repli
 func (s *Server) runCommand(ctx context.Context, data []byte) (Command, error) {
 	var command Command
 	if err := json.Unmarshal(data, &command); err != nil {
-		return command, badRequest("comando não é um JSON válido")
+		return command, badRequest("the command is not valid JSON")
 	}
 	handler, known := s.commands[command.Type]
 	if !known {
-		return command, badRequest("comando desconhecido")
+		return command, badRequest("unknown command")
 	}
 	return command, handler(ctx, command)
 }
@@ -132,8 +132,8 @@ func (s *Server) commandErrorMessage(command Command, err error) string {
 	if known := toAPIError(err); known != nil {
 		return known.Message
 	}
-	s.logger.Error("falha interna", "command", command.Type, "error", err)
-	return "algo deu errado, veja o log do CubeTrail"
+	s.logger.Error("internal failure", "command", command.Type, "error", err)
+	return "something went wrong, check the CubeTrail log"
 }
 
 // waitForSockets gives the open connections a moment to say goodbye.
@@ -147,6 +147,6 @@ func (s *Server) waitForSockets(ctx context.Context) error {
 	case <-closed:
 		return nil
 	case <-ctx.Done():
-		return errors.New("conexões WebSocket não encerraram a tempo")
+		return errors.New("WebSocket connections did not close in time")
 	}
 }

@@ -38,11 +38,11 @@ type Connection struct {
 func NewConnection(name, address string, trustsReadOnly bool, now time.Time) (Connection, error) {
 	connection := Connection{ID: NewID(), Slug: Slugify(name), Name: strings.TrimSpace(name), TrustsReadOnly: trustsReadOnly, CreatedAt: now}
 	if connection.Slug == "" || utf8.RuneCountInString(connection.Name) > maxConnectionName {
-		return Connection{}, invalid("name", "informe um nome com até 40 caracteres")
+		return Connection{}, invalid("name", "enter a name with up to 40 characters")
 	}
 	parsed, err := url.Parse(strings.TrimSpace(address))
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.Fragment != "" || !isSafeScheme(parsed) {
-		return Connection{}, invalid("url", "informe um endereço https, sem usuário nem senha")
+		return Connection{}, invalid("url", "enter an https address, without user or password")
 	}
 	connection.URL = parsed.String()
 	return connection, nil

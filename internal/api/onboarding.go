@@ -76,7 +76,7 @@ func (s *Server) inspectProject(w http.ResponseWriter, r *http.Request) error {
 // folder. The project is empty when the user gives up.
 func (s *Server) chooseFolder(w http.ResponseWriter, r *http.Request) error {
 	if !s.choosingFolder.TryLock() {
-		return &apiError{Status: http.StatusConflict, Code: "conflict", Message: "o seletor de pastas já está aberto"}
+		return &apiError{Status: http.StatusConflict, Code: "conflict", Message: "the folder picker is already open"}
 	}
 	defer s.choosingFolder.Unlock()
 	dir, err := desktop.ChooseFolder(r.Context())
@@ -200,7 +200,7 @@ func (s *Server) completeOnboarding(w http.ResponseWriter, r *http.Request) erro
 	settings, err := s.store.UpdateSettings(r.Context(), func(settings *domain.Settings) error {
 		_, err := workspace.ResolveProject(settings.ProjectDir, s.dataDir)
 		if missing := onboardingGaps(*settings, err == nil, ready); len(missing) > 0 {
-			return &apiError{Status: http.StatusConflict, Code: "onboarding_incomplete", Message: "ainda falta: " + strings.Join(missing, ", ")}
+			return &apiError{Status: http.StatusConflict, Code: "onboarding_incomplete", Message: "still missing: " + strings.Join(missing, ", ")}
 		}
 		settings.ComplexModel, _ = firstModel(*settings, ready)
 		settings.OnboardingDone = true

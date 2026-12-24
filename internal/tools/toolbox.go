@@ -37,7 +37,7 @@ func (b *Toolbox) Specs() []llm.ToolSpec {
 	}
 	if hasHidden {
 		specs = append(specs, llm.ToolSpec{
-			Name: loadToolName, Description: "Carrega uma ferramenta da lista de ferramentas extras, para poder usá-la em seguida",
+			Name: loadToolName, Description: "Loads a tool from the list of extra tools, so that it can be used next",
 			Schema: json.RawMessage(`{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}`),
 		})
 	}
@@ -78,7 +78,7 @@ func (b *Toolbox) Prepare(ctx context.Context, scope Scope, name string, argumen
 			return tool.Prepare(ctx, scope, arguments)
 		}
 	}
-	return Call{}, fmt.Errorf("a ferramenta %q não existe", name)
+	return Call{}, fmt.Errorf("the tool %q does not exist", name)
 }
 
 func (b *Toolbox) prepareLoad(raw json.RawMessage) (Call, error) {
@@ -90,11 +90,11 @@ func (b *Toolbox) prepareLoad(raw json.RawMessage) (Call, error) {
 	}
 	for _, tool := range b.tools {
 		if tool.Spec().Name == arguments.Name {
-			return Call{Title: "Carregar " + arguments.Name, Risk: RiskNone, Run: func(context.Context) (string, error) {
+			return Call{Title: "Load " + arguments.Name, Risk: RiskNone, Run: func(context.Context) (string, error) {
 				b.loaded[arguments.Name] = true
-				return "Ferramenta pronta para uso.", nil
+				return "Tool ready to use.", nil
 			}}, nil
 		}
 	}
-	return Call{}, fmt.Errorf("a ferramenta %q não existe", arguments.Name)
+	return Call{}, fmt.Errorf("the tool %q does not exist", arguments.Name)
 }

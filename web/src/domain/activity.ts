@@ -11,18 +11,18 @@ export interface Activity {
   at: string;
 }
 
-const APPROVAL_OUTCOMES: Record<string, string> = { approved: "Você aprovou", rejected: "Você recusou", expired: "Expirou sem resposta" };
+const APPROVAL_OUTCOMES: Record<string, string> = { approved: "You approved", rejected: "You rejected", expired: "Expired without an answer" };
 const SCHEDULE_OUTCOMES: Record<string, string> = {
-  running: "Começou a tarefa agendada",
-  waiting_approval: "Tarefa agendada esperando você",
-  done: "Terminou a tarefa agendada",
-  failed: "Falhou na tarefa agendada",
-  interrupted: "Tarefa agendada interrompida",
+  running: "Started the scheduled task",
+  waiting_approval: "Scheduled task waiting for you",
+  done: "Finished the scheduled task",
+  failed: "Scheduled task failed",
+  interrupted: "Scheduled task interrupted",
 };
 
 export function describeActivity({ kind, status, text }: Activity): string {
-  if (kind === "approval") return `${APPROVAL_OUTCOMES[status] ?? "Pedido"}: ${text}`;
-  if (kind === "schedule") return `${SCHEDULE_OUTCOMES[status] ?? "Tarefa agendada"}: ${text}`;
+  if (kind === "approval") return `${APPROVAL_OUTCOMES[status] ?? "Request"}: ${text}`;
+  if (kind === "schedule") return `${SCHEDULE_OUTCOMES[status] ?? "Scheduled task"}: ${text}`;
   return kind === "answer" ? removeMarkdown(text) : text;
 }
 

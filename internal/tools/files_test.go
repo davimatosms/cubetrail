@@ -63,8 +63,8 @@ func TestReadShowsNumberedRange(t *testing.T) {
 		want      string
 	}{
 		"whole":    {args{"path": "a.txt"}, "1\tum\n2\tdois\n3\ttrês\n4\tquatro\n"},
-		"range":    {args{"path": filepath.Join(scope.Dir, "a.txt"), "start_line": 2, "end_line": 3}, "2\tdois\n3\ttrês\n[há mais linhas: use start_line=4]\n"},
-		"past end": {args{"path": "a.txt", "start_line": 9}, "[nada para mostrar: o arquivo tem 4 linhas]"},
+		"range":    {args{"path": filepath.Join(scope.Dir, "a.txt"), "start_line": 2, "end_line": 3}, "2\tdois\n3\ttrês\n[there are more lines: use start_line=4]\n"},
+		"past end": {args{"path": "a.txt", "start_line": 9}, "[nothing to show: the file has 4 lines]"},
 	}
 	for name, tc := range cases {
 		if got, err := use(t, ReadFile{}, scope, tc.arguments); err != nil || got != tc.want {
@@ -131,7 +131,7 @@ func TestSearchAndList(t *testing.T) {
 		{SearchFiles{}, args{"pattern": `^func \w+\(`}, "a.go:1: func Um()\nsub/b.go:2: func Dois()\n"},
 		{SearchFiles{}, args{"pattern": "func", "path": "sub"}, "sub/b.go:2: func Dois()\n"},
 		{SearchFiles{}, args{"file_name": "*.txt"}, "c.txt\n"},
-		{SearchFiles{}, args{"pattern": "segredo"}, "[nenhum resultado]"},
+		{SearchFiles{}, args{"pattern": "segredo"}, "[no results]"},
 		{ListFolder{}, args{"path": "sub"}, "b.go\n"},
 		{ListFolder{}, args{}, ".env\na.go\nc.txt\nnode_modules/\nsub/\n"},
 	}
@@ -153,7 +153,7 @@ func TestSearchStopsAtTheLimit(t *testing.T) {
 		fmt.Fprintf(&lines, "achado %d\n", index)
 	}
 	got, err := use(t, SearchFiles{}, newProject(t, map[string]string{"a.txt": lines.String()}), args{"pattern": "achado"})
-	if err != nil || strings.Count(got, "\n") != maxSearchMatches+1 || !strings.Contains(got, "refine") {
+	if err != nil || strings.Count(got, "\n") != maxSearchMatches+1 || !strings.Contains(got, "narrow the search") {
 		t.Fatalf("lines=%d err=%v", strings.Count(got, "\n"), err)
 	}
 }

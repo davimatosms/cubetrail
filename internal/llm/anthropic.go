@@ -230,7 +230,7 @@ func (p *Anthropic) Stream(ctx context.Context, request Request, onText func(str
 	err = readServerSentEvents(body, func(data []byte) error {
 		var event anthropicEvent
 		if err := json.Unmarshal(data, &event); err != nil {
-			return fmt.Errorf("resposta inesperada do provedor: %w", err)
+			return fmt.Errorf("unexpected response from the provider: %w", err)
 		}
 		if event.Type == "error" {
 			return &APIError{StatusCode: http.StatusOK, Message: cleanErrorMessage(errorMessage(data), p.apiKey)}
@@ -252,7 +252,7 @@ func (s *anthropicStream) add(event anthropicEvent, onText func(string)) error {
 		s.addUsage(event.Message.Usage)
 	case "content_block_start":
 		if event.Index != len(s.blocks) {
-			return errors.New("resposta inesperada do provedor: bloco fora de ordem")
+			return errors.New("unexpected response from the provider: block out of order")
 		}
 		s.blocks = append(s.blocks, event.ContentBlock)
 		s.inputs = append(s.inputs, "")
@@ -261,7 +261,7 @@ func (s *anthropicStream) add(event anthropicEvent, onText func(string)) error {
 		}
 	case "content_block_delta":
 		if event.Index < 0 || event.Index >= len(s.blocks) {
-			return errors.New("resposta inesperada do provedor: bloco desconhecido")
+			return errors.New("unexpected response from the provider: unknown block")
 		}
 		block := &s.blocks[event.Index]
 		switch event.Delta.Type {
@@ -334,10 +334,10 @@ func anthropicStopError(reason string) error {
 	case "max_tokens":
 		return ErrResponseTooLong
 	case "model_context_window_exceeded":
-		return errors.New("a conversa ficou maior do que o modelo aceita")
+		return errors.New("the conversation became larger than the model accepts")
 	case "refusal":
 		return ErrRefused
 	default:
-		return fmt.Errorf("o modelo parou antes de terminar (%s)", reason)
+		return fmt.Errorf("the model stopped before finishing (%s)", reason)
 	}
 }

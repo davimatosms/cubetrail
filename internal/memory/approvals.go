@@ -18,7 +18,7 @@ func (s *Store) CreateApproval(ctx context.Context, approval domain.Approval) er
 		approval.ID, approval.ThreadID, approval.AgentID, approval.ToolCallID, approval.ToolName, approval.Title,
 		string(approval.Details), approval.Status, approval.CreatedAt.UnixMilli())
 	if err != nil {
-		return fmt.Errorf("salvar pedido de aprovação: %w", err)
+		return fmt.Errorf("save approval request: %w", err)
 	}
 	return nil
 }
@@ -34,12 +34,12 @@ func (s *Store) ResolveApproval(ctx context.Context, id string, status domain.Ap
 	}
 	var exists bool
 	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM approvals WHERE id = ?)", id).Scan(&exists); err != nil {
-		return domain.Approval{}, fmt.Errorf("ler pedido de aprovação: %w", err)
+		return domain.Approval{}, fmt.Errorf("read approval request: %w", err)
 	}
 	if exists {
-		return domain.Approval{}, fmt.Errorf("este pedido já foi respondido: %w", domain.ErrConflict)
+		return domain.Approval{}, fmt.Errorf("this request was already answered: %w", domain.ErrConflict)
 	}
-	return domain.Approval{}, fmt.Errorf("pedido de aprovação: %w", domain.ErrNotFound)
+	return domain.Approval{}, fmt.Errorf("approval request: %w", domain.ErrNotFound)
 }
 
 // ExpirePendingApprovals closes the requests left by a previous run of the app. Their
@@ -47,7 +47,7 @@ func (s *Store) ResolveApproval(ctx context.Context, id string, status domain.Ap
 func (s *Store) ExpirePendingApprovals(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE approvals SET status = 'expired', decided_at = ? WHERE status = 'pending'", time.Now().UnixMilli())
 	if err != nil {
-		return fmt.Errorf("expirar pedidos antigos: %w", err)
+		return fmt.Errorf("expire old requests: %w", err)
 	}
 	return nil
 }
@@ -65,7 +65,7 @@ func (s *Store) ThreadApprovals(ctx context.Context, threadID string) ([]domain.
 func (s *Store) queryApprovals(ctx context.Context, where string, args ...any) ([]domain.Approval, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT "+approvalColumns+" FROM approvals "+where+" ORDER BY created_at, rowid", args...)
 	if err != nil {
-		return nil, fmt.Errorf("ler pedidos de aprovação: %w", err)
+		return nil, fmt.Errorf("read approval requests: %w", err)
 	}
 	defer rows.Close()
 	approvals := []domain.Approval{}
@@ -86,7 +86,7 @@ func scanApproval(row interface{ Scan(...any) error }) (domain.Approval, error) 
 	err := row.Scan(&approval.ID, &approval.ThreadID, &approval.AgentID, &approval.ToolCallID, &approval.ToolName, &approval.Title,
 		&details, &approval.Status, &createdAt)
 	if err != nil {
-		return domain.Approval{}, fmt.Errorf("ler pedido de aprovação: %w", err)
+		return domain.Approval{}, fmt.Errorf("read approval request: %w", err)
 	}
 	approval.Details, approval.CreatedAt = []byte(details), time.UnixMilli(createdAt).UTC()
 	return approval, nil

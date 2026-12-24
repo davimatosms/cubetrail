@@ -9,10 +9,10 @@ import { Select } from "../../shared/ui/Select";
 import { TextField } from "../../shared/ui/TextField";
 
 const ACCESS_LABELS: Record<AppAccess, string> = {
-  login: "Login no navegador",
-  token: "Token de acesso",
-  own_client: "Cliente OAuth criado por mim",
-  none: "Sem login",
+  login: "Sign in with the browser",
+  token: "Access token",
+  own_client: "OAuth client I created",
+  none: "No sign-in",
 };
 
 const OTHER_APP_ACCESS: AppAccess[] = ["login", "token", "own_client", "none"];
@@ -54,7 +54,7 @@ export function ConnectAppDialog({ app, onConnected, onClose }: ConnectAppDialog
   }
 
   return (
-    <Dialog title={app ? `Conectar ${app.name}` : "Conectar outro app"} onClose={onClose}>
+    <Dialog title={app ? `Connect ${app.name}` : "Connect another app"} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -66,18 +66,18 @@ export function ConnectAppDialog({ app, onConnected, onClose }: ConnectAppDialog
           <p className="text-ink-muted">
             {app.note && `${app.note} `}
             <a href={app.docs} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
-              Como conectar
+              How to connect
             </a>
           </p>
         ) : (
           <>
-            <TextField label="Nome" value={name} onChange={(event) => setName(event.target.value)} error={errorOf("name")} autoFocus />
-            <TextField label="Endereço MCP" type="url" placeholder="https://" value={url} onChange={(event) => setUrl(event.target.value)} error={errorOf("url")} />
+            <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} error={errorOf("name")} autoFocus />
+            <TextField label="MCP address" type="url" placeholder="https://" value={url} onChange={(event) => setUrl(event.target.value)} error={errorOf("url")} />
           </>
         )}
         {accessOptions.length > 1 && (
           <label className="flex flex-col gap-2 font-medium">
-            Como conectar
+            How to connect
             <Select value={access} onChange={(event) => setAccess(event.target.value as AppAccess)} className="w-full font-normal">
               {accessOptions.map((option) => (
                 <option key={option} value={option}>
@@ -88,24 +88,24 @@ export function ConnectAppDialog({ app, onConnected, onClose }: ConnectAppDialog
           </label>
         )}
         {access === "token" && (
-          <TextField label="Token" type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} hint="Fica guardado no cofre do sistema. Não aparece de novo na tela." error={errorOf("token")} />
+          <TextField label="Token" type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} hint="Kept in the system vault. It is never shown again." error={errorOf("token")} />
         )}
         {access === "own_client" && (
           <>
             <TextField label="Client ID" autoComplete="off" value={clientId} onChange={(event) => setClientId(event.target.value)} />
-            <TextField label="Client secret" type="password" autoComplete="off" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} hint="Deixe vazio se o app não usa." />
+            <TextField label="Client secret" type="password" autoComplete="off" value={clientSecret} onChange={(event) => setClientSecret(event.target.value)} hint="Leave it empty if the app does not use one." />
           </>
         )}
         <label className="flex items-start gap-3">
           <input type="checkbox" checked={trustsReadOnly} onChange={(event) => setTrustsReadOnly(event.target.checked)} className="mt-1 size-4 accent-success" />
           <span>
-            Consultar sem pedir aprovação
-            <span className="block text-[13px] text-ink-muted">Vale só para o que o app declara como leitura. Qualquer mudança continua pedindo.</span>
+            Read without asking for approval
+            <span className="block text-[13px] text-ink-muted">Only for what the app declares as read-only. Any change still asks.</span>
           </span>
         </label>
         {error && !isShownInField && <ErrorNotice error={error} />}
         <Button type="submit" className="self-end" disabled={isMissingField || connect.isPending || login.isPending}>
-          {usesBrowser ? "Continuar no navegador" : connect.isPending ? "Conectando" : "Conectar"}
+          {usesBrowser ? "Continue in the browser" : connect.isPending ? "Connecting" : "Connect"}
         </Button>
       </form>
     </Dialog>

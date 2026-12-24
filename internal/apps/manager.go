@@ -24,7 +24,7 @@ const (
 )
 
 // ErrUnavailable means that the app did not answer as expected.
-var ErrUnavailable = errors.New("o app não respondeu")
+var ErrUnavailable = errors.New("the app did not respond")
 
 // Vault keeps the credentials.
 type Vault interface {
@@ -60,7 +60,7 @@ func (m *Manager) Connect(ctx context.Context, name, address, token string, trus
 	}
 	token = strings.TrimSpace(token)
 	if strings.ContainsFunc(token, func(r rune) bool { return r <= ' ' || r > '~' }) {
-		return domain.Connection{}, &domain.ValidationError{Field: "token", Message: "o token tem espaços ou caracteres inválidos"}
+		return domain.Connection{}, &domain.ValidationError{Field: "token", Message: "the token has spaces or invalid characters"}
 	}
 	if connection.Tools, err = withSession(ctx, connection, token, readTools); err != nil {
 		return domain.Connection{}, err
@@ -137,7 +137,7 @@ func readTools(ctx context.Context, session *session) ([]domain.AppTool, error) 
 			ReadOnly: tool.Annotations != nil && tool.Annotations.ReadOnlyHint,
 		})
 		if len(offered) > maxTools {
-			return nil, fmt.Errorf("o app oferece mais de %d ferramentas", maxTools)
+			return nil, fmt.Errorf("the app offers more than %d tools", maxTools)
 		}
 	}
 	// A stable order keeps the prompt cache valid.

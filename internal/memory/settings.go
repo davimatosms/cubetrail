@@ -36,7 +36,7 @@ func (s *Store) UpdateSettings(ctx context.Context, change func(*domain.Settings
 		return err
 	})
 	if err != nil {
-		return domain.Settings{}, fmt.Errorf("salvar configurações: %w", err)
+		return domain.Settings{}, fmt.Errorf("save settings: %w", err)
 	}
 	return settings, nil
 }
@@ -53,10 +53,10 @@ func readSettings(ctx context.Context, db rowQuerier) (domain.Settings, error) {
 		return settings, nil
 	}
 	if err != nil {
-		return domain.Settings{}, fmt.Errorf("ler configurações: %w", err)
+		return domain.Settings{}, fmt.Errorf("read settings: %w", err)
 	}
 	if err := json.Unmarshal([]byte(content), &settings); err != nil {
-		return domain.Settings{}, fmt.Errorf("ler configurações: %w", err)
+		return domain.Settings{}, fmt.Errorf("read settings: %w", err)
 	}
 	return settings, nil
 }

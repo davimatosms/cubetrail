@@ -84,7 +84,7 @@ func TestAgentLoopLimitsAndStop(t *testing.T) {
 		f, _ := newDangerousFixture(t)
 		f.runner.Models = scriptedLoop{answers: []llm.Response{{Text: "a"}}, repeat: true}
 		f.send(t, "x")
-		if reason := f.waitFor(t, events.AgentError)["reason"].(string); !strings.Contains(reason, "passos") {
+		if reason := f.waitFor(t, events.AgentError)["reason"].(string); !strings.Contains(reason, "steps") {
 			t.Fatalf("got %s", reason)
 		}
 	})
@@ -92,7 +92,7 @@ func TestAgentLoopLimitsAndStop(t *testing.T) {
 		f, _ := newDangerousFixture(t)
 		f.runner.Models = scriptedLoop{answers: []llm.Response{callTool("nada", `{}`)}, repeat: true}
 		f.send(t, "x")
-		if reason := f.waitFor(t, events.AgentError)["reason"].(string); !strings.Contains(reason, "repetiu") {
+		if reason := f.waitFor(t, events.AgentError)["reason"].(string); !strings.Contains(reason, "repeated") {
 			t.Fatalf("got %s", reason)
 		}
 	})

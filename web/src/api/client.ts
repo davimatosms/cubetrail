@@ -21,7 +21,7 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("O CubeTrail não respondeu. Veja se ele está aberto.", "offline");
+    throw new ApiError("CubeTrail did not respond. Check that it is open.", "offline");
   }
   const text = await response.text();
   if (!response.ok) throw readError(text);
@@ -33,12 +33,12 @@ function readError(text: string): ApiError {
     const { error } = JSON.parse(text) as { error: { message: string; code: string; field?: string } };
     return new ApiError(error.message, error.code, error.field);
   } catch {
-    return new ApiError("O CubeTrail respondeu algo inesperado.", "unexpected");
+    return new ApiError("CubeTrail sent an unexpected response.", "unexpected");
   }
 }
 
 export function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Algo deu errado.";
+  return error instanceof Error ? error.message : "Something went wrong.";
 }
 
 export function hasErrorCode(error: unknown, code: string): boolean {

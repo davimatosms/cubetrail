@@ -66,13 +66,13 @@ func (s *Scheduler) runDueTasks(ctx context.Context, now time.Time) {
 	tasks, err := s.store.DueScheduledTasks(ctx, now)
 	if err != nil {
 		if ctx.Err() == nil {
-			s.logger.Error("falha ao ler as tarefas agendadas", "error", err)
+			s.logger.Error("failed to read the scheduled tasks", "error", err)
 		}
 		return
 	}
 	for _, task := range tasks {
 		if err := s.run(ctx, task, now); err != nil && ctx.Err() == nil {
-			s.logger.Error("falha ao iniciar a tarefa agendada", "task_id", task.ID, "error", err)
+			s.logger.Error("failed to start the scheduled task", "task_id", task.ID, "error", err)
 		}
 	}
 }
@@ -100,7 +100,7 @@ func (s *Scheduler) run(ctx context.Context, task domain.ScheduledTask, now time
 	}
 	s.working.Go(func() {
 		if err := s.finish(ctx, task, run.ID, next, <-outcome); err != nil {
-			s.logger.Error("falha ao encerrar a tarefa agendada", "task_id", task.ID, "error", err)
+			s.logger.Error("failed to finish the scheduled task", "task_id", task.ID, "error", err)
 		}
 	})
 	return nil
