@@ -61,7 +61,7 @@ func systemPrompt(input promptInput) string {
 		sections = append(sections, team)
 	}
 	if input.Tools != "" {
-		sections = append(sections, "# Extra tools (use load_tool first)\n\n"+input.Tools)
+		sections = append(sections, "# Extra tools\n\nTo use one, call load_tool with its name. Only then you see its parameters, so do not guess them.\n\n"+input.Tools)
 	}
 	if len(input.Skills) > 0 {
 		sections = append(sections, skillsPrompt(input.Skills))

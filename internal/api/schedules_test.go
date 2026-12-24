@@ -24,6 +24,7 @@ func TestScheduleRoutes(t *testing.T) {
 	if runs := call(t, server, "GET", path+"/runs", "", 200)["runs"].([]any); len(runs) != 0 {
 		t.Fatalf("got %v", runs)
 	}
+	call(t, server, "POST", "/api/schedules/none/run", "", 404)
 	call(t, server, "DELETE", path, "", 204)
 	call(t, server, "GET", path, "", 404)
 	call(t, server, "GET", "/api/threads/"+created["thread_id"].(string), "", 200)

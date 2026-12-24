@@ -104,7 +104,7 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 | `DELETE /api/skills/{name}` | Apaga a pasta de uma skill da pessoa |
 | `PUT /api/skills/{name}/agents` | Define quem pode usar: `{agent_ids}`. Vale também para as do projeto |
 
-Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`), `created_at` e `can_always_allow`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps, `skill` com `name`, `description` e `steps` para o rascunho que o agente quer salvar (`skill_save`).
+Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, `title`, `details`, `status` (`pending`, `approved`, `rejected` ou `expired`), `created_at` e `can_always_allow`. `details` depende da ferramenta: por exemplo, `path` e `diff` para arquivos, `command` e `dir` para comandos, `app`, `tool` e `arguments` para apps, `skill` com `name`, `description` e `steps` para o rascunho que o agente quer salvar (`skill_save`), `schedule` com `id`, `title`, `prompt`, `cron` e `timezone` para a tarefa que ele quer agendar (`schedule_create`).
 
 ## Inteligência artificial
 
@@ -159,6 +159,7 @@ Campos: `title`, `prompt`, `cron` (cinco campos), `timezone` (como `America/Sao_
 | `GET /api/schedules/{id}` | Uma tarefa |
 | `PUT /api/schedules/{id}` | Substitui todos os campos. `enabled: false` pausa |
 | `DELETE /api/schedules/{id}` | Apaga a tarefa e mantém a conversa |
+| `POST /api/schedules/{id}/run` | Testa agora, até pausada, sem mudar o próximo horário. Responde 409 se já estiver rodando |
 | `GET /api/schedules/{id}/runs` | Últimas 50 execuções |
 
 Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `interrupted`.
@@ -211,6 +212,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `tool.result` | `tool_call_id`, `status`, `preview` |
 | `approval.required` | A aprovação |
 | `approval.resolved` | A aprovação, com o novo `status` |
+| `schedule.created` | Um agente agendou uma tarefa, depois da confirmação |
 | `schedule.run` | `task_id`, `run_id`, `status`, `next_run_at` |
 | `ollama.download` | `model`, `status`, `completed_bytes`, `total_bytes`, `error` |
 | `agent.error` | `agent_id`, `reason` |

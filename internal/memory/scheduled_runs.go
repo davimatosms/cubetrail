@@ -44,6 +44,28 @@ func (s *Store) StartScheduledRun(ctx context.Context, task domain.ScheduledTask
 	return started, nil
 }
 
+// StartManualRun records an execution that the user asked for, without changing the next
+// time. It returns domain.ErrConflict while another one is active.
+func (s *Store) StartManualRun(ctx context.Context, run domain.ScheduledRun) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO scheduled_runs (id, task_id, scheduled_for, status, error, started_at) VALUES (?, ?, ?, 'running', '', ?)",
+		run.ID, run.TaskID, run.ScheduledFor.UnixMilli(), run.StartedAt.UnixMilli())
+	if isUniqueViolation(err) {
+		return fmt.Errorf("this task is already running: %w", domain.ErrConflict)
+	}
+	if err != nil {
+		return fmt.Errorf("start scheduled task: %w", err)
+	}
+	return nil
+}
+
+// DeleteScheduledRun forgets an execution that could not start.
+func (s *Store) DeleteScheduledRun(ctx context.Context, id string) error {
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM scheduled_runs WHERE id = ?", id); err != nil {
+		return fmt.Errorf("delete run: %w", err)
+	}
+	return nil
+}
+
 // PostponeScheduledRun undoes StartScheduledRun, so that the same time is tried again.
 func (s *Store) PostponeScheduledRun(ctx context.Context, task domain.ScheduledTask, next time.Time, runID string) error {
 	err := s.inTransaction(ctx, func(tx *sql.Tx) error {
@@ -70,7 +92,7 @@ func (s *Store) FinishScheduledRun(ctx context.Context, id string, status domain
 
 // InterruptScheduledRuns closes the executions left open by the last time CubeTrail ran.
 func (s *Store) InterruptScheduledRuns(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE scheduled_runs SET status = 'interrupted', error = 'o CubeTrail foi fechado', finished_at = ? WHERE status = 'running'", time.Now().UnixMilli())
+	_, err := s.db.ExecContext(ctx, "UPDATE scheduled_runs SET status = 'interrupted', error = 'CubeTrail was closed', finished_at = ? WHERE status = 'running'", time.Now().UnixMilli())
 	if err != nil {
 		return fmt.Errorf("finish old scheduled tasks: %w", err)
 	}

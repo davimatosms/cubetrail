@@ -134,7 +134,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
 	logger.Info("server started", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

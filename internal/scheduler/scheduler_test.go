@@ -143,3 +143,23 @@ func TestPendingApprovalShowsAsWaiting(t *testing.T) {
 	runner.outcome <- nil
 	s.working.Wait()
 }
+
+func TestRunNowKeepsTheNextTime(t *testing.T) {
+	s, runner, task := newScheduler(t)
+	runner.refusal = orchestrator.ErrThreadBusy
+	if err := s.RunNow(t.Context(), task.ID); !errors.Is(err, orchestrator.ErrThreadBusy) {
+		t.Fatalf("got %v", err)
+	}
+	s.check(t, task.ID, 0, "", clock)
+
+	runner.refusal = nil
+	if err := s.RunNow(t.Context(), task.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RunNow(t.Context(), task.ID); !errors.Is(err, domain.ErrConflict) || runner.starts != 1 {
+		t.Fatalf("ran twice at the same time: %v", err)
+	}
+	runner.outcome <- nil
+	s.working.Wait()
+	s.check(t, task.ID, 1, domain.RunDone, clock)
+}

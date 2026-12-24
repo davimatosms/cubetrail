@@ -23,6 +23,11 @@ export function useDeleteSchedule(id: string) {
   return useScheduleAction(() => request("DELETE", `/schedules/${id}`));
 }
 
+/** Roda uma vez agora, sem mudar o próximo horário. */
+export function useTestSchedule(id: string) {
+  return useScheduleAction(() => request("POST", `/schedules/${id}/run`));
+}
+
 function useScheduleAction<Variables>(action: (variables: Variables) => Promise<unknown>) {
   const client = useQueryClient();
   return useMutation({

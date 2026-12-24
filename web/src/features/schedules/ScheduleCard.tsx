@@ -1,9 +1,9 @@
-import { Check, Ellipsis, MessageSquare, Pencil, Trash2, X } from "lucide-react";
+import { Check, Ellipsis, MessageSquare, Pencil, Play, Trash2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { useDeleteSchedule, useUpdateSchedule } from "../../api/schedules";
+import { useDeleteSchedule, useTestSchedule, useUpdateSchedule } from "../../api/schedules";
 import type { Agent } from "../../domain/agent";
-import { describeFrequency, type Schedule } from "../../domain/schedule";
+import { describeFrequency, isRunning, type Schedule } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
@@ -17,6 +17,8 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
   const navigate = useNavigate();
   const update = useUpdateSchedule(schedule.id);
   const remove = useDeleteSchedule(schedule.id);
+  const test = useTestSchedule(schedule.id);
+  const error = update.error ?? test.error;
   const [openDialog, setOpenDialog] = useState<"edit" | "delete" | null>(null);
   const threadPath = buildThreadPath(agent.id, schedule.thread_id);
 
@@ -39,6 +41,11 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
         <div className="flex items-center gap-4">
           <Switch label={`${schedule.title} active`} isOn={schedule.enabled} disabled={update.isPending} onChange={(enabled) => update.mutate({ ...schedule, enabled })} />
           <Menu label={`Options for ${schedule.title}`} align="right" trigger={<Ellipsis size={20} aria-hidden="true" />} triggerClassName="rounded-lg p-2 text-ink-muted hover:text-ink">
+            {!isRunning(schedule) && (
+              <MenuItem onSelect={() => test.mutate(undefined)}>
+                <Play size={16} aria-hidden="true" /> Test now
+              </MenuItem>
+            )}
             <MenuItem onSelect={() => void navigate(threadPath)}>
               <MessageSquare size={16} aria-hidden="true" /> Open conversation
             </MenuItem>
@@ -51,9 +58,9 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
           </Menu>
         </div>
       </div>
-      {update.error && (
+      {error && (
         <div className="mt-3">
-          <ErrorNotice error={update.error} />
+          <ErrorNotice error={error} />
         </div>
       )}
       {openDialog === "edit" && <ScheduleDialog agents={[agent]} schedule={schedule} onClose={() => setOpenDialog(null)} />}

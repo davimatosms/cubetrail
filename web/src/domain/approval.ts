@@ -1,3 +1,4 @@
+import { describeFrequency } from "./schedule";
 import { revealHiddenCharacters, type FileChange } from "./fileChange";
 
 export type ApprovalDecision = "approved" | "rejected";
@@ -35,6 +36,8 @@ export interface ApprovalDescription {
   draft?: string;
   /** Respostas sugeridas, quando o pedido é uma pergunta. */
   options?: string[];
+  /** Tarefa agendada que passa a existir se a pessoa aprovar. */
+  scheduleId?: string;
 }
 
 /** Transforma o pedido em uma pergunta e no que a pessoa precisa conferir antes de responder. */
@@ -48,6 +51,19 @@ export function describeApproval(approval: Approval): ApprovalDescription {
   }
   if (typeof details.plan === "string") return { question, facts: [], files: [], draft: details.plan };
   if (isRecord(details.skill)) return { question, facts: [], files: [], draft: `**When to use it:** ${String(details.skill.description)}\n\n${String(details.skill.steps)}` };
+  if (isRecord(details.schedule)) {
+    const { id, title, prompt, cron, timezone } = details.schedule;
+    return {
+      question,
+      facts: [
+        { label: "Name", value: String(title) },
+        { label: "When", value: `${upperFirst(describeFrequency(String(cron)))}, ${String(timezone).replaceAll("_", " ")} time` },
+        { label: "What to do", value: String(prompt) },
+      ],
+      files: [],
+      scheduleId: String(id),
+    };
+  }
   if (Array.isArray(details.files)) return describeFiles(question, details);
 
   const facts = Object.entries(details)
@@ -105,4 +121,8 @@ function isFileChange(value: Record<string, unknown>): value is Record<string, u
 
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function upperFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

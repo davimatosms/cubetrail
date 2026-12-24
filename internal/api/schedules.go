@@ -71,6 +71,7 @@ func (s *Server) registerScheduleRoutes() {
 	s.handle("GET /api/schedules/{id}/runs", s.listScheduleRuns)
 	s.handle("PUT /api/schedules/{id}", s.updateSchedule)
 	s.handle("DELETE /api/schedules/{id}", s.deleteSchedule)
+	s.handle("POST /api/schedules/{id}/run", s.runSchedule)
 }
 
 func (s *Server) listSchedules(w http.ResponseWriter, r *http.Request) error {
@@ -163,6 +164,15 @@ func (s *Server) updateSchedule(w http.ResponseWriter, r *http.Request) error {
 
 func (s *Server) deleteSchedule(w http.ResponseWriter, r *http.Request) error {
 	if err := s.store.DeleteScheduledTask(r.Context(), r.PathValue("id")); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// runSchedule tests a task now. Its next time does not change.
+func (s *Server) runSchedule(w http.ResponseWriter, r *http.Request) error {
+	if err := s.schedules.RunNow(r.Context(), r.PathValue("id")); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

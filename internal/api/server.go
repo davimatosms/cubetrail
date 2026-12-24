@@ -22,6 +22,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/scheduler"
 	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/worktree"
@@ -38,6 +39,7 @@ type Options struct {
 	Skills       *skills.Library
 	Hub          *events.Hub
 	Runner       *orchestrator.Runner
+	Schedules    *scheduler.Scheduler
 	Models       *models.Resolver
 	Ollama       *ollama.Client
 	ClaudeCode   *claudecode.Client
@@ -59,6 +61,7 @@ type Server struct {
 	skills      *skills.Library
 	hub         *events.Hub
 	runner      *orchestrator.Runner
+	schedules   *scheduler.Scheduler
 	models      *models.Resolver
 	ollama      *ollama.Client
 	claudeCode  *claudecode.Client
@@ -87,6 +90,7 @@ func NewServer(options Options) *Server {
 		store:       options.Store,
 		identities:  options.Identities,
 		skills:      options.Skills,
+		schedules:   options.Schedules,
 		hub:         options.Hub,
 		runner:      options.Runner,
 		models:      options.Models,

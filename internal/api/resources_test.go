@@ -18,6 +18,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
+	"github.com/davimatosms/cubetrail/internal/scheduler"
 	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/worktree"
@@ -50,7 +51,12 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Skills: library,
 	})
-	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hub: hub, Runner: runner, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads}), store
+	schedules, err := scheduler.Start(t.Context(), store, runner, hub, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { runner.Close(); schedules.Close() })
+	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

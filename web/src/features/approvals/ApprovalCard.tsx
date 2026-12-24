@@ -1,7 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router";
+import { useSchedules, useTestSchedule } from "../../api/schedules";
 import { useDecideApproval } from "../../api/useDecideApproval";
 import { describeApproval, type Approval, type ApprovalDecision, type ApprovalStatus } from "../../domain/approval";
 import { describeFileChanges, type FileChange } from "../../domain/fileChange";
+import { isRunning } from "../../domain/schedule";
+import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 import { MarkdownText } from "../conversation/MarkdownText";
@@ -21,7 +25,7 @@ interface ApprovalCardProps {
 
 export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const decide = useDecideApproval();
-  const { question, facts, files, draft, options } = describeApproval(approval);
+  const { question, facts, files, draft, options, scheduleId } = describeApproval(approval);
   const [comment, setComment] = useState("");
   const isPending = approval.status === "pending";
   const isCommand = approval.tool_name === "shell_exec";
@@ -87,12 +91,34 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
       ) : (
         <p className={`mt-3 text-[13px] font-medium wrap-anywhere ${OUTCOMES[approval.status].className}`}>{options ? QUESTION_OUTCOMES[approval.status] : OUTCOMES[approval.status].text}{approval.comment ? `: ${approval.comment}` : ""}</p>
       )}
+      {scheduleId && approval.status === "approved" && <TestScheduleButton scheduleId={scheduleId} />}
       {decide.error && (
         <div className="mt-3">
           <ErrorNotice error={decide.error} />
         </div>
       )}
     </section>
+  );
+}
+
+function TestScheduleButton({ scheduleId }: { scheduleId: string }) {
+  const { data: schedules } = useSchedules();
+  const test = useTestSchedule(scheduleId);
+  const schedule = schedules?.find(({ id }) => id === scheduleId);
+  if (!schedule) return null; // Ainda não foi criada, ou a pessoa já a apagou.
+
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-4">
+        <Button variant="secondary" disabled={test.isPending || isRunning(schedule)} onClick={() => test.mutate(undefined)}>
+          {isRunning(schedule) ? "Running" : "Test now"}
+        </Button>
+        <Link to={buildThreadPath(schedule.agent_id, schedule.thread_id)} className="text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
+          Open its conversation
+        </Link>
+      </div>
+      {test.error && <ErrorNotice error={test.error} />}
+    </div>
   );
 }
 

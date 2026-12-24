@@ -98,12 +98,37 @@ func (s *Scheduler) run(ctx context.Context, task domain.ScheduledTask, now time
 	if err != nil {
 		return s.finish(ctx, task, run.ID, next, err)
 	}
+	s.follow(ctx, task, run.ID, next, outcome)
+	return nil
+}
+
+// RunNow executes a task once, even a paused one, and keeps its next time.
+func (s *Scheduler) RunNow(ctx context.Context, taskID string) error {
+	task, err := s.store.ScheduledTask(ctx, taskID)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	run := domain.ScheduledRun{ID: domain.NewID(), TaskID: task.ID, ScheduledFor: now, StartedAt: now}
+	if err := s.store.StartManualRun(ctx, run); err != nil {
+		return err
+	}
+	outcome, err := s.runner.Start(ctx, task.ThreadID, task.Prompt)
+	if err != nil {
+		return errors.Join(err, s.store.DeleteScheduledRun(context.WithoutCancel(ctx), run.ID))
+	}
+	s.publish(task, run.ID, domain.RunRunning, task.NextRunAt)
+	s.follow(ctx, task, run.ID, task.NextRunAt, outcome)
+	return nil
+}
+
+// follow records in the background how an execution ends.
+func (s *Scheduler) follow(ctx context.Context, task domain.ScheduledTask, runID string, next time.Time, outcome <-chan error) {
 	s.working.Go(func() {
-		if err := s.finish(ctx, task, run.ID, next, <-outcome); err != nil {
+		if err := s.finish(ctx, task, runID, next, <-outcome); err != nil {
 			s.logger.Error("failed to finish the scheduled task", "task_id", task.ID, "error", err)
 		}
 	})
-	return nil
 }
 
 func (s *Scheduler) finish(ctx context.Context, task domain.ScheduledTask, runID string, next time.Time, outcome error) error {

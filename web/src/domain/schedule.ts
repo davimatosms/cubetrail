@@ -26,6 +26,10 @@ export interface Schedule extends ScheduleFields {
   last_run: ScheduledRun | null;
 }
 
+export function isRunning({ last_run }: Schedule): boolean {
+  return last_run?.status === "running" || last_run?.status === "waiting_approval";
+}
+
 export type FrequencyKind = "daily" | "weekdays" | "weekly" | "hourly" | "custom";
 
 /** Frequência em linguagem comum. O servidor guarda como cron. */

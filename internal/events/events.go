@@ -33,6 +33,7 @@ const (
 	ApprovalResolved  Type = "approval.resolved"
 	OllamaDownload    Type = "ollama.download"
 	ScheduleRun       Type = "schedule.run"
+	ScheduleCreated   Type = "schedule.created" // By an agent, after the user confirmed.
 	AgentError        Type = "agent.error"
 	CommandError      Type = "command.error"
 )

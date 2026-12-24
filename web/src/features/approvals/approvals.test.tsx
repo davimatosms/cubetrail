@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describeApproval } from "../../domain/approval";
-import { buildApproval, buildThread, FakeError, FakeServer } from "../../test/fakeServer";
+import { buildApproval, buildMessage, buildThread, FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 
 function serverWithApproval(approval = buildApproval()) {
@@ -110,4 +110,23 @@ it("mostra o rascunho da skill antes de salvar", async () => {
   expect(screen.getByText("Writes notes")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Approve" }));
   expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved" } }]);
+});
+
+it("mostra quando a tarefa roda e deixa testar depois de aprovar", async () => {
+  const details = { schedule: { id: "s1", title: "Review", prompt: "Review it", cron: "0 9 * * *", timezone: "America/Sao_Paulo" } };
+  const approval = buildApproval({ tool_name: "schedule_create", title: "Schedule this task", details });
+  const schedule = { id: "s1", thread_id: "t2", agent_id: "coder", title: "Review", prompt: "Review it", cron: "0 9 * * *", timezone: "America/Sao_Paulo", enabled: true, next_run_at: null, last_run: null };
+  const request = buildMessage({ id: "m1", role: "agent", agent_id: "coder", tool_calls: [{ id: "c1", name: "schedule_create", arguments: {} }] });
+  const server = serverWithApproval(approval)
+    .on("GET /api/threads/t1/messages", { messages: [request], has_more: false })
+    .on("GET /api/schedules", { schedules: [schedule] })
+    .on("POST /api/schedules/s1/run", undefined);
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByRole("heading", { name: "Can I schedule this task?" });
+  expect(screen.getByText("Every day at 9:00, America/Sao Paulo time")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Test now" })).not.toBeInTheDocument();
+  server.on("GET /api/threads/t1/approvals", { approvals: [{ ...approval, status: "approved" }] });
+  server.emit("approval.resolved", "t1", { ...approval, status: "approved" });
+  await user.click(await screen.findByRole("button", { name: "Test now" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/schedules/s1/run", body: undefined }]));
 });

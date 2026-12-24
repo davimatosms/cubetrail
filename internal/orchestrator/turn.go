@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
@@ -81,7 +82,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}, tools.AskUser{}}, r.subtaskTools(complexity, settings, limits)...)
+	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}, tools.AskUser{}, createSchedule{r}}, r.subtaskTools(complexity, settings, limits)...)
 	if current, err := r.Store.Thread(ctx, thread.ID); err != nil {
 		return "", err
 	} else if current.PlanMode {
@@ -94,6 +95,8 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	return r.work(ctx, scope, selection, tools.NewToolbox(slices.Concat(r.Tools, own, skillTools, appTools)), settings, limits)
 }
 
+var errEmptyAnswer = errors.New("the model ended without an answer. Send the message again or choose another model")
+
 // work repeats the calls to the model until it has nothing else to do.
 func (r *Runner) work(ctx context.Context, scope tools.Scope, selection models.Selection, toolbox *tools.Toolbox, settings domain.Settings, limits *guard) (string, error) {
 	agent := scope.Agent
@@ -102,7 +105,7 @@ func (r *Runner) work(ctx context.Context, scope tools.Scope, selection models.S
 	}
 
 	var reply string
-	var isFinal bool
+	var isFinal, wasEmpty bool
 	for step := 0; ; step++ {
 		if step > 0 {
 			steered, err := r.deliverSteered(ctx, scope.ThreadID)
@@ -124,6 +127,16 @@ func (r *Runner) work(ctx context.Context, scope tools.Scope, selection models.S
 		}
 		limits.recordUsage(response.Usage)
 		reply, isFinal = response.Text, len(response.ToolCalls) == 0
+		if isFinal && strings.TrimSpace(reply) == "" {
+			// Small models sometimes only think. A second try usually answers.
+			if wasEmpty {
+				return "", errEmptyAnswer
+			}
+			isFinal = false
+			wasEmpty = true
+		} else {
+			wasEmpty = false
+		}
 		for _, call := range response.ToolCalls {
 			if err := limits.beforeToolCall(agent, call); err != nil {
 				return "", err
