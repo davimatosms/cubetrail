@@ -16,7 +16,7 @@ export function PermissionRulesSection() {
   return (
     <CardSection
       title="Permission rules"
-      note="Never wins over allow. Deleting files, administrator commands and git push always ask. Use * for any text."
+      note="Never wins over allow. Deleting files, administrator commands and git push always ask. Use * for any text. Agents never reach your internal network, even with a rule. Searching the web uses your Claude or ChatGPT plan."
     >
       {rules.map((rule) => (
         <CardRow
@@ -39,12 +39,13 @@ export function PermissionRulesSection() {
 function NewRuleForm({ agents }: { agents: { id: string; name: string }[] }) {
   const createRule = useCreatePermissionRule();
   const [effect, setEffect] = useState<RuleEffect>("deny");
+  const [kind, setKind] = useState<"" | "site">("");
   const [agentId, setAgentId] = useState("");
   const [pattern, setPattern] = useState("");
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    createRule.mutate({ agent_id: agentId, pattern: pattern.trim(), effect }, { onSuccess: () => setPattern("") });
+    createRule.mutate({ agent_id: agentId, kind, pattern: pattern.trim(), effect }, { onSuccess: () => setPattern("") });
   }
 
   return (
@@ -53,6 +54,10 @@ function NewRuleForm({ agents }: { agents: { id: string; name: string }[] }) {
         <Select aria-label="What the rule does" className="w-28" value={effect} onChange={(event) => setEffect(event.target.value as RuleEffect)}>
           <option value="deny">Never</option>
           <option value="allow">Allow</option>
+        </Select>
+        <Select aria-label="What the rule covers" className="w-32" value={kind} onChange={(event) => setKind(event.target.value as "" | "site")}>
+          <option value="">Command</option>
+          <option value="site">Site</option>
         </Select>
         <Select aria-label="Who the rule covers" className="w-40" value={agentId} onChange={(event) => setAgentId(event.target.value)}>
           <option value="">Every agent</option>
@@ -63,10 +68,10 @@ function NewRuleForm({ agents }: { agents: { id: string; name: string }[] }) {
           ))}
         </Select>
         <input
-          aria-label="Command"
+          aria-label={kind === "site" ? "Site" : "Command"}
           value={pattern}
           onChange={(event) => setPattern(event.target.value)}
-          placeholder="npm run *"
+          placeholder={kind === "site" ? "*.example.com" : "npm run *"}
           spellCheck={false}
           className="h-10 min-w-0 flex-1 basis-24 rounded-xl border border-line bg-canvas px-4 font-mono text-[13px] outline-none placeholder:text-ink-muted focus-visible:border-ink"
         />

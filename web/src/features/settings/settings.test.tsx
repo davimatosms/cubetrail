@@ -79,8 +79,9 @@ it("mostra, cria e remove regras de permissão", async () => {
   const server = new FakeServer()
     .on("GET /api/permission-rules", {
       rules: [
-        { id: "r1", agent_id: "coder", app: "", pattern: "npm test", effect: "allow", created_at: "2026-01-01T12:00:00Z" },
-        { id: "r2", agent_id: "", app: "", pattern: "curl *", effect: "deny", created_at: "2026-01-01T12:00:00Z" },
+        { id: "r1", agent_id: "coder", app: "", kind: "", pattern: "npm test", effect: "allow", created_at: "2026-01-01T12:00:00Z" },
+        { id: "r3", agent_id: "coder", app: "", kind: "site", pattern: "docs.example.com", effect: "allow", created_at: "2026-01-01T12:00:00Z" },
+        { id: "r2", agent_id: "", app: "", kind: "", pattern: "curl *", effect: "deny", created_at: "2026-01-01T12:00:00Z" },
       ],
     })
     .on("POST /api/permission-rules", undefined)
@@ -91,9 +92,14 @@ it("mostra, cria e remove regras de permissão", async () => {
   await user.selectOptions(screen.getByLabelText("What the rule does"), "allow");
   await user.type(screen.getByLabelText("Command"), "npm run *{Enter}");
   await waitFor(() => expect(screen.getByLabelText("Command")).toHaveValue(""));
+  expect(screen.getByText("Coder can read this site without asking")).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("What the rule covers"), "site");
+  await user.type(screen.getByLabelText("Site"), "*.example.com{Enter}");
+  await waitFor(() => expect(screen.getByLabelText("Site")).toHaveValue(""));
   await user.click(screen.getByRole("button", { name: "Remove rule npm test" }));
   expect(server.requests).toEqual([
-    { route: "POST /api/permission-rules", body: { agent_id: "", pattern: "npm run *", effect: "allow" } },
+    { route: "POST /api/permission-rules", body: { agent_id: "", kind: "", pattern: "npm run *", effect: "allow" } },
+    { route: "POST /api/permission-rules", body: { agent_id: "", kind: "site", pattern: "*.example.com", effect: "allow" } },
     { route: "DELETE /api/permission-rules/r1", body: undefined },
   ]);
 });

@@ -123,7 +123,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
 		Models: resolver, Worktrees: worktrees, Apps: connectedApps, Skills: library,
-		Tools: tools.Builtin(identities, sandbox, background),
+		Tools: tools.Builtin(identities, sandbox, background, tools.NamedEngine{Name: "Claude", SearchEngine: claudeCode}, tools.NamedEngine{Name: "ChatGPT", SearchEngine: chatGPT}),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
 

@@ -11,6 +11,7 @@ type permissionRuleResponse struct {
 	ID        string            `json:"id"`
 	AgentID   string            `json:"agent_id"`
 	App       string            `json:"app"`
+	Kind      domain.RuleKind   `json:"kind"`
 	Pattern   string            `json:"pattern"`
 	Effect    domain.RuleEffect `json:"effect"`
 	CreatedAt time.Time         `json:"created_at"`
@@ -36,7 +37,7 @@ func (s *Server) listPermissionRules(w http.ResponseWriter, r *http.Request) err
 		names[connection.ID] = connection.Name
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"rules": mapSlice(rules, func(rule domain.PermissionRule) permissionRuleResponse {
-		return permissionRuleResponse{ID: rule.ID, AgentID: rule.AgentID, App: names[rule.ConnectionID], Pattern: rule.Pattern, Effect: rule.Effect, CreatedAt: rule.CreatedAt}
+		return permissionRuleResponse{ID: rule.ID, AgentID: rule.AgentID, App: names[rule.ConnectionID], Kind: rule.Kind, Pattern: rule.Pattern, Effect: rule.Effect, CreatedAt: rule.CreatedAt}
 	})})
 	return nil
 }
@@ -44,13 +45,22 @@ func (s *Server) listPermissionRules(w http.ResponseWriter, r *http.Request) err
 func (s *Server) createPermissionRule(w http.ResponseWriter, r *http.Request) error {
 	var request struct {
 		AgentID string            `json:"agent_id"`
+		Kind    domain.RuleKind   `json:"kind"`
 		Pattern string            `json:"pattern"`
 		Effect  domain.RuleEffect `json:"effect"`
 	}
 	if err := readJSON(w, r, &request); err != nil {
 		return err
 	}
-	rule, err := domain.NewCommandRule(request.AgentID, request.Pattern, request.Effect, time.Now().UTC())
+	newRule := domain.NewCommandRule
+	switch request.Kind {
+	case "":
+	case domain.RuleSite:
+		newRule = domain.NewSiteRule
+	default:
+		return &domain.ValidationError{Field: "kind", Message: "choose a command or a site"}
+	}
+	rule, err := newRule(request.AgentID, request.Pattern, request.Effect, time.Now().UTC())
 	if err != nil {
 		return err
 	}

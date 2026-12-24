@@ -18,6 +18,7 @@ const maxRulePattern = 500
 
 // RuleSubject is what the rules of the user look at. The zero value has no rules.
 type RuleSubject struct {
+	Kind         RuleKind
 	ConnectionID string // Empty for a command.
 	Text         string // The command, or the name of the action of the app.
 }
@@ -28,6 +29,7 @@ type PermissionRule struct {
 	AgentID string // Empty for every agent.
 	// ConnectionID ties the rule to one connected app, so another with the same name gets nothing.
 	ConnectionID string
+	Kind         RuleKind
 	Pattern      string
 	Effect       RuleEffect
 	CreatedAt    time.Time
@@ -52,14 +54,14 @@ func NewCommandRule(agentID, pattern string, effect RuleEffect, now time.Time) (
 // CanAlwaysAllow says whether "always allow" can turn this subject into a rule that covers
 // exactly it. A * in the command would become a wildcard.
 func (s RuleSubject) CanAlwaysAllow() bool {
-	return s.Text != "" && len(s.Text) <= maxRulePattern && (s.ConnectionID != "" || !strings.ContainsAny(s.Text, "*\n\r"))
+	return s.Text != "" && len(s.Text) <= maxRulePattern && (s.ConnectionID != "" || s.Kind != "" || !strings.ContainsAny(s.Text, "*\n\r"))
 }
 
 // DecideByRules returns the effect of the rules on a request, or "" when none applies. Deny wins.
 func DecideByRules(rules []PermissionRule, agentID string, subject RuleSubject) (RuleEffect, PermissionRule) {
 	var allowed PermissionRule
 	for _, rule := range rules {
-		if subject.Text == "" || rule.ConnectionID != subject.ConnectionID || rule.AgentID != "" && rule.AgentID != agentID || !rule.matches(subject) {
+		if subject.Text == "" || rule.Kind != subject.Kind || rule.ConnectionID != subject.ConnectionID || rule.AgentID != "" && rule.AgentID != agentID || !rule.matches(subject) {
 			continue
 		}
 		if rule.Effect == RuleDeny {
@@ -74,7 +76,10 @@ func DecideByRules(rules []PermissionRule, agentID string, subject RuleSubject) 
 var commandSeparators = regexp.MustCompile("[;&|<>$`(){}\\n\\r]")
 
 func (r PermissionRule) matches(subject RuleSubject) bool {
-	if r.ConnectionID != "" {
+	if r.Kind == RuleSite {
+		return matchesSite(r.Pattern, subject.Text)
+	}
+	if r.ConnectionID != "" || r.Kind == RuleSearch {
 		return r.Pattern == subject.Text
 	}
 	if r.Effect == RuleDeny {

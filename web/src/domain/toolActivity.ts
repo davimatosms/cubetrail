@@ -19,6 +19,8 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   subtask_apply: () => "Applied the changes of a part",
   ask_user: () => "Asked you a question",
   plan_submit: () => "Presented a plan",
+  web_read: (target) => `Read ${target}`,
+  web_search: (target) => `Searched the web for ${target}`,
   git_status: () => "Checked the Git status",
   git_diff: () => "Checked the Git changes",
   git_commit: () => "Made a commit",
@@ -44,9 +46,11 @@ export function describeToolCall(call: ToolCall): string {
 
 function findTarget(args: unknown): string {
   if (typeof args !== "object" || args === null) return "";
-  const { path, command, pattern, agent } = args as Record<string, unknown>;
+  const { path, command, pattern, agent, url, query } = args as Record<string, unknown>;
   if (typeof path === "string") return getFileName(path);
   if (typeof command === "string") return command;
+  if (typeof url === "string") return URL.canParse(url) ? new URL(url).hostname : "a page";
+  if (typeof query === "string") return `“${query}”`;
   if (typeof agent === "string") return `@${agent.replace(/^@/, "")}`;
   return typeof pattern === "string" ? `“${pattern}”` : "";
 }

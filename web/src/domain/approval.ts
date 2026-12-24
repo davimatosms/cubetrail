@@ -87,6 +87,8 @@ const FACT_LABELS: Record<string, string> = {
   arguments: "Data sent",
   remote: "Remote repository",
   url: "Address",
+  query: "Search",
+  engine: "Sent to",
   branch: "Branch",
   created: "New file",
   commits: "Commits",

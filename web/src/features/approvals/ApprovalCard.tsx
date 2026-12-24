@@ -61,7 +61,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
       ) : approval.status === "pending" ? (
         <>
           {approval.can_always_allow && (
-            <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only this {isCommand ? "command" : "action"}, for this agent. You can undo it in Settings.</p>
+            <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only {approval.tool_name === "web_search" ? "web searches" : `this ${approval.tool_name === "web_read" ? "site" : isCommand ? "command" : "action"}`}, for this agent. You can undo it in Settings.</p>
           )}
           {draft !== undefined && (
             <textarea

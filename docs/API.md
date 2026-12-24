@@ -95,8 +95,8 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 | `GET /api/approvals` | As que esperam resposta |
 | `GET /api/threads/{id}/approvals` | Todas de uma conversa |
 | `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. `comment` responde à pergunta do agente (`ask_user`) ou, na recusa, diz o que fazer |
-| `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `app` (vazio: comando), `pattern` e `effect` (`allow` ou `deny`) |
-| `POST /api/permission-rules` | Cria uma regra de comando: `{agent_id, pattern, effect}`. `*` vale por qualquer texto |
+| `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `kind` (vazio: comando ou ação de app, `site` ou `search`), `app` (vazio quando não é de app), `pattern` e `effect` (`allow` ou `deny`) |
+| `POST /api/permission-rules` | Cria uma regra: `{agent_id, kind, pattern, effect}`. Com `kind` vazio é de comando, e `*` vale por qualquer texto. Com `site`, o padrão é `docs.example.com` ou `*.example.com` |
 | `DELETE /api/permission-rules/{id}` | Remove a regra |
 | `GET /api/skills` | `skills`, com `name`, `description`, `steps`, `origin` (vazio: da pessoa; senão, a pasta do projeto) e `agent_ids` (quem pode usar) |
 | `POST /api/skills` | Cria uma skill da pessoa: `{name, description, steps}`. Começa ligada para todos os agentes |

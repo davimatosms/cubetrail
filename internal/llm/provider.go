@@ -57,6 +57,8 @@ type Request struct {
 	Model    string
 	Messages []Message
 	Tools    []ToolSpec
+	// SearchesWeb lets the provider search by itself. Only OpenAIResponses supports it.
+	SearchesWeb bool
 }
 
 // Response is everything the model produced in one call.

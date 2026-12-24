@@ -11,7 +11,7 @@ import (
 
 // PermissionRules returns the rules of the user, oldest first.
 func (s *Store) PermissionRules(ctx context.Context) ([]domain.PermissionRule, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, coalesce(agent_id, ''), coalesce(connection_id, ''), pattern, effect, created_at FROM permission_rules ORDER BY created_at, id")
+	rows, err := s.db.QueryContext(ctx, "SELECT id, coalesce(agent_id, ''), coalesce(connection_id, ''), kind, pattern, effect, created_at FROM permission_rules ORDER BY created_at, id")
 	if err != nil {
 		return nil, fmt.Errorf("read permission rules: %w", err)
 	}
@@ -21,7 +21,7 @@ func (s *Store) PermissionRules(ctx context.Context) ([]domain.PermissionRule, e
 	for rows.Next() {
 		var rule domain.PermissionRule
 		var createdAt int64
-		if err := rows.Scan(&rule.ID, &rule.AgentID, &rule.ConnectionID, &rule.Pattern, &rule.Effect, &createdAt); err != nil {
+		if err := rows.Scan(&rule.ID, &rule.AgentID, &rule.ConnectionID, &rule.Kind, &rule.Pattern, &rule.Effect, &createdAt); err != nil {
 			return nil, fmt.Errorf("read permission rules: %w", err)
 		}
 		rule.CreatedAt = time.UnixMilli(createdAt).UTC()
@@ -36,9 +36,9 @@ func (s *Store) CreatePermissionRule(ctx context.Context, rule domain.Permission
 }
 
 func insertPermissionRule(ctx context.Context, tx *sql.Tx, rule domain.PermissionRule) error {
-	_, err := tx.ExecContext(ctx, `INSERT INTO permission_rules (id, agent_id, connection_id, pattern, effect, created_at)
-		VALUES (?, nullif(?, ''), nullif(?, ''), ?, ?, ?) ON CONFLICT DO NOTHING`,
-		rule.ID, rule.AgentID, rule.ConnectionID, rule.Pattern, rule.Effect, rule.CreatedAt.UnixMilli())
+	_, err := tx.ExecContext(ctx, `INSERT INTO permission_rules (id, agent_id, connection_id, kind, pattern, effect, created_at)
+		VALUES (?, nullif(?, ''), nullif(?, ''), ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+		rule.ID, rule.AgentID, rule.ConnectionID, rule.Kind, rule.Pattern, rule.Effect, rule.CreatedAt.UnixMilli())
 	if err != nil {
 		return fmt.Errorf("save permission rule: %w", err)
 	}

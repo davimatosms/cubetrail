@@ -270,3 +270,15 @@ func TestFilesComeAfterTheirMessage(t *testing.T) {
 		t.Fatalf("got %v, last %q", kinds, last)
 	}
 }
+
+// TestRealSearch also uses the plan of whoever runs it.
+func TestRealSearch(t *testing.T) {
+	if os.Getenv("CUBETRAIL_TEST_CLAUDE_CODE") == "" {
+		t.Skip("CUBETRAIL_TEST_CLAUDE_CODE is not set")
+	}
+	results, err := NewClient().SearchWeb(t.Context(), "Go programming language release history")
+	t.Log(results)
+	if err != nil || !strings.Contains(results, "](https://") {
+		t.Fatalf("got %v", err)
+	}
+}

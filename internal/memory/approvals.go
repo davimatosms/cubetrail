@@ -10,13 +10,13 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 )
 
-const approvalColumns = "id, thread_id, agent_id, tool_call_id, tool_name, title, details, status, created_at, rule_connection_id, rule_pattern, comment"
+const approvalColumns = "id, thread_id, agent_id, tool_call_id, tool_name, title, details, status, created_at, rule_connection_id, rule_pattern, comment, rule_kind"
 
 // CreateApproval saves a pending request.
 func (s *Store) CreateApproval(ctx context.Context, approval domain.Approval) error {
-	_, err := s.db.ExecContext(ctx, "INSERT INTO approvals ("+approvalColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+	_, err := s.db.ExecContext(ctx, "INSERT INTO approvals ("+approvalColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		approval.ID, approval.ThreadID, approval.AgentID, approval.ToolCallID, approval.ToolName, approval.Title,
-		string(approval.Details), approval.Status, approval.CreatedAt.UnixMilli(), approval.Rule.ConnectionID, approval.Rule.Text, approval.Comment)
+		string(approval.Details), approval.Status, approval.CreatedAt.UnixMilli(), approval.Rule.ConnectionID, approval.Rule.Text, approval.Comment, approval.Rule.Kind)
 	if err != nil {
 		return fmt.Errorf("save approval request: %w", err)
 	}
@@ -37,7 +37,7 @@ func (s *Store) ResolveApproval(ctx context.Context, id string, answer domain.Ap
 			return &domain.ValidationError{Field: "always", Message: "this request can only be approved once"}
 		}
 		return insertPermissionRule(ctx, tx, domain.PermissionRule{
-			ID: domain.NewID(), AgentID: approval.AgentID, ConnectionID: approval.Rule.ConnectionID, Pattern: approval.Rule.Text,
+			ID: domain.NewID(), AgentID: approval.AgentID, ConnectionID: approval.Rule.ConnectionID, Kind: approval.Rule.Kind, Pattern: approval.Rule.Text,
 			Effect: domain.RuleAllow, CreatedAt: time.Now().UTC(),
 		})
 	})
@@ -106,7 +106,7 @@ func scanApproval(row interface{ Scan(...any) error }) (domain.Approval, error) 
 	var details string
 	var createdAt int64
 	err := row.Scan(&approval.ID, &approval.ThreadID, &approval.AgentID, &approval.ToolCallID, &approval.ToolName, &approval.Title,
-		&details, &approval.Status, &createdAt, &approval.Rule.ConnectionID, &approval.Rule.Text, &approval.Comment)
+		&details, &approval.Status, &createdAt, &approval.Rule.ConnectionID, &approval.Rule.Text, &approval.Comment, &approval.Rule.Kind)
 	if err != nil {
 		return domain.Approval{}, fmt.Errorf("read approval request: %w", err)
 	}

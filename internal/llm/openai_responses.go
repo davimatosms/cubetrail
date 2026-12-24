@@ -28,12 +28,12 @@ func NewOpenAIResponses(baseURL, token string, client *http.Client) *OpenAIRespo
 }
 
 type responsesRequest struct {
-	Model        string               `json:"model"`
-	Instructions string               `json:"instructions,omitempty"`
-	Input        []any                `json:"input"`
-	Tools        []responsesNamespace `json:"tools,omitempty"`
-	Store        bool                 `json:"store"`
-	Stream       bool                 `json:"stream"`
+	Model        string `json:"model"`
+	Instructions string `json:"instructions,omitempty"`
+	Input        []any  `json:"input"`
+	Tools        []any  `json:"tools,omitempty"`
+	Store        bool   `json:"store"`
+	Stream       bool   `json:"stream"`
 }
 
 type responsesNamespace struct {
@@ -218,7 +218,10 @@ func newResponsesRequest(request Request) responsesRequest {
 		for _, tool := range request.Tools {
 			group.Tools = append(group.Tools, responsesFunction{Type: "function", Name: tool.Name, Description: tool.Description, Parameters: tool.Schema})
 		}
-		converted.Tools = []responsesNamespace{group}
+		converted.Tools = append(converted.Tools, group)
+	}
+	if request.SearchesWeb {
+		converted.Tools = append(converted.Tools, map[string]string{"type": "web_search"})
 	}
 	return converted
 }

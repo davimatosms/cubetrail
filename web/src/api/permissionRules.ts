@@ -13,7 +13,7 @@ export function usePermissionRules() {
 export function useCreatePermissionRule() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (rule: Pick<PermissionRule, "agent_id" | "pattern" | "effect">) => request("POST", "/permission-rules", rule),
+    mutationFn: (rule: Pick<PermissionRule, "agent_id" | "kind" | "pattern" | "effect">) => request("POST", "/permission-rules", rule),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.permissionRules }),
   });
 }
