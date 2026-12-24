@@ -28,6 +28,9 @@ type subtaskRequest struct {
 	Title  string `json:"title"`
 	Prompt string `json:"prompt"`
 	Writes bool   `json:"writes"`
+
+	agent        domain.Agent
+	instructions string
 }
 
 // splitWork does up to four parts of the work at the same time. A part cannot split again.
@@ -41,6 +44,7 @@ type splitWork struct {
 func (r *Runner) subtaskTools(complexity models.Complexity, settings domain.Settings, limits *guard) []tools.Tool {
 	return []tools.Tool{
 		splitWork{runner: r, complexity: complexity, settings: settings, limits: limits},
+		askAgent{splitWork{runner: r, complexity: complexity, settings: settings, limits: limits}},
 		tools.BringChanges{
 			Copy: func(ctx context.Context, conversationID, subtaskID string) (string, string, error) {
 				return r.subtaskCopy(ctx, conversationID, subtaskID, settings)
@@ -91,7 +95,7 @@ func (t splitWork) Prepare(_ context.Context, scope tools.Scope, raw json.RawMes
 		if err != nil {
 			return tools.Call{}, err
 		}
-		arguments.Tasks[index].Title = title
+		arguments.Tasks[index].Title, arguments.Tasks[index].agent, arguments.Tasks[index].instructions = title, scope.Agent, subtaskInstructions
 		if strings.TrimSpace(task.Prompt) == "" {
 			return tools.Call{}, fmt.Errorf("the task %q has no prompt", title)
 		}
@@ -111,7 +115,7 @@ func (t splitWork) run(ctx context.Context, parent tools.Scope, tasks []subtaskR
 	threads := make([]domain.Thread, len(tasks))
 	board := make([]events.SubtaskPayload, len(tasks))
 	for index, task := range tasks {
-		thread, err := domain.NewThread(parent.Agent.ID, task.Title, time.Now().UTC())
+		thread, err := domain.NewThread(task.agent.ID, task.Title, time.Now().UTC())
 		if err != nil {
 			return "", err
 		}
@@ -161,7 +165,10 @@ func (t splitWork) runPart(ctx context.Context, parent tools.Scope, thread domai
 	defer cancel(nil)
 	defer context.AfterFunc(reserved, func() { cancel(context.Cause(reserved)) })()
 
-	scope := tools.Scope{Agent: parent.Agent, ThreadID: thread.ID, ParentID: parent.ThreadID, Dir: parent.Dir, ReadOnly: !task.Writes}
+	scope := tools.Scope{Agent: task.agent, ThreadID: thread.ID, ParentID: parent.ThreadID, Dir: parent.Dir, ReadOnly: !task.Writes}
+	if task.agent.ID != parent.Agent.ID {
+		scope.Dir = consultedDir(task.agent, parent.Dir, t.settings.ProjectDir)
+	}
 	if task.Writes {
 		start, err := git.Run(ctx, parent.Dir, "rev-parse", "HEAD")
 		if err != nil {
@@ -171,16 +178,16 @@ func (t splitWork) runPart(ctx context.Context, parent tools.Scope, thread domai
 			return "", err
 		}
 	}
-	selection, err := r.Models.Resolve(ctx, parent.Agent, t.complexity)
+	selection, err := r.Models.Resolve(ctx, task.agent, t.complexity)
 	if err != nil {
 		return "", err
 	}
-	appTools, err := r.Apps.ToolsFor(ctx, parent.Agent.ID)
+	appTools, err := r.Apps.ToolsFor(ctx, task.agent.ID)
 	if err != nil {
 		return "", err
 	}
 	if err := r.appendMessage(ctx, domain.Message{
-		ThreadID: thread.ID, Role: domain.RoleUser, Content: subtaskInstructions + "\n\n" + task.Prompt, Status: domain.StatusComplete,
+		ThreadID: thread.ID, Role: domain.RoleUser, Content: task.instructions + "\n\n" + task.Prompt, Status: domain.StatusComplete,
 	}); err != nil {
 		return "", err
 	}

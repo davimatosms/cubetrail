@@ -11,6 +11,7 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   shell_exec: (target) => `Ran ${target}`,
   shell_output: () => "Checked a background command",
   shell_stop: () => "Stopped a background command",
+  agent_ask: (target) => `Asked ${target || "a colleague"}`,
   subtasks_run: () => "Split the work into parts",
   subtask_apply: () => "Applied the changes of a part",
   plan_submit: () => "Presented a plan",
@@ -38,8 +39,9 @@ export function describeToolCall(call: ToolCall): string {
 
 function findTarget(args: unknown): string {
   if (typeof args !== "object" || args === null) return "";
-  const { path, command, pattern } = args as Record<string, unknown>;
+  const { path, command, pattern, agent } = args as Record<string, unknown>;
   if (typeof path === "string") return getFileName(path);
   if (typeof command === "string") return command;
+  if (typeof agent === "string") return `@${agent.replace(/^@/, "")}`;
   return typeof pattern === "string" ? `“${pattern}”` : "";
 }
