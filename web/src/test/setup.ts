@@ -12,6 +12,13 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 // Nem rola a tela, porque não a desenha. Devolve uma promessa, como o Chrome.
 Element.prototype.scrollIntoView ??= () => Promise.resolve();
 
+// Sem desenho, nada muda de tamanho.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

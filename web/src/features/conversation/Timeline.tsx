@@ -29,6 +29,17 @@ export function Timeline({ label, items, requestedId, requestKey, renderItem, ha
     if (scrollArea && isFollowingRef.current) scrollArea.scrollTop = scrollArea.scrollHeight;
   }, [items]);
 
+  // Os painéis acima do campo de texto encolhem a conversa sem chegar mensagem nova.
+  useEffect(() => {
+    const scrollArea = scrollAreaRef.current;
+    if (!scrollArea) return;
+    const observer = new ResizeObserver(() => {
+      if (isFollowingRef.current) scrollArea.scrollTop = scrollArea.scrollHeight;
+    });
+    observer.observe(scrollArea);
+    return () => observer.disconnect();
+  }, []);
+
   // Mantém na tela o que a pessoa estava lendo quando as mensagens antigas entram acima.
   useLayoutEffect(() => {
     const scrollArea = scrollAreaRef.current;
