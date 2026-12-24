@@ -16,7 +16,7 @@ interface ManageConnectionDialogProps {
 }
 
 export function ManageConnectionDialog({ connection, onDisconnected, onClose }: ManageConnectionDialogProps) {
-  const { id, name, url, tools, agent_ids, trusts_read_only } = connection;
+  const { id, name, url, command, tools, agent_ids, trusts_read_only } = connection;
   const { data: agents = [] } = useAgents();
   const setAgents = useSetConnectionAgents(id);
   const refresh = useRefreshConnection(id);
@@ -42,7 +42,7 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
 
   return (
     <Dialog title={name} onClose={onClose}>
-      <p className="font-mono text-[13px] wrap-anywhere text-ink-muted">{url}</p>
+      <p className="font-mono text-[13px] wrap-anywhere text-ink-muted">{command || url}</p>
       <section aria-label="Who can use it">
         <h3 className="font-medium">Who can use it</h3>
         <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-card px-4">
@@ -79,9 +79,11 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
         <Button variant="secondary" disabled={refresh.isPending} onClick={() => refresh.mutate(undefined)}>
           {refresh.isPending ? "Refreshing" : "Refresh tools"}
         </Button>
-        <Button variant="secondary" disabled={login.isPending} onClick={() => login.mutate({ connectionId: id, client_id: "", client_secret: "" }, { onSuccess: onClose })}>
-          Sign in again
-        </Button>
+        {!command && (
+          <Button variant="secondary" disabled={login.isPending} onClick={() => login.mutate({ connectionId: id, client_id: "", client_secret: "" }, { onSuccess: onClose })}>
+            Sign in again
+          </Button>
+        )}
         <Button variant="quietDanger" onClick={() => setIsLeaving(true)}>
           Disconnect
         </Button>

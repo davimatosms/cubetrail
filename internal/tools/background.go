@@ -163,7 +163,7 @@ func (b *BackgroundCommands) start(scope Scope, shown string, variables []string
 	entry := &backgroundEntry{done: make(chan struct{})}
 	command := exec.Command(name, args...)
 	command.Dir = scope.Dir
-	command.Env = append(safeEnvironment(os.Environ()), variables...)
+	command.Env = append(SafeEnvironment(os.Environ()), variables...)
 	command.Stdout, command.Stderr = &entry.output, &entry.output
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.WaitDelay = pipeGracePeriod

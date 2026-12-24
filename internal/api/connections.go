@@ -12,6 +12,7 @@ type connectionResponse struct {
 	ID             string            `json:"id"`
 	Name           string            `json:"name"`
 	URL            string            `json:"url"`
+	Command        string            `json:"command,omitempty"`
 	TrustsReadOnly bool              `json:"trusts_read_only"`
 	Tools          []appToolResponse `json:"tools"`
 	AgentIDs       []string          `json:"agent_ids"`
@@ -26,7 +27,7 @@ type appToolResponse struct {
 
 func newConnectionResponse(connection domain.Connection) connectionResponse {
 	return connectionResponse{
-		ID: connection.ID, Name: connection.Name, URL: connection.URL, TrustsReadOnly: connection.TrustsReadOnly,
+		ID: connection.ID, Name: connection.Name, URL: connection.URL, Command: connection.Command, TrustsReadOnly: connection.TrustsReadOnly,
 		Tools: mapSlice(connection.Tools, func(tool domain.AppTool) appToolResponse {
 			return appToolResponse{Name: tool.Name, Description: tool.Description, ReadOnly: tool.ReadOnly}
 		}),
@@ -37,6 +38,7 @@ func newConnectionResponse(connection domain.Connection) connectionResponse {
 func (s *Server) registerConnectionRoutes() {
 	s.handle("GET /api/connections", s.listConnections)
 	s.handle("POST /api/connections", s.createConnection)
+	s.handle("POST /api/connections/local", s.createLocalConnection)
 	s.handle("POST /api/connections/{id}/refresh", s.refreshConnection)
 	s.handle("PUT /api/connections/{id}/agents", s.setConnectionAgents)
 	s.handle("DELETE /api/connections/{id}", s.deleteConnection)
@@ -67,6 +69,30 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	connection, err := s.apps.Connect(r.Context(), request.Name, request.URL, request.Token, request.TrustsReadOnly)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, newConnectionResponse(connection))
+	return nil
+}
+
+// createLocalConnection runs a program with the access of the user, so it needs their
+// confirmation of the exact command.
+func (s *Server) createLocalConnection(w http.ResponseWriter, r *http.Request) error {
+	var request struct {
+		Name           string `json:"name"`
+		Command        string `json:"command"`
+		Variables      string `json:"variables"`
+		TrustsReadOnly bool   `json:"trusts_read_only"`
+		Confirmed      bool   `json:"confirmed"`
+	}
+	if err := readJSON(w, r, &request); err != nil {
+		return err
+	}
+	if !request.Confirmed {
+		return &domain.ValidationError{Field: "confirmed", Message: "review the command before it runs"}
+	}
+	connection, err := s.apps.ConnectLocal(r.Context(), request.Name, request.Command, request.Variables, request.TrustsReadOnly)
 	if err != nil {
 		return err
 	}

@@ -58,6 +58,9 @@ func (m *Manager) StartLoginAgain(ctx context.Context, id string, client OAuthCl
 	if err != nil {
 		return err
 	}
+	if connection.Command != "" {
+		return &domain.ValidationError{Field: "command", Message: "an app that runs on this computer has no sign-in"}
+	}
 	if client.ID == "" {
 		m.credentials.Lock()
 		saved, err := m.load(id)
@@ -128,7 +131,13 @@ func (m *Manager) LoginStatus() LoginStatus {
 func (m *Manager) CancelLogin() { m.signIn.Cancel() }
 
 // Close ends a sign-in left open.
-func (m *Manager) Close() { m.signIn.Close() }
+func (m *Manager) Close() {
+	m.signIn.Close()
+	m.mu.Lock()
+	m.closed = true
+	m.mu.Unlock()
+	m.stopLocal("")
+}
 
 // login returns what to keep in the vault and an access for immediate use. The SDK finds the
 // login server, registers CubeTrail and does the exchange, with PKCE.

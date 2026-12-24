@@ -28,6 +28,9 @@ type session struct{ *mcp.ClientSession }
 
 // useApp opens a session with the saved credential.
 func useApp[T any](ctx context.Context, m *Manager, connection domain.Connection, use func(context.Context, *session) (T, error)) (T, error) {
+	if connection.Command != "" {
+		return useLocal(ctx, m, connection, use)
+	}
 	token, err := m.token(ctx, connection)
 	if err != nil {
 		var none T

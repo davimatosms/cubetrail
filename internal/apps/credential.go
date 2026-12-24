@@ -34,6 +34,8 @@ type credential struct {
 	TokenURL     string `json:"token_url,omitempty"`  // Empty for a pasted token.
 	RevokeURL    string `json:"revoke_url,omitempty"` // Empty when the server has none.
 	Resource     string `json:"resource,omitempty"`
+
+	Variables string `json:"variables,omitempty"` // Of an app that runs on this computer.
 }
 
 // access is a token kept only in memory.

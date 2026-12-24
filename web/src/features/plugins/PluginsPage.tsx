@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { Laptop, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useAppCatalog, useAppLogin, useCancelAppLogin, useConnections } from "../../api/connections";
 import { useAgents } from "../../api/conversations";
@@ -10,6 +10,7 @@ import { Mascot } from "../../shared/mascot/Mascot";
 import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
 import { ConnectAppDialog } from "./ConnectAppDialog";
+import { LocalAppDialog } from "./LocalAppDialog";
 import { ManageConnectionDialog } from "./ManageConnectionDialog";
 import { PluginTabs } from "./PluginTabs";
 
@@ -20,6 +21,7 @@ export function PluginsPage() {
   const cancelLogin = useCancelAppLogin();
   const [search, setSearch] = useState("");
   const [connecting, setConnecting] = useState<CatalogApp | "other" | null>(null);
+  const [isAddingLocal, setIsAddingLocal] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
   const [wasNotRevoked, setWasNotRevoked] = useState(false);
   // O servidor guarda o resultado do último login. Só interessa o que terminou com esta tela aberta.
@@ -117,6 +119,20 @@ export function PluginsPage() {
                 Add
               </Button>
             </li>
+            <li className="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-4.5">
+              <div className="flex items-center gap-3.5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-control">
+                  <Laptop aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-medium">App on this computer</h3>
+                  <p className="text-[13px] text-ink-muted">An MCP server started by a command</p>
+                </div>
+              </div>
+              <Button variant="secondary" aria-label="Add an app on this computer" className="mt-auto self-end" onClick={() => setIsAddingLocal(true)}>
+                Add
+              </Button>
+            </li>
           </ul>
         </section>
       </div>
@@ -130,7 +146,16 @@ export function PluginsPage() {
           onClose={() => setConnecting(null)}
         />
       )}
-      {managed && !connecting && (
+      {isAddingLocal && (
+        <LocalAppDialog
+          onConnected={({ id }) => {
+            setIsAddingLocal(false);
+            setManagingId(id);
+          }}
+          onClose={() => setIsAddingLocal(false)}
+        />
+      )}
+      {managed && !connecting && !isAddingLocal && (
         <ManageConnectionDialog
           key={managed.id}
           connection={managed}

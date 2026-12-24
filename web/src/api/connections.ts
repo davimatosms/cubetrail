@@ -58,6 +58,19 @@ export function useConnectApp() {
   return useConnectionAction((app: NewConnection & { token: string }) => request<Connection>("POST", "/connections", app));
 }
 
+export interface NewLocalApp {
+  name: string;
+  command: string;
+  /** Uma por linha, no formato NOME=valor. */
+  variables: string;
+  trusts_read_only: boolean;
+  confirmed: true;
+}
+
+export function useConnectLocalApp() {
+  return useConnectionAction((app: NewLocalApp) => request<Connection>("POST", "/connections/local", app));
+}
+
 export function useStartAppLogin() {
   const client = useQueryClient();
   return useMutation({

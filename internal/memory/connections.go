@@ -10,7 +10,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/domain"
 )
 
-const connectionColumns = "id, slug, name, url, trusts_read_only, tools, created_at"
+const connectionColumns = "id, slug, name, url, trusts_read_only, tools, created_at, command"
 
 // CreateConnection saves a connected app. No agent can use it yet.
 func (s *Store) CreateConnection(ctx context.Context, connection domain.Connection) error {
@@ -22,8 +22,8 @@ func (s *Store) CreateConnection(ctx context.Context, connection domain.Connecti
 		if err := checkConnectionName(ctx, tx, connection); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, "INSERT INTO connections ("+connectionColumns+") VALUES (?, ?, ?, ?, ?, ?, ?)",
-			connection.ID, connection.Slug, connection.Name, connection.URL, connection.TrustsReadOnly, string(tools), connection.CreatedAt.UnixMilli())
+		_, err := tx.ExecContext(ctx, "INSERT INTO connections ("+connectionColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+			connection.ID, connection.Slug, connection.Name, connection.URL, connection.TrustsReadOnly, string(tools), connection.CreatedAt.UnixMilli(), connection.Command)
 		if err != nil {
 			return fmt.Errorf("save app: %w", err)
 		}
@@ -106,7 +106,7 @@ func (s *Store) queryConnections(ctx context.Context, where string, args ...any)
 		var connection domain.Connection
 		var tools, agents string
 		var createdAt int64
-		if err := rows.Scan(&connection.ID, &connection.Slug, &connection.Name, &connection.URL, &connection.TrustsReadOnly, &tools, &createdAt, &agents); err != nil {
+		if err := rows.Scan(&connection.ID, &connection.Slug, &connection.Name, &connection.URL, &connection.TrustsReadOnly, &tools, &createdAt, &connection.Command, &agents); err != nil {
 			return nil, fmt.Errorf("read apps: %w", err)
 		}
 		if err := json.Unmarshal([]byte(tools), &connection.Tools); err != nil {

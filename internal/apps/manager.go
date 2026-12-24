@@ -45,11 +45,13 @@ type Manager struct {
 	signIn    oauth.Login
 	mu        sync.Mutex
 	lastLogin string // Connection of the last successful sign-in.
+	locals    map[string]*localApp
+	closed    bool
 }
 
 // NewManager does not connect to anything.
 func NewManager(store *memory.Store, vault Vault, openBrowser func(ctx context.Context, address string) error) *Manager {
-	return &Manager{store: store, vault: vault, openBrowser: openBrowser, accesses: map[string]access{}}
+	return &Manager{store: store, vault: vault, openBrowser: openBrowser, accesses: map[string]access{}, locals: map[string]*localApp{}}
 }
 
 // Connect checks that the app answers before saving it. The token is optional.
@@ -94,6 +96,7 @@ func (m *Manager) Disconnect(ctx context.Context, id string) (revoked bool, err 
 	if err != nil {
 		return false, err
 	}
+	m.stopLocal(id)
 	m.credentials.Lock()
 	defer m.credentials.Unlock()
 	if saved, err := m.load(id); err == nil {

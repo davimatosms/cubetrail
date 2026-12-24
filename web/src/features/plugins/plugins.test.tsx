@@ -70,3 +70,25 @@ it("avisa quando o app não confirma o fim do acesso", async () => {
   await user.click(screen.getByRole("button", { name: "Disconnect" }));
   expect(await screen.findByText(/the app did not confirm/)).toBeInTheDocument();
 });
+
+it("só roda um app deste computador depois que a pessoa revisa o comando", async () => {
+  const local = { id: "l1", name: "Files", url: "", command: "npx -y files-server", trusts_read_only: false, tools: [], agent_ids: [] };
+  const server = new FakeServer().on("GET /api/connections", { connections: [] }).on("POST /api/connections/local", local);
+  const user = renderApp(server, "/plugins");
+  await user.click(await screen.findByRole("button", { name: "Add an app on this computer" }));
+  await user.type(screen.getByLabelText("Name"), "Files");
+  await user.type(screen.getByLabelText("Command"), "npx -y files-server");
+  await user.type(screen.getByLabelText("Variables"), "KEY=1");
+  await user.click(screen.getByRole("button", { name: "Review" }));
+  expect(screen.getByRole("dialog", { name: "Run Files on this computer?" })).toHaveTextContent("npx -y files-server");
+  expect(server.requests).toEqual([]);
+  server.on("GET /api/connections", { connections: [local] });
+  await user.click(screen.getByRole("button", { name: "Run and connect" }));
+  await waitFor(() =>
+    expect(server.requests).toEqual([
+      { route: "POST /api/connections/local", body: { name: "Files", command: "npx -y files-server", variables: "KEY=1", trusts_read_only: false, confirmed: true } },
+    ]),
+  );
+  expect(await screen.findByRole("dialog", { name: "Files" })).toHaveTextContent("npx -y files-server");
+  expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
+});

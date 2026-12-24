@@ -143,7 +143,7 @@ func runCommand(ctx context.Context, dir string, timeout time.Duration, variable
 	var output boundedBuffer
 	command := exec.CommandContext(ctx, name, args...)
 	command.Dir = dir
-	command.Env = append(safeEnvironment(os.Environ()), variables...)
+	command.Env = append(SafeEnvironment(os.Environ()), variables...)
 	command.Stdout, command.Stderr = &output, &output
 	// A process group of its own lets the children be killed together with the command.
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -184,8 +184,8 @@ func killGroup(pid int) error {
 // secretVariableParts identify variables that usually carry credentials.
 var secretVariableParts = []string{"TOKEN", "SECRET", "PASSWORD", "PASSWD", "API_KEY", "APIKEY", "ACCESS_KEY", "PRIVATE_KEY", "CREDENTIAL"}
 
-// safeEnvironment removes credentials the agent could print into the conversation.
-func safeEnvironment(environment []string) []string {
+// SafeEnvironment removes credentials the agent could print into the conversation.
+func SafeEnvironment(environment []string) []string {
 	var safe []string
 	for _, entry := range environment {
 		name, _, _ := strings.Cut(strings.ToUpper(entry), "=")

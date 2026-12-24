@@ -8,7 +8,10 @@ export interface AppTool {
 export interface Connection {
   id: string;
   name: string;
+  /** Vazio quando o app roda neste computador. */
   url: string;
+  /** O comando que inicia um app deste computador. */
+  command?: string;
   trusts_read_only: boolean;
   tools: AppTool[];
   agent_ids: string[];

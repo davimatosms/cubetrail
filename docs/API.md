@@ -138,6 +138,7 @@ Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, 
 | `GET /api/connections/catalog` | Apps conhecidos, com `url`, `access` (`login`, `own_client`, `token` ou `none`), `note` e `docs` |
 | `GET /api/connections` | Conectados, com `tools` e `agent_ids` |
 | `POST /api/connections` | Conecta com token ou sem login: `{name, url, token, trusts_read_only}` |
+| `POST /api/connections/local` | Conecta um servidor MCP que roda neste computador: `{name, command, variables, trusts_read_only, confirmed}`. O comando roda com o acesso da pessoa, sem isolamento, por isso `confirmed` precisa ser `true`. `variables` tem uma `NOME=valor` por linha e fica no cofre |
 | `POST /api/connections/login` | Conecta pelo navegador: `{name, url, trusts_read_only, client_id, client_secret}` |
 | `GET /api/connections/login` | `in_progress`, `error` e, ao terminar, `connection_id` |
 | `POST /api/connections/login/cancel` | Desiste do login |
