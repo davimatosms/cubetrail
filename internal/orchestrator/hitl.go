@@ -44,14 +44,14 @@ func newApprovalGate(store *memory.Store, hub *events.Hub) *approvalGate {
 }
 
 // ask returns the answer of the user, and no error only when they approved.
-func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domain.ToolCall, call tools.Call) (domain.ApprovalAnswer, error) {
+func (g *approvalGate) ask(ctx context.Context, scope tools.Scope, request domain.ToolCall, call tools.Call, concern string) (domain.ApprovalAnswer, error) {
 	details, err := json.Marshal(call.Details)
 	if err != nil {
 		return domain.ApprovalAnswer{}, fmt.Errorf("build approval request: %w", err)
 	}
 	approval := domain.Approval{
 		ID: domain.NewID(), ThreadID: scope.Conversation(), AgentID: scope.Agent.ID, ToolCallID: request.ID, ToolName: request.Name,
-		Title: call.Title, Details: details, Status: domain.ApprovalPending, CreatedAt: time.Now().UTC(),
+		Title: call.Title, Details: details, Status: domain.ApprovalPending, CreatedAt: time.Now().UTC(), Concern: concern,
 	}
 	if call.CanAlwaysAllow() {
 		approval.CanAlwaysAllow, approval.Rule = true, call.Subject

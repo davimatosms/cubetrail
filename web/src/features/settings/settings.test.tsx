@@ -127,3 +127,8 @@ it("mostra a versão instalada e avisa da mais nova", async () => {
   expect(await screen.findByRole("link", { name: "Get version 0.2.0" })).toHaveAttribute("href", url);
   expect(screen.getByText(/CubeTrail 0\.1\.0/)).toBeInTheDocument();
 });
+
+it("mantém o revisor automático desligado até a pessoa escolher um modelo", async () => {
+  renderApp(new FakeServer(), "/settings");
+  expect(await screen.findByRole("combobox", { name: "Model of the reviewer" })).toHaveDisplayValue("Off");
+});

@@ -8,6 +8,7 @@ import { NotificationsSection } from "./NotificationsSection";
 import { OllamaSection } from "../aiProviders/OllamaSection";
 import { PermissionRulesSection } from "./PermissionRulesSection";
 import { ProjectSection } from "./ProjectSection";
+import { ReviewerSection } from "./ReviewerSection";
 import { SharedMemorySection } from "./SharedMemorySection";
 
 export function SettingsPage() {
@@ -25,6 +26,7 @@ export function SettingsPage() {
           <ProjectSection />
           <SharedMemorySection />
           <PermissionRulesSection />
+          <ReviewerSection />
           <LimitsSection />
           <NotificationsSection />
         </div>

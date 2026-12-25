@@ -12,6 +12,7 @@ type settingsRequest struct {
 	ProjectDir      *string                      `json:"project_dir"`
 	SimpleModel     *domain.ModelChoice          `json:"simple_model"`
 	ComplexModel    *domain.ModelChoice          `json:"complex_model"`
+	ReviewerModel   *domain.ModelChoice          `json:"reviewer_model"`
 	MaxSteps        *int                         `json:"max_steps"`
 	TurnTokenBudget *int                         `json:"turn_token_budget"`
 	ToolOutputLimit *int                         `json:"tool_output_limit"`
@@ -48,6 +49,7 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request) error {
 		setIfPresent(&settings.ProjectDir, request.ProjectDir)
 		setIfPresent(&settings.SimpleModel, request.SimpleModel)
 		setIfPresent(&settings.ComplexModel, request.ComplexModel)
+		setIfPresent(&settings.ReviewerModel, request.ReviewerModel)
 		setIfPresent(&settings.MaxSteps, request.MaxSteps)
 		setIfPresent(&settings.TurnTokenBudget, request.TurnTokenBudget)
 		setIfPresent(&settings.ToolOutputLimit, request.ToolOutputLimit)

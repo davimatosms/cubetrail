@@ -99,7 +99,7 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/approvals` | As que esperam resposta |
+| `GET /api/approvals` | As que esperam resposta. `concern` diz por que o revisor automático deixou a decisão para a pessoa |
 | `GET /api/threads/{id}/approvals` | Todas de uma conversa |
 | `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. `comment` responde à pergunta do agente (`ask_user`) ou, na recusa, diz o que fazer. `edits: {campo: texto}` troca textos dos dados enviados a um app antes de aprovar; `details` volta com o que foi enviado |
 | `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `kind` (vazio: comando ou ação de app, `site` ou `search`), `app` (vazio quando não é de app), `pattern` e `effect` (`allow` ou `deny`) |
@@ -180,7 +180,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 |---|---|
 | `GET /api/activity` | Histórico com `kind` (`answer`, `event`, `approval` ou `schedule`). Envie `next_cursor` em `cursor` para continuar |
 | `GET /api/usage` | `total`, `agents`, `models` e `origins`, com `local`, `plan` e `key`. `cached_tokens` faz parte de `tokens_in` |
-| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `rule`, `user`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
+| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `rule`, `user`, `reviewer`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
 | `GET /api/actions/export` | O mesmo registro em CSV, com os mesmos filtros |
 
 ## Configurações
@@ -189,7 +189,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 |---|---|
 | `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version` e `url`. Consulta o GitHub no máximo uma vez por dia, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
 | `GET /api/settings` | Lê |
-| `PATCH /api/settings` | Muda `project_dir`, `simple_model` e `complex_model` (`{provider, model}`), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
+| `PATCH /api/settings` | Muda `project_dir`, `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
 | `GET /api/health` | Diz se o servidor está no ar |
 
 ## WebSocket

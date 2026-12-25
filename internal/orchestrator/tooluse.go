@@ -87,16 +87,28 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 		return "", fmt.Errorf("a rule of the user never allows %q. Do not look for another way to do it", rule.Pattern)
 	}
 	isAllowedByRule := effect == domain.RuleAllow && call.Risk != tools.RiskAlwaysAsk
+	concern := ""
+	if !isAllowedByRule && canBeReviewed(call) {
+		opinion, err := r.review(ctx, scope, call)
+		if err != nil {
+			return "", err
+		}
+		if opinion.isSafe {
+			record.Decision = domain.DecidedByReview
+			return finishAction(ctx, record, call.Run)
+		}
+		concern = opinion.concern
+	}
 	switch {
 	case !call.NeedsApproval(scope.Agent) && call.Risk == tools.RiskNone:
 		record.Decision = domain.DecidedByNobody
-	case !call.NeedsApproval(scope.Agent):
+	case !call.NeedsApproval(scope.Agent) && concern == "":
 		record.Decision = domain.DecidedByPolicy
 	case isAllowedByRule:
 		record.Decision, record.Rule = domain.DecidedByRule, rule.Pattern
 	default:
 		record.Decision = domain.DecidedByUser
-		answer, err := r.approvals.ask(ctx, scope, request, call)
+		answer, err := r.approvals.ask(ctx, scope, request, call, concern)
 		if answer.Decision == "" || answer.Decision == domain.ApprovalExpired {
 			record.Decision = domain.DecidedByTime
 		}

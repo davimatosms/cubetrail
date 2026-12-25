@@ -40,7 +40,7 @@ export class FakeServer {
     this.on("GET /api/ollama/downloads", { downloads: [] });
     this.on("GET /api/providers", { providers: [{ id: "gemini", name: "Google Gemini", connected: false }] });
     let settings = {
-      project_dir: "/projeto", simple_model: { provider: "", model: "" }, complex_model: { provider: "", model: "" }, max_steps: 8, turn_token_budget: 20_000, tool_output_limit: 4000,
+      project_dir: "/projeto", simple_model: { provider: "", model: "" }, complex_model: { provider: "", model: "" }, reviewer_model: { provider: "", model: "" }, max_steps: 8, turn_token_budget: 20_000, tool_output_limit: 4000,
       notifications: { needs_approval: true, failure: true, schedule_done: false }, onboarding_done: true,
     };
     this.on("GET /api/settings", () => settings);

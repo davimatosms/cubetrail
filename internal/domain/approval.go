@@ -60,4 +60,6 @@ type Approval struct {
 	// CanAlwaysAllow means that Rule can become a rule, so the user is not asked again.
 	CanAlwaysAllow bool        `json:"can_always_allow"`
 	Rule           RuleSubject `json:"-"`
+	// Concern is why the automatic reviewer left the decision to the user.
+	Concern string `json:"concern"`
 }

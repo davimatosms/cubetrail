@@ -1,4 +1,4 @@
-export type ActionDecision = "automatic" | "permission" | "rule" | "user" | "mode" | "expired";
+export type ActionDecision = "automatic" | "permission" | "rule" | "user" | "reviewer" | "mode" | "expired";
 export type ActionOutcome = "done" | "failed" | "interrupted" | "not_run";
 
 /** Uma linha do registro. Não traz os dados enviados nem o resultado. */
@@ -33,6 +33,8 @@ export function describeDecision({ decision, rule, outcome }: Pick<ActionRecord,
       return `${wasRefused ? "Blocked" : "Allowed"} by the rule “${rule}”`;
     case "user":
       return wasRefused ? "You rejected" : "You approved";
+    case "reviewer":
+      return "Found safe by the automatic reviewer";
     case "mode":
       return "Blocked: the agent could only read";
     case "expired":

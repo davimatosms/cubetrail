@@ -13,8 +13,9 @@ const (
 	DecidedByPolicy ActionDecision = "permission" // The permissions of the agent allow it.
 	DecidedByRule   ActionDecision = "rule"       // A rule of the user allowed or blocked it.
 	DecidedByUser   ActionDecision = "user"
-	DecidedByMode   ActionDecision = "mode"    // The agent could only read.
-	DecidedByTime   ActionDecision = "expired" // Nobody answered.
+	DecidedByReview ActionDecision = "reviewer" // The automatic reviewer found it safe.
+	DecidedByMode   ActionDecision = "mode"     // The agent could only read.
+	DecidedByTime   ActionDecision = "expired"  // Nobody answered.
 )
 
 // ActionOutcome says how an action ended.

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useSchedules, useTestSchedule } from "../../api/schedules";
 import { useDecideApproval } from "../../api/useDecideApproval";
 import { describeApproval, type Approval, type ApprovalDecision, type ApprovalStatus } from "../../domain/approval";
-import { describeFileChanges, type FileChange } from "../../domain/fileChange";
+import { describeFileChanges, type FileChange, revealHiddenCharacters } from "../../domain/fileChange";
 import { isRunning } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
@@ -39,6 +39,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
         {isPending && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention" />}
         {question}
       </h2>
+      {approval.concern && <p className="mt-2 text-[13px] text-attention wrap-anywhere">{revealHiddenCharacters(approval.concern)}</p>}
       {files.length > 0 && (
         <button type="button" onClick={() => onOpenFiles(files)} className="mt-1 text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
           View change: {describeFileChanges(files)}

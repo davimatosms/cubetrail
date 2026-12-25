@@ -143,3 +143,8 @@ it("deixa mudar os textos antes de enviar a um app, e manda só o que mudou", as
   await user.click(screen.getByRole("button", { name: "Approve with changes" }));
   expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved", edits: { body: "Hello" } } }]);
 });
+
+it("mostra o que o revisor automático estranhou", async () => {
+  renderApp(serverWithApproval(buildApproval({ concern: "Automatic reviewer: It deletes the folder." })), "/agents/coder");
+  expect(await screen.findByText("Automatic reviewer: It deletes the folder.")).toBeInTheDocument();
+});

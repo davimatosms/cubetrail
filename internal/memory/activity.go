@@ -88,3 +88,13 @@ func (s *Store) Usage(ctx context.Context, period domain.Period, agentID string)
 	}
 	return usage, rows.Err()
 }
+
+// RecordUsage counts tokens that were not spent on a message.
+func (s *Store) RecordUsage(ctx context.Context, spent domain.AgentUsage, at time.Time) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO usage (agent_id, provider, model, tokens_in, tokens_out, cached_tokens, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		spent.AgentID, spent.Provider, spent.Model, spent.Usage.TokensIn, spent.Usage.TokensOut, spent.Usage.CachedTokens, at.UnixMilli())
+	if err != nil {
+		return fmt.Errorf("record usage: %w", err)
+	}
+	return nil
+}

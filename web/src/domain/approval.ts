@@ -14,6 +14,8 @@ export interface Approval {
   /** Depende da ferramenta. Leia com describeApproval. */
   details: unknown;
   status: ApprovalStatus;
+  /** Por que o revisor automático deixou a decisão para a pessoa. */
+  concern?: string;
   created_at: string;
   /** "Permitir sempre" cria uma regra só para este pedido exato. */
   can_always_allow: boolean;

@@ -21,8 +21,10 @@ type Settings struct {
 	// ProjectDir is the folder where agents work. Empty until the user chooses one.
 	ProjectDir string `json:"project_dir"`
 	// SimpleModel and ComplexModel serve the agents that have no model of their own.
-	SimpleModel     ModelChoice          `json:"simple_model"`
-	ComplexModel    ModelChoice          `json:"complex_model"`
+	SimpleModel  ModelChoice `json:"simple_model"`
+	ComplexModel ModelChoice `json:"complex_model"`
+	// ReviewerModel checks the risky actions before they run. Zero turns the reviewer off.
+	ReviewerModel   ModelChoice          `json:"reviewer_model"`
 	MaxSteps        int                  `json:"max_steps"`         // For new agents.
 	TurnTokenBudget int                  `json:"turn_token_budget"` // Shared by the agents of one turn.
 	ToolOutputLimit int                  `json:"tool_output_limit"` // In characters.
@@ -55,6 +57,8 @@ func (s Settings) Validate() error {
 		return invalid("simple_model", "enter the provider and the model together")
 	case (s.ComplexModel.Provider == "") != (s.ComplexModel.Model == ""):
 		return invalid("complex_model", "enter the provider and the model together")
+	case (s.ReviewerModel.Provider == "") != (s.ReviewerModel.Model == ""):
+		return invalid("reviewer_model", "enter the provider and the model together")
 	}
 	return nil
 }
