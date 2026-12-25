@@ -179,6 +179,8 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 |---|---|
 | `GET /api/activity` | Histórico com `kind` (`answer`, `event`, `approval` ou `schedule`). Envie `next_cursor` em `cursor` para continuar |
 | `GET /api/usage` | `total`, `agents`, `models` e `origins`, com `local`, `plan` e `key`. `cached_tokens` faz parte de `tokens_in` |
+| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `rule`, `user`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
+| `GET /api/actions/export` | O mesmo registro em CSV, com os mesmos filtros |
 
 ## Configurações
 

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import { useAgents } from "./api/conversations";
+import { ActionLogPage } from "./features/activity/ActionLogPage";
 import { ActivityPage } from "./features/activity/ActivityPage";
 import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ConversationPage } from "./features/conversation/ConversationPage";
@@ -26,6 +27,7 @@ export function App() {
         <Route path={ROUTES.library} element={<LibraryPage />} />
         <Route path={ROUTES.plugins} element={<PluginsPage />} />
         <Route path={ROUTES.skills} element={<SkillsPage />} />
+        <Route path={ROUTES.actionLog} element={<ActionLogPage />} />
         <Route path={ROUTES.activity} element={<ActivityPage />} />
         <Route path={ROUTES.settings} element={<SettingsPage />} />
         <Route path="*" element={<OpenFirstAgent />} />

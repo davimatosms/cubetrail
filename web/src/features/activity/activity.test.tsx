@@ -46,3 +46,16 @@ it("descreve cada tipo e conta o período a partir da meia-noite", () => {
   expect(describeActivity({ ...entry, text: "2 * 3 in snake_case" })).toBe("2 3 in snake_case");
   expect(startOfPeriod(7, new Date(2026, 0, 3, 15))).toEqual(new Date(2025, 11, 28));
 });
+
+it("pesquisa o registro de ações e exporta a mesma pesquisa", async () => {
+  const action = { position: 1, at: new Date().toISOString(), agent_id: "coder", agent_name: "Coder", thread_id: "t1", owner_id: "", tool: "shell_exec", title: "Run a command", target: "npm test", decision: "rule", rule: "npm *", outcome: "done" };
+  const server = buildServer().on("GET /api/actions", (_body: unknown, url: URL) => ({ actions: url.searchParams.get("q") === "rm" ? [] : [action], next_before: 0 }));
+  const user = renderApp(server, "/activity");
+  await user.click(await screen.findByRole("link", { name: "Action log" }));
+  expect(await screen.findByText("npm test")).toBeInTheDocument();
+  expect(screen.getByText(/Allowed by the rule “npm \*”/)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Coder" })).not.toBeInTheDocument();
+  await user.type(screen.getByRole("searchbox", { name: "Search the log" }), "rm");
+  expect(await screen.findByText("Nothing found.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Export CSV" })).toHaveAttribute("href", "/api/actions/export?agent_id=&q=rm");
+});

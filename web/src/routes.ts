@@ -9,6 +9,7 @@ export const ROUTES = {
   plugins: "/plugins",
   skills: "/plugins/skills",
   activity: "/activity",
+  actionLog: "/activity/log",
   settings: "/settings",
   onboarding: "/welcome",
 } as const;

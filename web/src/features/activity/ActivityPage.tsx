@@ -5,7 +5,7 @@ import { useAgents, usePendingApprovals } from "../../api/conversations";
 import { describeActivity, type Activity } from "../../domain/activity";
 import type { Agent } from "../../domain/agent";
 import type { FileChange } from "../../domain/fileChange";
-import { buildThreadPath } from "../../routes";
+import { buildThreadPath, ROUTES } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
 import { describeDay } from "../../shared/time/formatActivityTime";
@@ -25,6 +25,9 @@ export function ActivityPage() {
       <main className="min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel px-12 py-9 max-xl:overflow-visible max-lg:px-5">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-[26px] leading-tight font-semibold">Activity</h1>
+          <Link to={ROUTES.actionLog} className="ml-auto text-sm text-ink-muted underline underline-offset-2 hover:text-ink">
+            Action log
+          </Link>
           <Select aria-label="Filter by agent" value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-44">
             <option value="">All agents</option>
             {agents.map(({ id, name }) => (
