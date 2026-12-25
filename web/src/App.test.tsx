@@ -4,13 +4,15 @@ import { renderApp } from "./test/renderApp";
 
 it("abre direto no primeiro agente e mostra a última mensagem de cada um", async () => {
   const server = new FakeServer()
-    .on("GET /api/threads", { threads: [buildThread("t1", "coder", { preview: "Run the tests", preview_role: "user" })] })
+    .on("GET /api/threads", { threads: [buildThread("t1", "coder"), buildThread("t2", "arquiteto", { preview: "Run the tests", preview_role: "user" })] })
+    .on("GET /api/threads/t2/approvals", { approvals: [] })
+    .on("GET /api/threads/t2/messages", { messages: [], has_more: false })
     .on("GET /api/approvals", { approvals: [buildApproval()] });
   renderApp(server, "/");
   expect(await screen.findByRole("heading", { level: 1, name: "Architect" })).toBeInTheDocument();
   const coder = await screen.findByRole("link", { name: /Coder/ });
-  expect(within(coder).getByText("You: Run the tests")).toBeInTheDocument();
-  expect(within(coder).getByText("Waiting for your answer")).toBeInTheDocument();
+  expect(await screen.findByText("You: Run the tests")).toBeInTheDocument();
+  expect(await within(coder).findByText("Needs you")).toBeInTheDocument();
 });
 
 it("mostra o histórico salvo", async () => {

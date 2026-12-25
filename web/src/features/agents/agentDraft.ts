@@ -1,7 +1,10 @@
 import type { Agent } from "../../domain/agent";
 
+/** A lista da lateral cuida do resto. */
+type AgentFields = Omit<Agent, "id" | "slug" | "pinned" | "hidden" | "seen_at">;
+
 /** O que o formulário edita: o agente, o texto dos arquivos dele e os apps e skills liberados. */
-export interface AgentDraft extends Omit<Agent, "id" | "slug"> {
+export interface AgentDraft extends AgentFields {
   instructions: string;
   memory: string;
   connectionIds: string[];
@@ -9,7 +12,7 @@ export interface AgentDraft extends Omit<Agent, "id" | "slug"> {
 }
 
 /** Só os campos que o servidor aceita alterar: ele recusa os outros, como id e slug. */
-export function pickAgentFields({ name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions }: Omit<Agent, "id" | "slug">): Omit<Agent, "id" | "slug"> {
+export function pickAgentFields({ name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions }: AgentFields): AgentFields {
   return { name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions };
 }
 

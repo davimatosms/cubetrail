@@ -20,4 +20,15 @@ export interface Agent {
   color: AgentColor;
   accessory: AgentAccessory;
   permissions: Record<PermissionAction, PermissionPolicy>;
+  pinned: boolean;
+  /** Sai da lista principal, mas continua trabalhando. */
+  hidden: boolean;
+  /** O que o agente disse depois disto é novo para a pessoa. */
+  seen_at: string;
+}
+
+/** Fixados primeiro e ocultos por último. O resto mantém a ordem. */
+export function sortTeam(agents: Agent[]): Agent[] {
+  const rank = ({ pinned, hidden }: Agent) => (hidden ? 2 : pinned ? 0 : 1);
+  return agents.toSorted((one, other) => rank(one) - rank(other));
 }

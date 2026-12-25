@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { Agent } from "../domain/agent";
+import { sortTeam, type Agent } from "../domain/agent";
 import type { Approval } from "../domain/approval";
 import type { Draft, Thread } from "../domain/conversation";
 import { request } from "./client";
@@ -7,7 +7,7 @@ import type { MessagePage } from "./liveEvents";
 import { queryKeys } from "./queryKeys";
 
 export function useAgents() {
-  return useQuery({ queryKey: queryKeys.agents, queryFn: async () => (await request<{ agents: Agent[] }>("GET", "/agents")).agents });
+  return useQuery({ queryKey: queryKeys.agents, queryFn: async () => (await request<{ agents: Agent[] }>("GET", "/agents")).agents, select: sortTeam });
 }
 
 export function useThreads() {

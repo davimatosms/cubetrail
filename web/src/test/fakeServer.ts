@@ -119,7 +119,7 @@ class FakeSocket {
 export function buildAgent(id: string, name: string, changes: Partial<Agent> = {}): Agent {
   return {
     id, slug: id, name, role: `Role of ${name}`, provider: "", model: "", workspace_mode: "shared", max_steps: 8, color: "blue", accessory: "headphones",
-    permissions: { read_files: "allow", write_files: "ask", run_commands: "ask" }, ...changes,
+    permissions: { read_files: "allow", write_files: "ask", run_commands: "ask" }, pinned: false, hidden: false, seen_at: "2026-01-02T12:00:00Z", ...changes,
   };
 }
 

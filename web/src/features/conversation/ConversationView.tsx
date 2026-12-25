@@ -26,6 +26,7 @@ import { ReturnDialog, type ReturnRequest } from "./ReturnDialog";
 import { Subtasks } from "./Subtasks";
 import { TaskSteps } from "./TaskSteps";
 import { TimelineEntry } from "./TimelineEntry";
+import { useMarkAsSeen } from "./useMarkAsSeen";
 
 /** Largura em que a mudança cabe ao lado da conversa sem cobri-la. */
 const SIDE_BY_SIDE_MIN_WIDTH = 1024;
@@ -38,6 +39,7 @@ interface ConversationViewProps {
 }
 
 export function ConversationView({ agent, agents, thread, agentThreads }: ConversationViewProps) {
+  useMarkAsSeen(agent, agentThreads[0]);
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
   const [preview, setPreview] = useState<Attachment | null>(null);

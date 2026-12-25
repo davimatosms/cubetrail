@@ -65,6 +65,11 @@ export function buildThreadTitle(firstMessage: string): string {
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1).trimEnd()}…` : line;
 }
 
+/** Enquanto o agente trabalha, ainda não há o que ler. */
+export function hasNews(latestThread: Thread | undefined, seenAt: string): boolean {
+  return latestThread !== undefined && !latestThread.busy && new Date(latestThread.updated_at) > new Date(seenAt);
+}
+
 export function describePreview(thread: Thread): string {
   if (!thread.preview) return thread.title;
   return thread.preview_role === "user" ? `You: ${thread.preview}` : thread.preview;

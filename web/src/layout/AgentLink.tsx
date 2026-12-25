@@ -1,3 +1,4 @@
+import { Pin } from "lucide-react";
 import { NavLink } from "react-router";
 import type { Agent } from "../domain/agent";
 import { describePreview, type Thread } from "../domain/conversation";
@@ -9,29 +10,34 @@ interface AgentLinkProps {
   agent: Agent;
   latestThread: Thread | undefined;
   isWaitingForUser: boolean;
+  isUnread: boolean;
 }
 
-export function AgentLink({ agent, latestThread, isWaitingForUser }: AgentLinkProps) {
+export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread }: AgentLinkProps) {
   return (
     <NavLink
       to={buildAgentPath(agent.id)}
-      className={({ isActive }) => `flex h-15 items-center gap-3 rounded-2xl px-2.5 max-md:justify-center max-md:px-0 ${isActive ? "bg-selected" : "hover:bg-panel"}`}
+      className={({ isActive }) => `flex h-15 items-center gap-3 rounded-2xl px-2.5 max-md:justify-center max-md:px-0 ${agent.hidden && !isWaitingForUser ? "opacity-60" : ""} ${isActive ? "bg-selected" : "hover:bg-panel"}`}
     >
       <span className="relative">
         <Mascot agent={agent} size={38} />
         {isWaitingForUser && (
-          <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-canvas bg-attention">
-            <span className="sr-only">Waiting for your answer</span>
-          </span>
+          <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-canvas bg-attention" />
         )}
       </span>
       <span className="min-w-0 flex-1 max-md:sr-only">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-semibold">{agent.name}</span>
-          {latestThread && <span className="shrink-0 text-xs text-ink-muted">{formatActivityTime(new Date(latestThread.updated_at), new Date())}</span>}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate font-semibold">{agent.name}</span>
+            {agent.pinned && <Pin size={12} role="img" aria-label="Pinned" className="shrink-0 text-ink-muted" />}
+          </span>
+          {latestThread && <span className="shrink-0 text-xs text-ink-muted group-focus-within:invisible group-hover:invisible pointer-coarse:invisible">{formatActivityTime(new Date(latestThread.updated_at), new Date())}</span>}
         </span>
-        <span className="block truncate text-xs text-ink-muted">
-          {latestThread?.busy ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
+        <span className={`flex items-center gap-2 text-xs ${isWaitingForUser ? "font-semibold text-attention" : isUnread ? "font-semibold text-ink" : "text-ink-muted"}`}>
+          <span className="min-w-0 flex-1 truncate">
+            {isWaitingForUser ? "Needs you" : latestThread?.busy ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
+          </span>
+          {isUnread && <span role="img" aria-label="New" className="size-2.5 shrink-0 rounded-full bg-news" />}
         </span>
       </span>
     </NavLink>

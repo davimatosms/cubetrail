@@ -53,6 +53,8 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `POST /api/agents` | Cria |
 | `GET /api/agents/{id}` | Um agente |
 | `GET /api/agents/{id}/export` | Arquivo com aparência, instruções e skills da pessoa que o agente usa. Sem memória, permissões, apps nem modelo |
+| `PATCH /api/agents/{id}/listing` | Organiza a lista: `{pinned, hidden, unread}`, só o que mudou. Um agente oculto continua trabalhando |
+| `POST /api/agents/{id}/duplicate` | Copia instruções, permissões, regras, apps e skills. Memória e conversas não vão |
 | `POST /api/agents/import` | Cria um agente a partir desse arquivo, com as permissões de um agente novo. Skills que a pessoa já tem não mudam |
 | `PATCH /api/agents/{id}` | Edita |
 | `DELETE /api/agents/{id}` | Apaga o agente e suas conversas. Ver "Trabalho não salvo" |

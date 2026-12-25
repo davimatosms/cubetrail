@@ -5,11 +5,12 @@ interface MenuProps {
   trigger: ReactNode;
   triggerClassName?: string;
   align?: "left" | "right";
+  listClassName?: string;
   children: ReactNode;
 }
 
 /** Botão que abre uma lista de ações. Escolher uma delas fecha a lista. */
-export function Menu({ label, trigger, triggerClassName = "", align = "left", children }: MenuProps) {
+export function Menu({ label, trigger, triggerClassName = "", align = "left", listClassName = "w-72", children }: MenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -56,7 +57,7 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", ch
           aria-label={label}
           onKeyDown={handleKeyDown}
           onClick={() => setIsOpen(false)}
-          className={`absolute top-full z-20 mt-1 max-h-96 w-72 max-w-[80vw] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute top-full z-20 mt-1 max-h-96 ${listClassName} max-w-[80vw] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl ${align === "right" ? "right-0" : "left-0"}`}
         >
           {children}
         </div>

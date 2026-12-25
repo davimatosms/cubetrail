@@ -83,6 +83,9 @@ type Agent struct {
 	Color         string
 	Accessory     string
 	Permissions   Permissions
+	Pinned        bool
+	Hidden        bool      // Out of the way in the list. It keeps working.
+	SeenAt        time.Time // What the agent said after this is new to the user.
 	CreatedAt     time.Time
 }
 

@@ -12,14 +12,14 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
-const agentColumns = "id, slug, name, role, provider, model, workspace_mode, max_steps, color, accessory, created_at"
+const agentColumns = "id, slug, name, role, provider, model, workspace_mode, max_steps, color, accessory, created_at, pinned, hidden, seen_at"
 
 // CreateAgent saves a new agent. It returns domain.ErrConflict when the slug is taken.
 func (s *Store) CreateAgent(ctx context.Context, agent domain.Agent) error {
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO agents ("+agentColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		_, err := tx.ExecContext(ctx, "INSERT INTO agents ("+agentColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			agent.ID, agent.Slug, agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode,
-			agent.MaxSteps, agent.Color, agent.Accessory, agent.CreatedAt.UnixMilli())
+			agent.MaxSteps, agent.Color, agent.Accessory, agent.CreatedAt.UnixMilli(), agent.Pinned, agent.Hidden, agent.SeenAt.UnixMilli())
 		if isUniqueViolation(err) {
 			return fmt.Errorf("agent %q: %w", agent.Slug, domain.ErrConflict)
 		}
@@ -41,6 +41,36 @@ func (s *Store) UpdateAgent(ctx context.Context, agent domain.Agent) error {
 			return fmt.Errorf("change agent: %w", err)
 		}
 		return replacePermissions(ctx, tx, agent)
+	})
+}
+
+// ArrangeAgent changes how the agent appears in the list. What is nil stays as it is.
+func (s *Store) ArrangeAgent(ctx context.Context, id string, pinned, hidden *bool, seenAt *time.Time) error {
+	var seen *int64
+	if seenAt != nil {
+		at := seenAt.UnixMilli()
+		seen = &at
+	}
+	result, err := s.db.ExecContext(ctx, "UPDATE agents SET pinned = coalesce(?, pinned), hidden = coalesce(?, hidden), seen_at = coalesce(?, seen_at) WHERE id = ?", pinned, hidden, seen, id)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("arrange agent: %w", err)
+	}
+	return nil
+}
+
+// CopyAccess gives an agent the apps, skills and rules of another one, including what it can never do.
+func (s *Store) CopyAccess(ctx context.Context, fromID, toID string) error {
+	return s.inTransaction(ctx, func(tx *sql.Tx) error {
+		for _, query := range []string{
+			"INSERT INTO agent_connections (agent_id, connection_id) SELECT ?, connection_id FROM agent_connections WHERE agent_id = ?",
+			"INSERT INTO disabled_skills (agent_id, skill) SELECT ?, skill FROM disabled_skills WHERE agent_id = ?",
+			"INSERT INTO permission_rules (id, agent_id, connection_id, kind, pattern, effect, created_at) SELECT lower(hex(randomblob(16))), ?, connection_id, kind, pattern, effect, created_at FROM permission_rules WHERE agent_id = ?",
+		} {
+			if _, err := tx.ExecContext(ctx, query, toID, fromID); err != nil {
+				return fmt.Errorf("copy the access of an agent: %w", err)
+			}
+		}
+		return nil
 	})
 }
 
@@ -82,13 +112,13 @@ func (s *Store) queryAgents(ctx context.Context, where string, args ...any) ([]d
 	agents := []domain.Agent{}
 	for rows.Next() {
 		var agent domain.Agent
-		var createdAt int64
+		var createdAt, seenAt int64
 		err := rows.Scan(&agent.ID, &agent.Slug, &agent.Name, &agent.Role, &agent.Provider, &agent.Model,
-			&agent.WorkspaceMode, &agent.MaxSteps, &agent.Color, &agent.Accessory, &createdAt)
+			&agent.WorkspaceMode, &agent.MaxSteps, &agent.Color, &agent.Accessory, &createdAt, &agent.Pinned, &agent.Hidden, &seenAt)
 		if err != nil {
 			return nil, fmt.Errorf("read agents: %w", err)
 		}
-		agent.CreatedAt = time.UnixMilli(createdAt).UTC()
+		agent.CreatedAt, agent.SeenAt = time.UnixMilli(createdAt).UTC(), time.UnixMilli(seenAt).UTC()
 		agent.Permissions = permissions[agent.ID]
 		agents = append(agents, agent)
 	}

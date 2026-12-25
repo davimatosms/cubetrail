@@ -23,6 +23,9 @@ type agentResponse struct {
 	Color         string               `json:"color"`
 	Accessory     string               `json:"accessory"`
 	Permissions   domain.Permissions   `json:"permissions"`
+	Pinned        bool                 `json:"pinned"`
+	Hidden        bool                 `json:"hidden"`
+	SeenAt        time.Time            `json:"seen_at"`
 	CreatedAt     time.Time            `json:"created_at"`
 }
 
@@ -74,6 +77,8 @@ func (s *Server) registerAgentRoutes() {
 	s.handle("GET /api/agents/{id}/export", s.exportAgent)
 	s.handle("GET /api/agents/{id}", s.getAgent)
 	s.handle("PATCH /api/agents/{id}", s.updateAgent)
+	s.handle("PATCH /api/agents/{id}/listing", s.arrangeAgent)
+	s.handle("POST /api/agents/{id}/duplicate", s.duplicateAgent)
 	s.handle("DELETE /api/agents/{id}", s.deleteAgent)
 	s.handle("GET /api/memory", s.readIdentity(memory.MemoryFile))
 	s.handle("PUT /api/memory", s.writeIdentity(memory.MemoryFile))

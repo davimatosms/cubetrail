@@ -1,11 +1,13 @@
-import { Activity, Clock, Download, FolderOpen, Plus, Puzzle, Search, Settings2, type LucideIcon } from "lucide-react";
+import { Activity, ChevronRight, Clock, Download, FolderOpen, Plus, Puzzle, Search, Settings2, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { NavLink } from "react-router";
 import { usePendingApprovals, useThreads } from "../api/conversations";
 import { useVersion } from "../api/version";
 import type { Agent } from "../domain/agent";
-import { findThreadsOfAgent } from "../domain/conversation";
+import { findThreadsOfAgent, hasNews } from "../domain/conversation";
 import { ROUTES } from "../routes";
 import { AgentLink } from "./AgentLink";
+import { AgentMenu } from "./AgentMenu";
 import { SHORTCUTS } from "./useShortcuts";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
@@ -20,6 +22,29 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
   const { data: threads = [] } = useThreads();
   const { data: approvals = [] } = usePendingApprovals();
   const newer = useVersion().data?.newer;
+  const [showsHidden, setShowsHidden] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  const isWaitingForUser = (agent: Agent) => {
+    const agentThreads = findThreadsOfAgent(threads, agent.id);
+    return approvals.some((approval) => agentThreads.some((thread) => thread.id === approval.thread_id));
+  };
+  // Um agente oculto que espera a pessoa volta para a lista.
+  const hidden = agents.filter((agent) => agent.hidden && !isWaitingForUser(agent));
+  const listed = agents.filter((agent) => !hidden.includes(agent));
+
+  function renderAgent(agent: Agent) {
+    const latestThread = findThreadsOfAgent(threads, agent.id)[0];
+    const isUnread = hasNews(latestThread, agent.seen_at);
+    return (
+      <li key={agent.id} className="group relative">
+        <AgentLink agent={agent} latestThread={latestThread} isWaitingForUser={isWaitingForUser(agent)} isUnread={isUnread} />
+        <div className="absolute top-1.5 right-2 text-ink-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:hidden pointer-coarse:opacity-100">
+          <AgentMenu agent={agent} hasThreads={latestThread !== undefined} isUnread={isUnread} onError={setError} />
+        </div>
+      </li>
+    );
+  }
 
   return (
     <nav aria-label="Main" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
@@ -35,17 +60,21 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
         </span>
       </div>
 
-      <ul className="flex flex-col gap-1">
-        {agents.map((agent) => {
-          const agentThreads = findThreadsOfAgent(threads, agent.id);
-          const isWaitingForUser = approvals.some((approval) => agentThreads.some((thread) => thread.id === approval.thread_id));
-          return (
-            <li key={agent.id}>
-              <AgentLink agent={agent} latestThread={agentThreads[0]} isWaitingForUser={isWaitingForUser} />
-            </li>
-          );
-        })}
-      </ul>
+      <ul className="flex flex-col gap-1">{listed.map(renderAgent)}</ul>
+      {hidden.length > 0 && (
+        <>
+          <button type="button" aria-expanded={showsHidden} onClick={() => setShowsHidden(!showsHidden)} className="mt-1 flex h-9 shrink-0 items-center gap-2 px-3 text-[13px] font-medium text-ink-muted hover:text-ink max-md:justify-center">
+            <ChevronRight size={15} aria-hidden="true" className={`shrink-0 ${showsHidden ? "rotate-90" : ""}`} />
+            <span className="max-md:sr-only">Hidden ({hidden.length})</span>
+          </button>
+          {showsHidden && <ul className="flex flex-col gap-1">{hidden.map(renderAgent)}</ul>}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="px-3 py-2 text-xs text-danger">
+          {error.message}
+        </p>
+      )}
 
       <ul className="mt-auto flex flex-col gap-0.5 pt-4">
         {newer && (
