@@ -4,6 +4,7 @@ background = defines["background"]  # noqa: F821
 
 format = "ULFO"
 files = [app]
+icon = app + "/Contents/Resources/CubeTrail.icns"  # Of the mounted disk.
 symlinks = {"Applications": "/Applications"}
 window_rect = ((240, 200), (660, 468))  # 440 of picture and 28 of title bar.
 default_view = "icon-view"

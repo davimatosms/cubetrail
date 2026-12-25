@@ -34,6 +34,10 @@
     font-size: 14px;
     color-scheme: dark;
   }
+  /* Sem isto, os textos .sr-only de uma área com rolagem saem dela e esticam a página inteira. */
+  :is([class*="overflow-auto"], [class*="overflow-y-auto"]):not(dialog) {
+    position: relative;
+  }
   button:not(:disabled) {
     cursor: pointer;
   }
