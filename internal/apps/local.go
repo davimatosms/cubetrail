@@ -11,12 +11,12 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/process"
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
 
@@ -165,11 +165,12 @@ func startLocal(ctx context.Context, connection domain.Connection, variables []s
 	if err != nil {
 		return nil, err
 	}
-	command := exec.Command("/bin/sh", "-c", connection.Command)
+	program, arguments := process.Shell(connection.Command)
+	command := exec.Command(program, arguments...)
 	command.Dir = home
 	command.Env = append(withUsualPath(tools.SafeEnvironment(os.Environ()), home), slices.DeleteFunc(slices.Clone(variables), func(line string) bool { return line == "" })...)
 	// A group of its own lets what the program starts end together with it.
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	process.Group(command)
 	errorOutput := &firstBytes{limit: maxLocalErrors}
 	command.Stderr = errorOutput
 
@@ -183,7 +184,7 @@ func startLocal(ctx context.Context, connection domain.Connection, variables []s
 	stopFollowing()
 	if err != nil {
 		cancel()
-		killGroup(command)
+		process.KillLeftovers(command)
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -213,13 +214,7 @@ func (s *localServer) hasEnded() bool {
 func (s *localServer) stop() {
 	_ = s.session.Close()
 	s.cancel()
-	killGroup(s.command)
-}
-
-func killGroup(command *exec.Cmd) {
-	if command.Process != nil {
-		_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-	}
+	process.KillLeftovers(s.command)
 }
 
 // withUsualPath adds the folders that apps started from the Finder do not get.

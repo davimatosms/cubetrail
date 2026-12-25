@@ -15,8 +15,9 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
+
+	"github.com/davimatosms/cubetrail/internal/process"
 )
 
 const (
@@ -146,8 +147,8 @@ func (c *Client) Close() {
 func newCommand(ctx context.Context, program string, args ...string) *exec.Cmd {
 	command := exec.CommandContext(ctx, program, args...)
 	command.Env = cleanEnvironment(os.Environ())
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGTERM) }
+	process.Group(command)
+	command.Cancel = func() error { return process.Terminate(command) }
 	command.WaitDelay = exitGrace
 	return command
 }

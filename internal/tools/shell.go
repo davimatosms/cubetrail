@@ -10,10 +10,10 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/process"
 )
 
 const (
@@ -93,10 +93,11 @@ func (t RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage)
 			Title: "Run a command with full access", Action: domain.ActionRunCommands, Risk: RiskAlwaysAsk, Subject: subject,
 			Details: CommandDetails{Command: arguments.Command, Dir: scope.Dir, Unprotected: true, Reason: arguments.Reason, Background: arguments.Background},
 			Run: func(ctx context.Context) (string, error) {
+				program, programArguments := process.Shell(arguments.Command)
 				if arguments.Background {
-					return t.runInBackground(ctx, scope, arguments.Command, nil, "/bin/sh", "-c", arguments.Command)
+					return t.runInBackground(ctx, scope, arguments.Command, nil, program, programArguments...)
 				}
-				return runCommand(ctx, scope.Dir, timeout, nil, nil, "/bin/sh", "-c", arguments.Command)
+				return runCommand(ctx, scope.Dir, timeout, nil, nil, program, programArguments...)
 			},
 		}, nil
 	}
@@ -147,15 +148,15 @@ func runCommand(ctx context.Context, dir string, timeout time.Duration, input io
 	command.Env = append(SafeEnvironment(os.Environ()), variables...)
 	command.Stdin, command.Stdout, command.Stderr = input, &output, &output
 	// A process group of its own lets the children be killed together with the command.
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	command.Cancel = func() error { return killGroup(command.Process.Pid) }
+	process.Group(command)
+	command.Cancel = func() error { return process.Kill(command) }
 	command.WaitDelay = pipeGracePeriod
 
 	if err := command.Start(); err != nil {
 		return "", fmt.Errorf("start command: %w", err)
 	}
 	err := command.Wait()
-	_ = killGroup(command.Process.Pid) // Children left in the background end here.
+	process.KillLeftovers(command) // Children left in the background end here.
 
 	text := output.String()
 	var exit *exec.ExitError
@@ -172,14 +173,6 @@ func runCommand(ctx context.Context, dir string, timeout time.Duration, input io
 		return "[finished successfully, no output]", nil
 	}
 	return text, nil
-}
-
-func killGroup(pid int) error {
-	err := syscall.Kill(-pid, syscall.SIGKILL)
-	if errors.Is(err, syscall.ESRCH) {
-		return os.ErrProcessDone
-	}
-	return err
 }
 
 // secretVariableParts identify variables that usually carry credentials.

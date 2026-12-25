@@ -11,10 +11,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/process"
 )
 
 const (
@@ -47,10 +47,10 @@ type BackgroundCommands struct {
 }
 
 type backgroundEntry struct {
-	info   BackgroundCommand // Guarded by BackgroundCommands.mu.
-	pid    int
-	output lockedBuffer
-	done   chan struct{}
+	info    BackgroundCommand // Guarded by BackgroundCommands.mu.
+	command *exec.Cmd
+	output  lockedBuffer
+	done    chan struct{}
 }
 
 // lockedBuffer can be read while the command writes.
@@ -137,7 +137,7 @@ func (b *BackgroundCommands) end(entries []*backgroundEntry) {
 		select {
 		case <-entry.done: // The PID may already belong to another program.
 		default:
-			_ = killGroup(entry.pid)
+			_ = process.Kill(entry.command)
 		}
 	}
 	for _, entry := range entries {
@@ -165,7 +165,7 @@ func (b *BackgroundCommands) start(scope Scope, shown string, variables []string
 	command.Dir = scope.Dir
 	command.Env = append(SafeEnvironment(os.Environ()), variables...)
 	command.Stdout, command.Stderr = &entry.output, &entry.output
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	process.Group(command)
 	command.WaitDelay = pipeGracePeriod
 
 	b.mu.Lock()
@@ -185,7 +185,7 @@ func (b *BackgroundCommands) start(scope Scope, shown string, variables []string
 	if err := command.Start(); err != nil {
 		return nil, fmt.Errorf("start command: %w", err)
 	}
-	entry.pid = command.Process.Pid
+	entry.command = command
 	entry.info = BackgroundCommand{
 		ID: domain.NewID(), ThreadID: scope.ThreadID, AgentID: scope.Agent.ID, Command: shown, Running: true, StartedAt: time.Now().UTC(),
 	}
@@ -198,7 +198,7 @@ func (b *BackgroundCommands) start(scope Scope, shown string, variables []string
 func (b *BackgroundCommands) watch(entry *backgroundEntry, command *exec.Cmd) {
 	b.onChange(entry.info.ThreadID)
 	_ = command.Wait() // The exit code tells the rest.
-	_ = killGroup(entry.pid)
+	process.KillLeftovers(command)
 	b.mu.Lock()
 	entry.info.Running = false
 	entry.info.ExitCode = command.ProcessState.ExitCode()

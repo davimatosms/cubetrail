@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -82,9 +81,7 @@ func TestReadNeverLeavesTheProject(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(scope.Dir, "link")); err != nil {
 		t.Fatal(err)
 	}
-	if err := syscall.Mkfifo(filepath.Join(scope.Dir, "pipe"), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	makePipe(t, filepath.Join(scope.Dir, "pipe"))
 	for _, path := range []string{"../x", outside, "/etc/hosts", "a/../../x", "bin", "pipe", ".", "nada"} {
 		if got, err := use(t, ReadFile{}, scope, args{"path": path}); err == nil {
 			t.Errorf("%s: got %q", path, got)

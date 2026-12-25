@@ -5,12 +5,15 @@ import (
 	"errors"
 	"io"
 	"time"
+
+	"github.com/davimatosms/cubetrail/internal/process"
 )
 
 // RunFree runs a command that the user wrote in CubeTrail. It starts in the home folder, so
 // that a short path never leads to a program that an agent can change.
 func (s Sandbox) RunFree(ctx context.Context, command string, input io.Reader, timeout time.Duration) (string, error) {
-	return runCommand(ctx, s.Home, timeout, input, nil, "/bin/sh", "-c", command)
+	program, arguments := process.Shell(command)
+	return runCommand(ctx, s.Home, timeout, input, nil, program, arguments...)
 }
 
 // RunConfined runs a command that came with a project. The agents can change the programs of

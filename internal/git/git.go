@@ -10,8 +10,9 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
-	"syscall"
 	"time"
+
+	"github.com/davimatosms/cubetrail/internal/process"
 )
 
 const (
@@ -47,8 +48,8 @@ func RunWithInput(ctx context.Context, dir, input string, args ...string) (strin
 	var output, failure bytes.Buffer
 	command.Stdout, command.Stderr = &output, &failure
 	// A session of its own has no terminal, so nothing can stop to ask for a password there.
-	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGTERM) }
+	process.Detach(command)
+	command.Cancel = func() error { return process.Terminate(command) }
 	command.WaitDelay = exitGrace
 
 	err := command.Run()

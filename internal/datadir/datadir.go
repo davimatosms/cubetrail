@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"syscall"
+
+	"github.com/davimatosms/cubetrail/internal/process"
 )
 
 // ErrInUse means another CubeTrail process is using the same folder.
@@ -28,9 +29,9 @@ func Open(path string) (*Dir, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open data folder lock: %w", err)
 	}
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err := process.Lock(lock); err != nil {
 		lock.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if errors.Is(err, process.ErrLocked) {
 			return nil, ErrInUse
 		}
 		return nil, fmt.Errorf("lock data folder: %w", err)

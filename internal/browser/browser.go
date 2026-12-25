@@ -13,11 +13,13 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"runtime"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/webpage"
+
+	programs "github.com/davimatosms/cubetrail/internal/process"
 )
 
 const (
@@ -82,7 +84,14 @@ func New(profile string, onChange func(threadID string)) *Browser {
 	return &Browser{profile: profile, onChange: onChange, dialer: webpage.PublicDialer()}
 }
 
+// ErrNoWindows means that agents have no browser of their own on Windows yet.
+var ErrNoWindows = errors.New("the browser of the agents does not work on Windows yet, read the page instead")
+
 func findChrome() (string, error) {
+	// shortcut: Go cannot hand the control pipes to a child on Windows, use named pipes if people ask.
+	if runtime.GOOS == "windows" {
+		return "", ErrNoWindows
+	}
 	for _, place := range []string{
 		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 		"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", "/Applications/Chromium.app/Contents/MacOS/Chromium",
@@ -145,7 +154,7 @@ func (b *Browser) start(ctx context.Context) (*process, error) {
 	}
 	command := exec.Command(program, append(arguments, "about:blank")...)
 	command.ExtraFiles = []*os.File{commandsIn, answersOut} // They become the files 3 and 4.
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	programs.Group(command)
 	if err := command.Start(); err != nil {
 		proxy.close()
 		return nil, errors.Join(fmt.Errorf("open the browser: %w", err), commandsIn.Close(), commandsOut.Close(), answersIn.Close(), answersOut.Close())
@@ -182,7 +191,7 @@ func (b *Browser) start(ctx context.Context) (*process, error) {
 }
 
 func (p *process) kill() {
-	_ = syscall.Kill(-p.command.Process.Pid, syscall.SIGKILL)
+	_ = programs.Kill(p.command)
 	for _, file := range p.files {
 		_ = file.Close()
 	}
