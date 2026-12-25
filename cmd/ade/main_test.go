@@ -35,7 +35,7 @@ func startServer(t *testing.T, ctx context.Context, output io.Writer) <-chan err
 	t.Helper()
 	done := make(chan error, 1)
 	go func() {
-		done <- run(ctx, []string{"-data-dir", t.TempDir(), "-port", "0"}, func(string) string { return "" }, output)
+		done <- run(ctx, []string{"-data-dir", t.TempDir(), "-port", "0"}, func(string) string { return "" }, nil, output)
 	}()
 	return done
 }
@@ -79,4 +79,26 @@ func TestRunStopsWhenCancelledDuringStartup(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	waitForStop(t, startServer(t, ctx, io.Discard))
+}
+
+func TestServerStopsWhenTheAppDies(t *testing.T) {
+	input, app := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		done <- run(t.Context(), []string{"-data-dir", t.TempDir(), "-port", "0", "-stop-with-input"}, func(string) string { return "" }, input, io.Discard)
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("stopped with the app open: %v", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	app.Close()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the server stayed open")
+	}
 }

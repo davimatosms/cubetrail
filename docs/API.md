@@ -12,6 +12,7 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 |---|---|---|
 | `-port` | `CUBETRAIL_PORT` | Porta. `0` escolhe uma livre |
 | `-data-dir` | `CUBETRAIL_DATA_DIR` | Pasta dos dados |
+| `-stop-with-input` | | Encerra quando a entrada padrão fecha. O app do Mac usa para não deixar o servidor aberto se cair |
 | `-dev-origin` | | Origem extra em desenvolvimento, como `http://localhost:5173` |
 | `-log-level` | | `debug`, `info`, `warn` ou `error` |
 | | `CUBETRAIL_OLLAMA_URL` | Endereço do Ollama, se não for o padrão |

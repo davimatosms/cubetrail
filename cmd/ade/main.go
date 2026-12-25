@@ -45,7 +45,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	err := run(ctx, os.Args[1:], os.Getenv, os.Stderr)
+	err := run(ctx, os.Args[1:], os.Getenv, os.Stdin, os.Stderr)
 	if err != nil && !errors.Is(err, flag.ErrHelp) {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
@@ -53,10 +53,19 @@ func main() {
 }
 
 // run owns the whole lifecycle: it returns only after everything it opened is closed.
-func run(ctx context.Context, args []string, getenv func(string) string, output io.Writer) (err error) {
+func run(ctx context.Context, args []string, getenv func(string) string, input io.Reader, output io.Writer) (err error) {
 	cfg, err := config.Load(args, getenv, output)
 	if err != nil {
 		return err
+	}
+	if cfg.StopWithInput {
+		var stop context.CancelFunc
+		ctx, stop = context.WithCancel(ctx)
+		defer stop()
+		go func() {
+			_, _ = io.Copy(io.Discard, input) // Any end of the input means that the app is gone.
+			stop()
+		}()
 	}
 	logger := logging.New(output, cfg.LogLevel)
 

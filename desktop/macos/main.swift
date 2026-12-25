@@ -27,6 +27,7 @@ private func terminalPath() -> String? {
 private final class Server {
     private let process = Process()
     private let output = Pipe()
+    private let lifeline = Pipe() // Closes by itself if the app dies, and then the server stops.
     private var received = ""
     private var isReady = false
 
@@ -36,7 +37,8 @@ private final class Server {
         if let path = terminalPath() { environment["PATH"] = path }
         process.environment = environment
         process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-        process.standardInput = FileHandle.nullDevice
+        process.arguments = ["-stop-with-input"]
+        process.standardInput = lifeline
         process.standardOutput = output
         process.standardError = output
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in

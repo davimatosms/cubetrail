@@ -34,6 +34,8 @@ type Config struct {
 	DevOrigin string
 	// OllamaURL is for who runs Ollama on another port.
 	OllamaURL string
+	// StopWithInput ends the server when its input closes, which happens when the Mac app dies.
+	StopWithInput bool
 }
 
 // Load reads flags first and falls back to environment variables, then to defaults.
@@ -52,6 +54,7 @@ func Load(args []string, getenv func(string) string, usageOutput io.Writer) (Con
 	flags.StringVar(&cfg.DataDir, "data-dir", getenv(dataDirEnvVar), "CubeTrail data folder")
 	flags.IntVar(&cfg.Port, "port", cfg.Port, "local server port (0 picks a free one)")
 	flags.StringVar(&cfg.DevOrigin, "dev-origin", "", "extra origin allowed in development")
+	flags.BoolVar(&cfg.StopWithInput, "stop-with-input", false, "stop when the standard input closes")
 	flags.TextVar(&cfg.LogLevel, "log-level", cfg.LogLevel, "log level: debug, info, warn or error")
 	if err := flags.Parse(args); err != nil {
 		return Config{}, err
