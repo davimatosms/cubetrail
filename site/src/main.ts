@@ -22,3 +22,9 @@ if (marquee && !isStill) startMarquee(marquee);
 
 const demo = document.querySelector<HTMLElement>(".demo");
 if (demo) startApprovalDemo(demo);
+
+// O navegador baixa o arquivo sem sair da página, então ela mostra o que fazer com ele.
+const install = document.querySelector<HTMLElement>("#install");
+for (const button of document.querySelectorAll(".button[download]")) {
+  button.addEventListener("click", () => install?.scrollIntoView());
+}

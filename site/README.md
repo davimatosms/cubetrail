@@ -10,13 +10,21 @@ npm run check   # tipos, build e testes da página pronta
 
 ## Publicar
 
-`npm run build` gera a pasta `dist/`, que funciona em qualquer hospedagem de arquivos, na raiz de um domínio ou dentro de uma pasta. O endereço público é usado no cartão que aparece ao compartilhar o link. O padrão é `https://davimatosms.github.io/cubetrail/`. Para outro, com barra no fim:
+`npm run build` gera a pasta `dist/`, que funciona em qualquer hospedagem de arquivos, na raiz de um domínio ou dentro de uma pasta. O endereço público é usado no cartão que aparece ao compartilhar o link. O padrão é `https://cubetrail.vercel.app/`. Para outro, com barra no fim:
 
 ```bash
 SITE_URL=https://exemplo.com/ npm run build
 ```
 
-O site ainda não foi publicado.
+O site está em <https://cubetrail.vercel.app>, no projeto `cubetrail` da Vercel. A publicação é manual, porque o instalador não vai para o Git: gere-o antes, como descrito abaixo.
+
+```bash
+npm run check
+npx vercel link --cwd dist --project cubetrail
+npx vercel deploy --cwd dist --prod
+```
+
+A versão e o tamanho do instalador aparecem em dois lugares de `index.html`. Atualize-os junto com ele.
 
 ## Aplicativo para baixar
 

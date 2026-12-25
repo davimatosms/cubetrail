@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 
 /** Endereço público, com barra no fim. Quem publica em outro lugar define SITE_URL. */
-const SITE_URL = process.env.SITE_URL ?? "https://davimatosms.github.io/cubetrail/";
+const SITE_URL = process.env.SITE_URL ?? "https://cubetrail.vercel.app/";
 
 export default defineConfig({
   // Caminhos relativos: a página funciona na raiz de um domínio ou dentro de uma pasta.
