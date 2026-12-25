@@ -132,3 +132,12 @@ it("mantém o revisor automático desligado até a pessoa escolher um modelo", a
   renderApp(new FakeServer(), "/settings");
   expect(await screen.findByRole("combobox", { name: "Model of the reviewer" })).toHaveDisplayValue("Off");
 });
+
+it("mostra os hooks do projeto e confia só no conteúdo visto", async () => {
+  const project = { file: ".cubetrail/hooks.json", status: "untrusted", digest: "abc", error: "", hooks: [{ id: "h1", moment: "before", tool: "*", command: "./check.sh" }] };
+  const server = new FakeServer().on("GET /api/hooks", { hooks: [], project }).on("PUT /api/project-hooks/trust", undefined);
+  const user = renderApp(server, "/settings");
+  expect(await screen.findByText("./check.sh")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Trust these hooks" }));
+  expect(server.requests).toEqual([{ route: "PUT /api/project-hooks/trust", body: { digest: "abc" } }]);
+});

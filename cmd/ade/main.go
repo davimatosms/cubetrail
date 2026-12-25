@@ -22,6 +22,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/datadir"
 	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/hooks"
 	"github.com/davimatosms/cubetrail/internal/logging"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
@@ -139,9 +140,10 @@ func run(ctx context.Context, args []string, getenv func(string) string, input i
 		hub.Publish(events.Event{Type: events.BrowserUpdated, ThreadID: threadID, Payload: events.BrowserUpdatedPayload{URL: window.Address(threadID)}})
 	})
 	defer window.Close()
+	actionHooks := &hooks.Runner{Store: store, Shell: sandbox}
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
-		Models: resolver, Worktrees: worktrees, Apps: connectedApps, Skills: library,
+		Models: resolver, Worktrees: worktrees, Apps: connectedApps, Skills: library, Hooks: actionHooks,
 		Tools: tools.Builtin(identities, sandbox, background, window, tools.NamedEngine{Name: "Claude", SearchEngine: claudeCode}, tools.NamedEngine{Name: "ChatGPT", SearchEngine: chatGPT}),
 	})
 	defer runner.Close() // Runs before the database closes, so partial answers are saved.
@@ -154,7 +156,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, input i
 		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Browser: window, Apps: connectedApps, Downloads: downloads, Updates: updates.NewChecker(version), SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hooks: actionHooks, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Browser: window, Apps: connectedApps, Downloads: downloads, Updates: updates.NewChecker(version), SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
 	logger.Info("server started", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

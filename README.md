@@ -76,6 +76,18 @@ O programa mostra um endereço com a senha da sessão: abra-o no navegador. O bi
 
 Para trabalhar só na interface, deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
 
+### Hooks
+
+Um hook é um programa seu que roda antes ou depois de cada ação dos agentes. Crie em Settings ou, para um projeto, em `.cubetrail/hooks.json`:
+
+```json
+{"hooks": [{"moment": "before", "tool": "shell_exec", "command": "./scripts/confere.sh"}]}
+```
+
+O programa recebe um JSON na entrada padrão, com `moment`, `agent`, `tool`, `title`, `arguments`, `dir` e, depois da ação, `outcome`. Antes da ação, qualquer código de saída diferente de zero a bloqueia. Depois, o agente recebe a mensagem de erro. O limite é de um minuto.
+
+Os seus hooks começam na sua pasta pessoal e têm o seu acesso: use o caminho completo e guarde o programa fora do projeto, onde um agente não o altera. Os do projeto só rodam depois que você confia no conteúdo do arquivo, e ficam presos à pasta como os comandos dos agentes. Se o arquivo mudar, nenhuma ação roda até você revisar.
+
 ### Instalador do Mac
 
 `desktop/macos/build.sh 0.1.0` gera `site/public/download/CubeTrail.dmg`. Sem a assinatura da Apple, o Mac avisa na primeira abertura. Para tirar o aviso, é preciso ter a inscrição no Apple Developer Program e rodar com o nome do certificado em `SIGN_IDENTITY` e o perfil do `notarytool` em `NOTARY_PROFILE`.

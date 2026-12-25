@@ -24,6 +24,7 @@ export const queryKeys = {
   activity: ["activity"],
   createdFiles: ["created-files"],
   pages: ["pages"],
+  hooks: ["hooks"],
   connections: ["connections"],
   skills: ["skills"],
   appCatalog: ["app-catalog"],

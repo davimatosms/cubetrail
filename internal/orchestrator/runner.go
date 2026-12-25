@@ -11,6 +11,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/hooks"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/skills"
@@ -62,6 +63,7 @@ type Options struct {
 	Worktrees  WorktreeProvider
 	Apps       AppProvider
 	Skills     *skills.Library
+	Hooks      *hooks.Runner
 	Logger     *slog.Logger
 }
 

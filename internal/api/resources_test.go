@@ -15,6 +15,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/hooks"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
@@ -51,14 +52,14 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 	}
 	runner := orchestrator.NewRunner(orchestrator.Options{
 		Store: store, Identities: identities, Hub: hub, Logger: logger,
-		Models: resolver, Skills: library,
+		Models: resolver, Skills: library, Hooks: &hooks.Runner{Store: store},
 	})
 	schedules, err := scheduler.Start(t.Context(), store, runner, triggers.Watcher{Store: store}, hub, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { runner.Close(); schedules.Close() })
-	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads, Browser: browser.New(t.TempDir(), func(string) {})}), store
+	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hooks: &hooks.Runner{Store: store}, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads, Browser: browser.New(t.TempDir(), func(string) {})}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

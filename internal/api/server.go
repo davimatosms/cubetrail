@@ -19,6 +19,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/claudecode"
 	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/hooks"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/ollama"
@@ -39,6 +40,7 @@ type Options struct {
 	Store        *memory.Store
 	Identities   *memory.IdentityStore
 	Skills       *skills.Library
+	Hooks        *hooks.Runner
 	Hub          *events.Hub
 	Runner       *orchestrator.Runner
 	Schedules    *scheduler.Scheduler
@@ -63,6 +65,7 @@ type Server struct {
 	store       *memory.Store
 	identities  *memory.IdentityStore
 	skills      *skills.Library
+	hooks       *hooks.Runner
 	hub         *events.Hub
 	runner      *orchestrator.Runner
 	schedules   *scheduler.Scheduler
@@ -96,6 +99,7 @@ func NewServer(options Options) *Server {
 		store:       options.Store,
 		identities:  options.Identities,
 		skills:      options.Skills,
+		hooks:       options.Hooks,
 		schedules:   options.Schedules,
 		hub:         options.Hub,
 		runner:      options.Runner,
@@ -135,6 +139,7 @@ func NewServer(options Options) *Server {
 	server.registerSkillRoutes()
 	server.registerPageRoutes()
 	server.registerVersionRoutes()
+	server.registerHookRoutes()
 	server.registerActionLogRoutes()
 	server.registerScheduleRoutes()
 	server.registerActivityRoutes()

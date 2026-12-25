@@ -105,6 +105,11 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 | `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `kind` (vazio: comando ou ação de app, `site` ou `search`), `app` (vazio quando não é de app), `pattern` e `effect` (`allow` ou `deny`) |
 | `POST /api/permission-rules` | Cria uma regra: `{agent_id, kind, pattern, effect}`. Com `kind` vazio é de comando, e `*` vale por qualquer texto. Com `site`, o padrão é `docs.example.com` ou `*.example.com` |
 | `DELETE /api/permission-rules/{id}` | Remove a regra |
+| `GET /api/hooks` | `hooks` da pessoa (`id`, `moment`, `tool`, `command`) e `project`, com `file`, `status` (`none`, `untrusted`, `trusted` ou `changed`), `digest`, `error` e `hooks` |
+| `POST /api/hooks` | Cria um hook: `{moment, tool, command}`. `moment` é `before` ou `after`, e `*` em `tool` vale por qualquer texto |
+| `DELETE /api/hooks/{id}` | Remove o hook |
+| `PUT /api/project-hooks/trust` | Confia nos hooks do projeto que a pessoa viu: `{digest}`. Recusa se o arquivo mudou |
+| `DELETE /api/project-hooks/trust` | Deixa de confiar |
 | `GET /api/skills` | `skills`, com `name`, `description`, `steps`, `origin` (vazio: da pessoa; senão, a pasta do projeto) e `agent_ids` (quem pode usar) |
 | `POST /api/skills` | Cria uma skill da pessoa: `{name, description, steps}`. Começa ligada para todos os agentes |
 | `PUT /api/skills/{name}` | Troca `{description, steps}` de uma skill da pessoa |
@@ -180,7 +185,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 |---|---|
 | `GET /api/activity` | Histórico com `kind` (`answer`, `event`, `approval` ou `schedule`). Envie `next_cursor` em `cursor` para continuar |
 | `GET /api/usage` | `total`, `agents`, `models` e `origins`, com `local`, `plan` e `key`. `cached_tokens` faz parte de `tokens_in` |
-| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `rule`, `user`, `reviewer`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
+| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `rule`, `user`, `reviewer`, `hook`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
 | `GET /api/actions/export` | O mesmo registro em CSV, com os mesmos filtros |
 
 ## Configurações

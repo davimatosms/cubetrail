@@ -12,6 +12,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/hooks"
 	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
@@ -66,7 +67,7 @@ func newFixture(t *testing.T, resolver ModelResolver) *fixture {
 	}
 	runner := NewRunner(Options{
 		Store: store, Identities: identities, Hub: hub, Models: resolver, Logger: slog.New(slog.DiscardHandler),
-		Tools: tools.Builtin(identities, tools.Sandbox{}, tools.NewBackgroundCommands(func(string) {}), nil), Apps: noApps{}, Skills: library,
+		Tools: tools.Builtin(identities, tools.Sandbox{}, tools.NewBackgroundCommands(func(string) {}), nil), Apps: noApps{}, Skills: library, Hooks: &hooks.Runner{Store: store, Shell: tools.Sandbox{}},
 	})
 	t.Cleanup(func() {
 		runner.Close()

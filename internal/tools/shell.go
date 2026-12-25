@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"regexp"
@@ -95,7 +96,7 @@ func (t RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage)
 				if arguments.Background {
 					return t.runInBackground(ctx, scope, arguments.Command, nil, "/bin/sh", "-c", arguments.Command)
 				}
-				return runCommand(ctx, scope.Dir, timeout, nil, "/bin/sh", "-c", arguments.Command)
+				return runCommand(ctx, scope.Dir, timeout, nil, nil, "/bin/sh", "-c", arguments.Command)
 			},
 		}, nil
 	}
@@ -114,7 +115,7 @@ func (t RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage)
 			if arguments.Background {
 				return t.runInBackground(ctx, scope, arguments.Command, t.Sandbox.environment(), program, programArguments...)
 			}
-			output, err := runCommand(ctx, scope.Dir, timeout, t.Sandbox.environment(), program, programArguments...)
+			output, err := runCommand(ctx, scope.Dir, timeout, nil, t.Sandbox.environment(), program, programArguments...)
 			if err != nil && strings.Contains(output, "not permitted") {
 				output += "\n[The protection of the computer may have blocked this command]\n"
 			}
@@ -136,7 +137,7 @@ func (t RunCommand) runInBackground(ctx context.Context, scope Scope, shown stri
 }
 
 // runCommand returns the combined output. A non-zero exit is an error that still carries it.
-func runCommand(ctx context.Context, dir string, timeout time.Duration, variables []string, name string, args ...string) (string, error) {
+func runCommand(ctx context.Context, dir string, timeout time.Duration, input io.Reader, variables []string, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -144,7 +145,7 @@ func runCommand(ctx context.Context, dir string, timeout time.Duration, variable
 	command := exec.CommandContext(ctx, name, args...)
 	command.Dir = dir
 	command.Env = append(SafeEnvironment(os.Environ()), variables...)
-	command.Stdout, command.Stderr = &output, &output
+	command.Stdin, command.Stdout, command.Stderr = input, &output, &output
 	// A process group of its own lets the children be killed together with the command.
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return killGroup(command.Process.Pid) }

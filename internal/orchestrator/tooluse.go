@@ -10,6 +10,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/hooks"
 	"github.com/davimatosms/cubetrail/internal/llm"
 	"github.com/davimatosms/cubetrail/internal/tools"
 )
@@ -95,7 +96,7 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 		}
 		if opinion.isSafe {
 			record.Decision = domain.DecidedByReview
-			return finishAction(ctx, record, call.Run)
+			return r.finishAction(ctx, scope, record, request.Arguments, call.Run)
 		}
 		concern = opinion.concern
 	}
@@ -120,10 +121,14 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 			return "The user answered: " + answer.Comment, nil
 		}
 		if len(answer.Edits) > 0 {
-			return finishAction(ctx, record, func(ctx context.Context) (string, error) { return runEdited(ctx, call, answer.Edits) })
+			arguments, err := withEdits(request.Arguments, answer.Edits)
+			if err != nil {
+				return "", err
+			}
+			return r.finishAction(ctx, scope, record, arguments, func(ctx context.Context) (string, error) { return runEdited(ctx, call, answer.Edits) })
 		}
 	}
-	return finishAction(ctx, record, call.Run)
+	return r.finishAction(ctx, scope, record, request.Arguments, call.Run)
 }
 
 // internalTools organize the work of the agent and do nothing outside of it.
@@ -138,17 +143,53 @@ func (r *Runner) recordAction(ctx context.Context, record domain.ActionRecord) e
 	return r.Store.RecordAction(context.WithoutCancel(ctx), record)
 }
 
-func finishAction(ctx context.Context, record *domain.ActionRecord, run func(context.Context) (string, error)) (string, error) {
+// finishAction runs an action that was allowed, between the hooks of the user.
+func (r *Runner) finishAction(ctx context.Context, scope tools.Scope, record *domain.ActionRecord, arguments json.RawMessage, run func(context.Context) (string, error)) (string, error) {
+	if slices.Contains(internalTools, record.Tool) {
+		return run(ctx)
+	}
+	event := hooks.Event{Moment: domain.HookBefore, Agent: scope.Agent.Name, Tool: record.Tool, Title: record.Title, Arguments: arguments, Dir: scope.Dir}
+	if err := r.Hooks.Run(ctx, event); err != nil {
+		if ctx.Err() == nil {
+			record.Decision, record.Rule = domain.DecidedByHook, hookName(err)
+		}
+		return "", fmt.Errorf("the action did not run: %w", err)
+	}
 	output, err := run(ctx)
 	switch {
 	case ctx.Err() != nil:
 		record.Outcome = domain.ActionInterrupted
+		return output, err
 	case err != nil:
 		record.Outcome = domain.ActionFailed
 	default:
 		record.Outcome = domain.ActionDone
 	}
+	event.Moment, event.Outcome = domain.HookAfter, record.Outcome
+	if hookErr := r.Hooks.Run(ctx, event); hookErr != nil {
+		output += fmt.Sprintf("\n[The action ran. After it, %v]", hookErr)
+	}
 	return output, err
+}
+
+func hookName(err error) string {
+	var failed *hooks.FailedError
+	if errors.As(err, &failed) {
+		return failed.Command
+	}
+	return hooks.ProjectFile
+}
+
+// withEdits gives the hooks the texts that the user left, not the ones of the agent.
+func withEdits(arguments json.RawMessage, edits map[string]string) (json.RawMessage, error) {
+	var fields map[string]any
+	if err := json.Unmarshal(arguments, &fields); err != nil {
+		return nil, fmt.Errorf("read the arguments: %w", err)
+	}
+	for name, text := range edits {
+		fields[name] = text
+	}
+	return json.Marshal(fields)
 }
 
 // runEdited tells the agent what was really sent, so that it does not describe its own draft.

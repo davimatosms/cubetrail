@@ -14,6 +14,7 @@ const (
 	DecidedByRule   ActionDecision = "rule"       // A rule of the user allowed or blocked it.
 	DecidedByUser   ActionDecision = "user"
 	DecidedByReview ActionDecision = "reviewer" // The automatic reviewer found it safe.
+	DecidedByHook   ActionDecision = "hook"     // A hook blocked it.
 	DecidedByMode   ActionDecision = "mode"     // The agent could only read.
 	DecidedByTime   ActionDecision = "expired"  // Nobody answered.
 )
