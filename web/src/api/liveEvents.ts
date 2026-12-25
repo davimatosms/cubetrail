@@ -89,6 +89,9 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
     case "schedule.created":
       for (const queryKey of [queryKeys.schedules, queryKeys.threads]) void client.invalidateQueries({ queryKey });
       return;
+    case "pages.updated":
+      void client.invalidateQueries({ queryKey: queryKeys.pages });
+      return;
     case "schedule.run":
       void client.invalidateQueries({ queryKey: queryKeys.schedules });
       void client.invalidateQueries({ queryKey: queryKeys.activity });

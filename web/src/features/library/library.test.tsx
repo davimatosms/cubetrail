@@ -49,3 +49,23 @@ it("mostra na conversa o arquivo que o agente fez", async () => {
   const panel = screen.getByRole("complementary", { name: "Preview of report.md" });
   await waitFor(() => expect(within(panel).getByRole("heading", { name: "Launch week" })).toBeInTheDocument());
 });
+
+it("abre uma página, leva à conversa e apaga depois de confirmar", async () => {
+  const page = { id: "p1", title: "Weekly status", content: "## Done\n\nFour tasks.", agent_id: "coder", owner_id: "coder", thread_id: "t1", updated_at: "2026-01-01T12:00:00Z" };
+  let pages = [page];
+  const server = new FakeServer()
+    .on("GET /api/files", { files: [], next_before: 0 })
+    .on("GET /api/pages", () => ({ pages }))
+    .on("DELETE /api/pages/p1", () => {
+      pages = [];
+    });
+  const user = renderApp(server, "/library");
+  await user.click(await screen.findByRole("button", { name: /Weekly status/ }));
+  const panel = screen.getByRole("complementary", { name: "Page Weekly status" });
+  expect(within(panel).getByRole("heading", { name: "Done" })).toBeInTheDocument();
+  expect(within(panel).getByRole("link", { name: "Conversation" })).toHaveAttribute("href", "/agents/coder/conversations/t1");
+  await user.click(within(panel).getByRole("button", { name: "Delete" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+  expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument();
+  expect(screen.queryByRole("complementary", { name: "Page Weekly status" })).not.toBeInTheDocument();
+});

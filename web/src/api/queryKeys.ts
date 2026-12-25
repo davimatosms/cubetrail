@@ -23,6 +23,7 @@ export const queryKeys = {
   ollamaModels: ["ollama", "models"],
   activity: ["activity"],
   createdFiles: ["created-files"],
+  pages: ["pages"],
   connections: ["connections"],
   skills: ["skills"],
   appCatalog: ["app-catalog"],

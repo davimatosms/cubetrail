@@ -85,7 +85,7 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}, tools.AskUser{}, createSchedule{r}}, r.subtaskTools(complexity, settings, limits)...)
+	own := append([]tools.Tool{tools.WriteTodos{Save: r.saveTodos}, tools.AskUser{}, createSchedule{r}, tools.SavePage{Store: r.Store, Changed: r.pagesChanged}, tools.ReadPages{Store: r.Store}}, r.subtaskTools(complexity, settings, limits)...)
 	if current, err := r.Store.Thread(ctx, thread.ID); err != nil {
 		return "", err
 	} else if current.PlanMode {
@@ -284,6 +284,8 @@ func (r *Runner) SetPlanMode(ctx context.Context, threadID string, on bool) erro
 	r.publish(events.PlanModeChanged, threadID, events.PlanModePayload{PlanMode: on})
 	return nil
 }
+
+func (r *Runner) pagesChanged() { r.publish(events.PagesUpdated, "", struct{}{}) }
 
 func (r *Runner) saveTodos(ctx context.Context, threadID string, todos []domain.Todo) error {
 	if err := r.Store.SaveTodos(ctx, threadID, todos); err != nil {

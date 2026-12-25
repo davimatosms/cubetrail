@@ -71,6 +71,8 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
 | `GET /api/files` | Arquivos feitos pelos agentes, do mais novo ao mais antigo. `agent_id` filtra. Envie `next_before` em `before` para continuar; zero é o fim |
+| `GET /api/pages` | Relatórios que os agentes mantêm, com o texto em `content`. `thread_id` fica vazio quando a conversa foi apagada |
+| `DELETE /api/pages/{id}` | Apaga a página |
 | `GET /api/agents/{id}/vision` | `model`, `images` e `pdfs`: o que o modelo do agente consegue abrir |
 | `POST /api/threads/{id}/rewind` | Volta para antes de `{message_id}`, uma mensagem da pessoa: ela e as seguintes são apagadas. Os arquivos do projeto não mudam |
 | `POST /api/threads/{id}/branch` | Cria outra conversa com o que veio antes de `{message_id}` |
@@ -220,6 +222,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `approval.resolved` | A aprovação, com o novo `status` |
 | `schedule.created` | Um agente agendou uma tarefa, depois da confirmação |
 | `schedule.run` | `task_id`, `run_id`, `status`, `next_run_at` |
+| `pages.updated` | Uma página foi salva ou apagada. Leia a lista de novo |
 | `ollama.download` | `model`, `status`, `completed_bytes`, `total_bytes`, `error` |
 | `agent.error` | `agent_id`, `reason` |
 | `command.error` | `command`, `message`. Só para quem enviou o comando |

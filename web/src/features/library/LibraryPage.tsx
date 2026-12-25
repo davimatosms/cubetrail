@@ -2,6 +2,7 @@ import { FileText } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { buildAttachmentUrl, useCreatedFiles } from "../../api/attachments";
+import { usePages } from "../../api/pages";
 import { useAgents } from "../../api/conversations";
 import type { Agent } from "../../domain/agent";
 import { describeAttachment, isImage, type CreatedFile } from "../../domain/attachment";
@@ -13,6 +14,8 @@ import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
 import { Select } from "../../shared/ui/Select";
 import { FilePreviewPanel } from "./FilePreviewPanel";
+import { PagesSection } from "./PagesSection";
+import { ReportPanel } from "./ReportPanel";
 
 export function LibraryPage() {
   const { data: agents = [] } = useAgents();
@@ -20,12 +23,16 @@ export function LibraryPage() {
   const [opened, setOpened] = useState<CreatedFile | null>(null);
   const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useCreatedFiles(agentId);
   const files = data?.pages.flatMap((page) => page.files) ?? [];
+  const { data: allReports = [], error: reportsError } = usePages();
+  const [reportId, setReportId] = useState<string>();
+  const reports = allReports.filter((report) => !agentId || report.agent_id === agentId);
+  const report = allReports.find(({ id }) => id === reportId);
 
   return (
     <>
       <Page
         title="Library"
-        description="Files your agents made, newest first."
+        description="What your agents made, newest first."
         action={
           <Select aria-label="Filter by agent" value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-44">
             <option value="">All agents</option>
@@ -37,13 +44,25 @@ export function LibraryPage() {
           </Select>
         }
       >
-        {error && <ErrorNotice error={error} />}
-        {data && files.length === 0 && (
+        {(error ?? reportsError) && <ErrorNotice error={error ?? reportsError} />}
+        {reports.length > 0 && (
+          <PagesSection
+            pages={reports}
+            agents={agents}
+            openedId={report?.id}
+            onOpen={(id) => {
+              setOpened(null);
+              setReportId(id);
+            }}
+          />
+        )}
+        {reports.length > 0 && files.length > 0 && <h2 className="mb-3 font-semibold">Files</h2>}
+        {data && files.length === 0 && reports.length === 0 && (
           <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nothing here yet. Ask an agent for a report, a page or an image.</p>
         )}
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
           {files.map((file) => (
-            <LibraryCard key={file.id} file={file} agent={agents.find(({ id }) => id === file.agent_id)} isOpen={file.id === opened?.id} onOpen={() => setOpened(file)} />
+            <LibraryCard key={file.id} file={file} agent={agents.find(({ id }) => id === file.agent_id)} isOpen={file.id === opened?.id} onOpen={() => { setReportId(undefined); setOpened(file); }} />
           ))}
         </ul>
         {hasNextPage && (
@@ -53,6 +72,7 @@ export function LibraryPage() {
         )}
       </Page>
       {opened && <FilePreviewPanel key={opened.id} file={opened} onClose={() => setOpened(null)} />}
+      {report && <ReportPanel key={report.id} page={report} onClose={() => setReportId(undefined)} />}
     </>
   );
 }

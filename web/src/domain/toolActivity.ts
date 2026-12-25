@@ -9,6 +9,8 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   fs_write: (target) => `Wrote ${target}`,
   fs_edit: (target) => `Changed ${target}`,
   file_show: (target) => `Showed ${target}`,
+  page_save: () => "Saved a page in the library",
+  page_read: () => "Read the pages",
   shell_exec: (target) => `Ran ${target}`,
   shell_output: () => "Checked a background command",
   shell_stop: () => "Stopped a background command",

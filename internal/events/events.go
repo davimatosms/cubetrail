@@ -35,6 +35,7 @@ const (
 	OllamaDownload    Type = "ollama.download"
 	ScheduleRun       Type = "schedule.run"
 	ScheduleCreated   Type = "schedule.created" // By an agent, after the user confirmed.
+	PagesUpdated      Type = "pages.updated"
 	AgentError        Type = "agent.error"
 	CommandError      Type = "command.error"
 )

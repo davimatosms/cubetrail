@@ -64,7 +64,7 @@ func TestCompactionKeepsToolResultsWithTheirCall(t *testing.T) {
 
 func TestLongHistoryIsSummarizedOnce(t *testing.T) {
 	summaries, failSummary := 0, true
-	f := newFixture(t, sizedModel{19_500, func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
+	f := newFixture(t, sizedModel{20_000, func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
 		if request.Messages[0].Content != summaryInstructions {
 			last := request.Messages[len(request.Messages)-1].Content
 			return llm.Response{Text: "respondi " + last}, nil
