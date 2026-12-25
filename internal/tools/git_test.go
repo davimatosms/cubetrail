@@ -3,6 +3,7 @@ package tools
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -147,6 +148,7 @@ func TestPushAlwaysAsksAndSendsTheApprovedCommit(t *testing.T) {
 	for command, want := range map[string]bool{"git push": true, "cd x && git -C . push -f": true, "git status; echo push": false, "ls": false,
 		"rm -rf x": true, "ls && /bin/rm x": true, "sudo ls": true, "find . -delete": true, "git reset --hard HEAD~1": true, "git clean -fd": true,
 		"npm run confirm": false, "git reset x": false, "ls form": false} {
+		want = want || runtime.GOOS != "darwin" // Only macOS confines commands.
 		call, err := prepare(t, protectedCommand(t), scope, args{"command": command})
 		if err != nil || call.NeedsApproval(scope.Agent) != want {
 			t.Errorf("%s: needs approval = %v, %v", command, !want, err)

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -49,7 +50,11 @@ func TestEveryConnectionHasSafetyPragmas(t *testing.T) {
 }
 
 func TestMigrationsRunOnceAndResume(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "pasta com espaço #1?", "ade.db")
+	folder := "pasta com espaço #1?"
+	if runtime.GOOS == "windows" {
+		folder = "pasta com espaço #1" // Windows refuses the question mark.
+	}
+	path := filepath.Join(t.TempDir(), folder, "ade.db")
 	if err := os.Mkdir(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}

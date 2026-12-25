@@ -15,7 +15,11 @@ func TestLoadPrefersFlagsOverEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (Config{DataDir: "/from-env", Port: 6000, LogLevel: slog.LevelDebug, OllamaURL: defaultOllamaURL}); cfg != want {
+	dataDir, err := filepath.Abs("/from-env") // Windows adds the drive.
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (Config{DataDir: dataDir, Port: 6000, LogLevel: slog.LevelDebug, OllamaURL: defaultOllamaURL}); cfg != want {
 		t.Fatalf("got %+v, want %+v", cfg, want)
 	}
 }

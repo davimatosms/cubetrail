@@ -12,6 +12,16 @@ import (
 // Shell returns the program and the arguments that run a command line.
 func Shell(command string) (string, []string) { return "/bin/sh", []string{"-c", command} }
 
+// Program prepares a command line that talks through its input and output, in a group of its own.
+func Program(line string) *exec.Cmd {
+	command := exec.Command("/bin/sh", "-c", line)
+	Group(command)
+	return command
+}
+
+// KillBeforeClose does nothing here, because KillLeftovers still finds the children afterwards.
+func KillBeforeClose(*exec.Cmd) {}
+
 // Group puts the command in a group of its own, so that its children can end with it.
 func Group(command *exec.Cmd) { command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} }
 

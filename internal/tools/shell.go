@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -54,7 +55,7 @@ type CommandDetails struct {
 func (RunCommand) Spec() Spec {
 	return Spec{
 		Name:    "shell_exec",
-		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands. Nothing keeps running after it ends, unless background is true: use it for servers and watchers, then follow them with shell_output and end them with shell_stop. Commands only write inside the project, and cannot reach credentials or other programs. If that blocks something the task really needs, call again with unprotected and the reason, and the user will decide",
+		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands. Nothing keeps running after it ends, unless background is true: use it for servers and watchers, then follow them with shell_output and end them with shell_stop. Commands only write inside the project, and cannot reach credentials or other programs. If that blocks something the task really needs, call again with unprotected and the reason, and the user will decide" + shellNote(),
 		Schema: json.RawMessage(`{"type":"object","properties":{
 			"command":{"type":"string"},
 			"timeout_seconds":{"type":"integer","description":"Default 120, maximum 600. Ignored in the background"},
@@ -63,6 +64,14 @@ func (RunCommand) Spec() Spec {
 			"reason":{"type":"string","description":"One short sentence for the user: why it needs full access"}},"required":["command"]}`),
 		Core: true,
 	}
+}
+
+// shellNote tells the model which language to write, when it is not the usual one.
+func shellNote() string {
+	if runtime.GOOS == "windows" {
+		return ". This computer runs Windows: write the command for PowerShell"
+	}
+	return ""
 }
 
 // Prepare implements Tool.

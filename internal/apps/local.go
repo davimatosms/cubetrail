@@ -165,12 +165,10 @@ func startLocal(ctx context.Context, connection domain.Connection, variables []s
 	if err != nil {
 		return nil, err
 	}
-	program, arguments := process.Shell(connection.Command)
-	command := exec.Command(program, arguments...)
+	// A group of its own lets what the program starts end together with it.
+	command := process.Program(connection.Command)
 	command.Dir = home
 	command.Env = append(withUsualPath(tools.SafeEnvironment(os.Environ()), home), slices.DeleteFunc(slices.Clone(variables), func(line string) bool { return line == "" })...)
-	// A group of its own lets what the program starts end together with it.
-	process.Group(command)
 	errorOutput := &firstBytes{limit: maxLocalErrors}
 	command.Stderr = errorOutput
 
@@ -212,6 +210,9 @@ func (s *localServer) hasEnded() bool {
 }
 
 func (s *localServer) stop() {
+	if !s.hasEnded() {
+		process.KillBeforeClose(s.command)
+	}
 	_ = s.session.Close()
 	s.cancel()
 	process.KillLeftovers(s.command)

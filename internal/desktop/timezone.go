@@ -3,7 +3,6 @@ package desktop
 import (
 	"errors"
 	"os"
-	"strings"
 	"time"
 )
 
@@ -11,11 +10,7 @@ import (
 func TimeZone() (string, error) {
 	name := os.Getenv("TZ")
 	if name == "" {
-		target, err := os.Readlink("/etc/localtime")
-		if err != nil {
-			return "", errors.New("could not find the time zone of this computer")
-		}
-		_, name, _ = strings.Cut(target, "zoneinfo/")
+		name = systemTimeZone()
 	}
 	if _, err := time.LoadLocation(name); err != nil || name == "" || name == "Local" {
 		return "", errors.New("could not find the time zone of this computer")

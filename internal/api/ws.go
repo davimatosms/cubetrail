@@ -31,6 +31,9 @@ func (s *Server) serveWebSocket(w http.ResponseWriter, r *http.Request) {
 	// Counted before the upgrade, while Shutdown still waits for this request.
 	s.sockets.Add(1)
 	defer s.sockets.Done()
+	// Before the upgrade, so that the client gets every event from the moment it is connected.
+	subscription := s.hub.Subscribe()
+	defer subscription.Cancel()
 	// The guard already checked the origin, with stricter rules than this library.
 	socket, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 	if err != nil {
@@ -39,8 +42,6 @@ func (s *Server) serveWebSocket(w http.ResponseWriter, r *http.Request) {
 	defer socket.CloseNow()
 	socket.SetReadLimit(maxBodyBytes)
 
-	subscription := s.hub.Subscribe()
-	defer subscription.Cancel()
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 

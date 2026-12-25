@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -50,7 +51,7 @@ func newLocalManager(t *testing.T) (*Manager, *memory.Store, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return manager, store, "'" + program + "'"
+	return manager, store, `"` + program + `"`
 }
 
 func TestLocalAppStaysOpenAndComesBackAfterItFails(t *testing.T) {
@@ -97,11 +98,15 @@ func TestLocalAppStaysOpenAndComesBackAfterItFails(t *testing.T) {
 
 func TestLocalAppRefusals(t *testing.T) {
 	manager, store, _ := newLocalManager(t)
+	failing := `echo "failed with $DEMO_KEY" >&2; exit 1`
+	if runtime.GOOS == "windows" {
+		failing = `echo failed with %DEMO_KEY% 1>&2& exit 1`
+	}
 	for name, test := range map[string]struct{ command, variables, message string }{
 		"no command":     {" ", "", "command"},
 		"two lines":      {"a\nb", "", "command"},
 		"bad variable":   {"true", "not a variable", "NAME=value"},
-		"shows no value": {`echo "failed with $DEMO_KEY" >&2; exit 1`, "DEMO_KEY=hidden-value", "failed with [hidden]"},
+		"shows no value": {failing, "DEMO_KEY=hidden-value", "failed with [hidden]"},
 	} {
 		if _, err := manager.ConnectLocal(t.Context(), "Demo", test.command, test.variables, false); err == nil || !strings.Contains(err.Error(), test.message) || strings.Contains(err.Error(), "hidden-value") {
 			t.Errorf("%s: got %v", name, err)

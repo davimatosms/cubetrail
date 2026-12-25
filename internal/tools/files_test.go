@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -47,7 +48,9 @@ func use(t *testing.T, tool Tool, scope Scope, arguments any) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if call.NeedsApproval(scope.Agent) {
+	// Outside macOS nothing confines a command, so all of them ask.
+	_, isCommand := tool.(RunCommand)
+	if call.NeedsApproval(scope.Agent) && (!isCommand || runtime.GOOS == "darwin") {
 		t.Fatalf("%s %v needs approval", tool.Spec().Name, arguments)
 	}
 	return call.Run(t.Context())

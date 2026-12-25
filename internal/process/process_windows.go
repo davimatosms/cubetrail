@@ -10,10 +10,23 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// Shell returns the program and the arguments that run a command line.
+// Shell returns the program and the arguments that run a command line. The policy is only for this
+// process: without it, PowerShell refuses npm and npx, which are scripts.
 func Shell(command string) (string, []string) {
-	return "powershell.exe", []string{"-NoProfile", "-NonInteractive", "-Command", command}
+	return "powershell.exe", []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command}
 }
+
+// Program prepares a command line that talks through its input and output. It uses cmd, because
+// PowerShell can change what passes through it.
+func Program(line string) *exec.Cmd {
+	command := exec.Command("cmd.exe")
+	Group(command)
+	command.SysProcAttr.CmdLine = `cmd.exe /d /s /c "` + line + `"` // Go escapes quotes in a way that cmd does not read.
+	return command
+}
+
+// KillBeforeClose ends the children while the shell that started them still runs. Later they cannot be found.
+func KillBeforeClose(command *exec.Cmd) { _ = Kill(command) }
 
 // Group keeps the command away from the console of CubeTrail.
 func Group(command *exec.Cmd) {

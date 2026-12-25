@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -61,6 +62,7 @@ func fakeOllama(t *testing.T) *httptest.Server {
 
 // app is the real program, running as the user would run it.
 type app struct {
+	input   io.Closer
 	t       *testing.T
 	process *exec.Cmd
 	output  *lockedBuffer
@@ -73,9 +75,14 @@ var sessionAddress = regexp.MustCompile(`(http://127\.0\.0\.1:\d+)/auth\?token=(
 
 func startApp(t *testing.T, binary, dataDir, ollamaURL string) *app {
 	t.Helper()
-	a := &app{t: t, process: exec.Command(binary, "-data-dir", dataDir, "-port", "0"), output: &lockedBuffer{}}
+	a := &app{t: t, process: exec.Command(binary, "-data-dir", dataDir, "-port", "0", "-stop-with-input"), output: &lockedBuffer{}}
 	a.process.Env = append(os.Environ(), "CUBETRAIL_OLLAMA_URL="+ollamaURL)
 	a.process.Stdout, a.process.Stderr = a.output, a.output
+	input, err := a.process.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.input = input
 	if err := a.process.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +105,11 @@ func startApp(t *testing.T, binary, dataDir, ollamaURL string) *app {
 // stop asks the program to quit and checks that it ends well.
 func (a *app) stop() {
 	a.t.Helper()
-	if err := a.process.Process.Signal(syscall.SIGTERM); err != nil {
+	ask := func() error { return a.process.Process.Signal(syscall.SIGTERM) }
+	if runtime.GOOS == "windows" {
+		ask = a.input.Close // Windows has no such signal.
+	}
+	if err := ask(); err != nil {
 		a.t.Fatal(err)
 	}
 	ended := make(chan error, 1)
@@ -187,6 +198,9 @@ func TestWholeProgram(t *testing.T) {
 		t.Skip("compiles the program")
 	}
 	binary := filepath.Join(t.TempDir(), "ade")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
 	if output, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, output)
 	}

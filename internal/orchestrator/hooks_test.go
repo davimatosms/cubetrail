@@ -51,8 +51,12 @@ func TestHookBlocksTheAction(t *testing.T) {
 func TestHooksReceiveTheAction(t *testing.T) {
 	f, runs := newRuledFixture(t, tools.RiskNone)
 	seen := filepath.Join(t.TempDir(), "seen")
-	addHook(t, f, domain.HookBefore, "*", "cat >> '"+seen+"'; echo >> '"+seen+"'")
-	addHook(t, f, domain.HookAfter, "*", "cat >> '"+seen+"'; echo lint failed; exit 1")
+	save := "cat >> '" + seen + "'; echo >> '" + seen + "'"
+	if runtime.GOOS == "windows" {
+		save = "[IO.File]::AppendAllText('" + seen + "', [Console]::In.ReadToEnd() + [char]10)"
+	}
+	addHook(t, f, domain.HookBefore, "*", save)
+	addHook(t, f, domain.HookAfter, "*", save+"; echo 'lint failed'; exit 1")
 	f.send(t, "go")
 	f.waitUntilIdle(t)
 	content, err := os.ReadFile(seen)

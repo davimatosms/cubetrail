@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -35,7 +36,7 @@ func TestWriteShowsTheDiffAndKeepsPermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(filepath.Join(scope.Dir, "run.sh"))
-	if err != nil || info.Mode().Perm() != 0o775 || readProjectFile(t, scope, "run.sh") != "echo 2\n" {
+	if err != nil || (info.Mode().Perm() != 0o775 && runtime.GOOS != "windows") || readProjectFile(t, scope, "run.sh") != "echo 2\n" {
 		t.Fatalf("mode=%v err=%v", info.Mode(), err)
 	}
 	if _, err := use(t, WriteFile{}, scope, args{"path": "a/b/novo.txt", "content": "oi"}); err != nil || readProjectFile(t, scope, "a/b/novo.txt") != "oi" {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -29,7 +30,8 @@ func TestOpenAllowsOnlyOneOwner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o700 {
+	// Windows has no such mode: there, the folder of the user already keeps the others out.
+	if info.Mode().Perm() != 0o700 && runtime.GOOS != "windows" {
 		t.Fatalf("data folder is readable by others: %v", info.Mode().Perm())
 	}
 }

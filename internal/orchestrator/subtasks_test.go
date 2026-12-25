@@ -48,7 +48,7 @@ func (f *fixture) useRepository(t *testing.T) string {
 	if err := os.WriteFile(filepath.Join(project, "a.txt"), []byte("old\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"init", "-q"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "start"}} {
+	for _, args := range [][]string{{"init", "-q"}, {"config", "core.autocrlf", "false"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "start"}} {
 		if _, err := git.Run(t.Context(), project, args...); err != nil {
 			t.Fatal(err)
 		}
