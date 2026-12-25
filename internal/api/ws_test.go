@@ -4,17 +4,27 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/davimatosms/cubetrail/internal/events"
+	"github.com/davimatosms/cubetrail/internal/memory"
 )
 
 // serveOnLocalPort runs the real server, so the shutdown path is tested too.
 func serveOnLocalPort(t *testing.T, server *Server) (address string, stop func()) {
 	t.Helper()
+	if server.store == nil {
+		store, err := memory.Open(t.Context(), filepath.Join(t.TempDir(), "ade.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { store.Close() })
+		server.store = store
+	}
 	listener, err := Listen(0)
 	if err != nil {
 		t.Fatal(err)

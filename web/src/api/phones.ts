@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PairingCode, PhoneAccess } from "../domain/phone";
+import type { PairingCode, PairingQR, PhoneAccess } from "../domain/phone";
 import { request } from "./client";
 import { queryKeys } from "./queryKeys";
 
-/** Com um código na tela, confere a cada poucos segundos se o celular já entrou. */
-export function usePhoneAccess(isPairing: boolean) {
-  return useQuery({ queryKey: queryKeys.phones, queryFn: () => request<PhoneAccess>("GET", "/phone"), refetchInterval: isPairing ? 3000 : false });
+/** Com um código na tela, ou à espera do servidor de passagem, confere a cada poucos segundos. */
+export function usePhoneAccess(isWaiting: (access: PhoneAccess) => boolean) {
+  return useQuery({ queryKey: queryKeys.phones, queryFn: () => request<PhoneAccess>("GET", "/phone"), refetchInterval: ({ state }) => (state.data && isWaiting(state.data) ? 3000 : false) });
 }
 
 export function useSetPhoneAccess() {
@@ -14,6 +14,18 @@ export function useSetPhoneAccess() {
     mutationFn: (enabled: boolean) => request<PhoneAccess>("PUT", "/phone", { enabled }),
     onSuccess: (access) => client.setQueryData(queryKeys.phones, access),
   });
+}
+
+export function useSetPhoneRelay() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (address: string) => request<PhoneAccess>("PUT", "/phone/relay", { address }),
+    onSuccess: (access) => client.setQueryData(queryKeys.phones, access),
+  });
+}
+
+export function useCreatePairingQR() {
+  return useMutation({ mutationFn: () => request<PairingQR>("POST", "/phone/qr") });
 }
 
 export function useCreatePairingCode() {

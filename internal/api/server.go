@@ -25,6 +25,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/ollama"
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 	"github.com/davimatosms/cubetrail/internal/scheduler"
+	"github.com/davimatosms/cubetrail/internal/secrets"
 	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tailscale"
 	"github.com/davimatosms/cubetrail/internal/tools"
@@ -89,6 +90,7 @@ type Server struct {
 	commands map[string]commandHandler
 
 	phones         phoneAccess
+	relay          phoneRelay
 	choosingFolder sync.Mutex // Only one chooser at a time.
 	sockets        sync.WaitGroup
 }
@@ -119,6 +121,7 @@ func NewServer(options Options) *Server {
 		openBrowser: desktop.OpenBrowser,
 		dataDir:     options.DataDir,
 		phones:      phoneAccess{network: tailscale.Client{}, port: options.PhonePort},
+		relay:       phoneRelay{vault: secrets.NewVault("CubeTrail")},
 	}
 	server.commands = map[string]commandHandler{
 		"user.message":      server.sendUserMessage,
@@ -214,6 +217,10 @@ func Listen(port int) (net.Listener, error) {
 // Serve answers requests until ctx ends, then waits for the ones in progress. The phones have
 // their own listener, which may be nil.
 func (s *Server) Serve(ctx context.Context, listener, phoneListener net.Listener) error {
+	if err := s.connectRelay(ctx); err != nil {
+		s.logger.Warn("the phones paired by QR code cannot connect", "error", err)
+	}
+	defer s.relay.close()
 	servers := []*http.Server{s.newHTTPServer(s.Handler())}
 	failed := make(chan error, 2)
 	go func() { failed <- servers[0].Serve(listener) }()

@@ -1,11 +1,11 @@
 import { FileText, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { buildAttachmentUrl } from "../../api/attachments";
+import { useAttachmentUrl } from "../../api/useAttachmentUrl";
 import { describeAttachment, describeFile, isImage, type Attachment } from "../../domain/attachment";
 
 /** Um arquivo que já faz parte da conversa. */
 export function SentAttachment({ attachment }: { attachment: Attachment }) {
-  const url = buildAttachmentUrl(attachment.id);
+  const url = useAttachmentUrl(attachment.id);
   if (isImage(attachment.media_type)) {
     return (
       <a href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line">
@@ -25,12 +25,16 @@ export function ShownFile({ file, onOpen }: { file: Attachment; onOpen: () => vo
   return (
     <button type="button" onClick={onOpen} aria-label={`Open ${file.name}`} className="block max-w-full rounded-xl text-left hover:brightness-125">
       {isImage(file.media_type) ? (
-        <img src={buildAttachmentUrl(file.id)} alt={file.name} className="max-h-72 min-h-12 max-w-full rounded-xl border border-line object-contain" />
+        <ShownImage file={file} />
       ) : (
         <FileCard name={file.name} note={describeAttachment(file)} />
       )}
     </button>
   );
+}
+
+function ShownImage({ file }: { file: Attachment }) {
+  return <img src={useAttachmentUrl(file.id)} alt={file.name} className="max-h-72 min-h-12 max-w-full rounded-xl border border-line object-contain" />;
 }
 
 /** Um arquivo escolhido, antes do envio. */

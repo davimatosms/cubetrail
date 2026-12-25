@@ -198,11 +198,13 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | Rota | O que faz |
 |---|---|
 | `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version` e `url`. Consulta o GitHub no máximo uma vez por dia, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
-| `GET /api/phone` | `host`, o endereço na rede privada, e `phones` pareados. `host` vazio é acesso desligado |
+| `GET /api/phone` | `phones` pareados, com `connected`; `relay`, com `address` e `connected`; e `host`, o endereço no Tailscale. `address` ou `host` vazio é aquele caminho desligado |
+| `PUT /api/phone/relay` | Servidor de passagem dos celulares: `{address}`, com `https://`. Vazio desliga |
+| `POST /api/phone/qr` | QR code de pareamento, com `rows` (linhas de `0` e `1`) e `expires_at`. Vale uma vez, por 5 minutos. O endereço dele leva a chave do celular depois do `#`, que o navegador não envia ao servidor |
 | `PUT /api/phone` | Liga ou desliga: `{enabled}`. Ligar pede ao Tailscale para oferecer a porta dos celulares só aos aparelhos da pessoa |
 | `POST /api/phone/code` | Código de pareamento, com `url` e `expires_at`. Vale uma vez, por 5 minutos e até 5 tentativas |
 | `DELETE /api/phones/{id}` | Tira o acesso do celular e encerra o que ele tem aberto |
-| `POST /api/pair` | Só na porta dos celulares: `{code, name}` |
+| `POST /api/pair` | Só na porta dos celulares: `{code, name}`. Pelo QR code, só `{name}`, dentro do canal cifrado |
 | `GET /api/settings` | Lê |
 | `PATCH /api/settings` | Muda `project_dir`, `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
 | `GET /api/health` | Diz se o servidor está no ar |

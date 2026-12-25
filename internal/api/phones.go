@@ -27,9 +27,9 @@ const (
 )
 
 // phoneRoutes is all that a phone reaches. Settings, permissions, agents, apps and files of
-// the project stay on the computer, and so does every route added later.
+// the project stay on the computer, and so does every route added later. The WebSocket is apart,
+// because the relay carries events by itself.
 var phoneRoutes = []string{
-	"GET /api/ws",
 	"GET /api/onboarding",
 	"GET /api/version",
 	"GET /api/agents",
@@ -140,11 +140,23 @@ func (p *phoneAccess) disconnect(phoneID string) {
 	}
 }
 
+func (p *phoneAccess) isConnected(phoneID string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.sockets[phoneID]) > 0
+}
+
+type listedPhone struct {
+	domain.Phone
+	Connected bool `json:"connected"`
+}
+
 func (s *Server) registerPhoneRoutes() {
 	s.handle("GET /api/phone", s.phoneStatus)
 	s.handle("PUT /api/phone", s.setPhoneAccess)
 	s.handle("POST /api/phone/code", s.createPairingCode)
 	s.handle("DELETE /api/phones/{id}", s.deletePhone)
+	s.registerPhoneRelayRoutes()
 }
 
 func (s *Server) phoneStatus(w http.ResponseWriter, r *http.Request) error {
@@ -156,7 +168,14 @@ func (s *Server) phoneStatus(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"host": settings.PhoneHost, "phones": phones})
+	listed := make([]listedPhone, len(phones))
+	for i, phone := range phones {
+		listed[i] = listedPhone{Phone: phone, Connected: s.phones.isConnected(phone.ID)}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"host": settings.PhoneHost, "phones": listed,
+		"relay": map[string]any{"address": settings.RelayAddress, "connected": settings.RelayAddress != "" && s.relay.state()},
+	})
 	return nil
 }
 
@@ -211,18 +230,28 @@ func (s *Server) deletePhone(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.phones.disconnect(r.PathValue("id"))
+	if err := s.relay.vault.Delete(phoneSecretPrefix + r.PathValue("id")); err != nil {
+		s.logger.Warn("the secret of a removed phone is still in the vault", "error", err)
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
 
-// PhoneHandler answers the port that Tailscale offers to the phones.
-func (s *Server) PhoneHandler() http.Handler {
+// phoneMux sends what a phone may do to the handler, and refuses the rest.
+func (s *Server) phoneMux(handler http.HandlerFunc) *http.ServeMux {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/pair", s.answer(s.pairPhone))
 	for _, route := range phoneRoutes {
-		mux.HandleFunc(route, s.answer(s.servePhone))
+		mux.HandleFunc(route, handler)
 	}
 	mux.HandleFunc("/api/", s.answer(func(http.ResponseWriter, *http.Request) error { return errPhoneRoute }))
+	return mux
+}
+
+// PhoneHandler answers the port that Tailscale offers to the phones.
+func (s *Server) PhoneHandler() http.Handler {
+	mux := s.phoneMux(s.answer(s.servePhone))
+	mux.HandleFunc("GET /api/ws", s.answer(s.servePhone))
+	mux.HandleFunc("POST /api/pair", s.answer(s.pairPhone))
 	mux.HandleFunc("/auth", s.answer(func(http.ResponseWriter, *http.Request) error { return errPhoneRoute }))
 	mux.Handle("/", s.mux) // The interface, which has no data of the user.
 	return s.recoverPanics(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -259,6 +288,14 @@ func (s *Server) checkPhoneOrigin(r *http.Request) error {
 	return nil
 }
 
+func phoneName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > maxPhoneName {
+		return "", &domain.ValidationError{Field: "name", Message: "enter a name of up to 60 characters"}
+	}
+	return name, nil
+}
+
 func (s *Server) pairPhone(w http.ResponseWriter, r *http.Request) error {
 	var request struct {
 		Code string `json:"code"`
@@ -267,9 +304,9 @@ func (s *Server) pairPhone(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &request); err != nil {
 		return err
 	}
-	name := strings.TrimSpace(request.Name)
-	if name == "" || len(name) > maxPhoneName {
-		return &domain.ValidationError{Field: "name", Message: "enter a name of up to 60 characters"}
+	name, err := phoneName(request.Name)
+	if err != nil {
+		return err
 	}
 	if !s.phones.useCode(request.Code) {
 		return errWrongCode

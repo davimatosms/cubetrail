@@ -26,7 +26,9 @@ type Settings struct {
 	// ReviewerModel checks the risky actions before they run. Zero turns the reviewer off.
 	ReviewerModel ModelChoice `json:"reviewer_model"`
 	// PhoneHost is the private address that paired phones use. Empty turns the access off.
-	PhoneHost       string               `json:"phone_host"`
+	PhoneHost string `json:"phone_host"`
+	// RelayAddress is the server that takes encrypted messages to the phones paired by QR code. Empty turns it off.
+	RelayAddress    string               `json:"relay_address"`
 	MaxSteps        int                  `json:"max_steps"`         // For new agents.
 	TurnTokenBudget int                  `json:"turn_token_budget"` // Shared by the agents of one turn.
 	ToolOutputLimit int                  `json:"tool_output_limit"` // In characters.

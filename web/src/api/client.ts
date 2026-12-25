@@ -1,3 +1,5 @@
+import { isRelayed, requestFromComputer } from "./relay";
+
 /** Erro com uma mensagem que pode ser mostrada à pessoa. */
 export class ApiError extends Error {
   constructor(
@@ -32,6 +34,12 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 async function sendForText(path: string, init: RequestInit): Promise<string> {
+  if (isRelayed()) {
+    const answer = await requestFromComputer(init.method ?? "GET", `/api${path}`, typeof init.body === "string" ? init.body : undefined);
+    const text = new TextDecoder().decode(answer.body);
+    if (!answer.ok) throw readError(text);
+    return text;
+  }
   let response: Response;
   try {
     response = await fetch(`/api${path}`, init);

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/davimatosms/cubetrail/internal/events"
 )
 
 const (
@@ -103,11 +102,7 @@ func (s *Server) readCommands(ctx context.Context, socket *websocket.Conn, repli
 		if err == nil {
 			continue
 		}
-		reply := events.Encode(events.Event{
-			Type:     events.CommandError,
-			ThreadID: command.ThreadID,
-			Payload:  events.CommandErrorPayload{Command: command.Type, Message: s.commandErrorMessage(command, err)},
-		})
+		reply := s.commandErrorEvent(command, err)
 		select {
 		case replies <- reply:
 		case <-ctx.Done():

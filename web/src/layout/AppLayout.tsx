@@ -25,6 +25,16 @@ export function AppLayout() {
       </div>
     );
   }
+  if (!agents.data && hasErrorCode(agents.error, "computer_offline")) {
+    return (
+      <div className="flex h-full p-2">
+        <EmptyState title="Computer is offline">
+          <p>Turn it on and open CubeTrail.</p>
+          <p>This page connects by itself.</p>
+        </EmptyState>
+      </div>
+    );
+  }
   if (hasErrorCode(agents.error, "unpaired")) return <Navigate to={ROUTES.pair} replace />;
   if (agents.isPending || onboarding.isPending) return <p role="status" className="sr-only">Loading</p>;
   if (!agents.data) {

@@ -1,10 +1,12 @@
 import { X } from "lucide-react";
-import { buildAttachmentUrl, useAttachmentText } from "../../api/attachments";
+import { useAttachmentText } from "../../api/attachments";
+import { useAttachmentUrl } from "../../api/useAttachmentUrl";
 import { describeAttachment, getFileKind, type Attachment } from "../../domain/attachment";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { MarkdownText } from "../conversation/MarkdownText";
 
 export function FilePreviewPanel({ file, onClose }: { file: Attachment; onClose: () => void }) {
+  const url = useAttachmentUrl(file.id);
   return (
     <aside aria-label={`Preview of ${file.name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <header className="flex items-center gap-3 border-b border-line p-3 pl-6">
@@ -12,7 +14,7 @@ export function FilePreviewPanel({ file, onClose }: { file: Attachment; onClose:
           <span className="block truncate font-semibold">{file.name}</span>
           <span className="block text-[13px] text-ink-muted">{describeAttachment(file)}</span>
         </p>
-        <a href={buildAttachmentUrl(file.id)} download={file.name} className="rounded-full bg-bubble px-5 py-2.5 text-sm font-semibold hover:brightness-125">
+        <a href={url} download={file.name} className="rounded-full bg-bubble px-5 py-2.5 text-sm font-semibold hover:brightness-125">
           Download
         </a>
         <button type="button" onClick={onClose} aria-label="Close preview" className="rounded-lg p-2 text-ink-muted hover:text-ink">
@@ -26,7 +28,7 @@ export function FilePreviewPanel({ file, onClose }: { file: Attachment; onClose:
 
 function FileContent({ file }: { file: Attachment }) {
   const kind = getFileKind(file);
-  const url = buildAttachmentUrl(file.id);
+  const url = useAttachmentUrl(file.id);
   const isText = kind !== "image" && kind !== "pdf";
   const { data: text, error } = useAttachmentText(file.id, isText);
 

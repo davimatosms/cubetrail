@@ -32,7 +32,7 @@ export class FakeServer {
     this.on("GET /api/skills", { skills: [] });
     this.on("GET /api/memory", { content: "" });
     this.on("GET /api/pages", { pages: [] });
-    this.on("GET /api/phone", { host: "", phones: [] });
+    this.on("GET /api/phone", { host: "", phones: [], relay: { address: "", connected: false } });
     this.on("GET /api/hooks", { hooks: [], project: { file: ".cubetrail/hooks.json", status: "none", digest: "", error: "", hooks: [] } });
     this.on("GET /api/version", { version: "", newer: null });
     this.on("GET /api/claude-code", { installed: false, signed_in: false });
