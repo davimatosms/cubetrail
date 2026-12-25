@@ -1,5 +1,6 @@
 // CubeTrail for macOS: a native window around the server shipped inside the app.
 import AppKit
+import ServiceManagement
 import WebKit
 
 private let userShellTimeout: TimeInterval = 5
@@ -68,15 +69,19 @@ private final class Server {
     }
 }
 
-private final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private let server = Server()
     private var window: NSWindow!
     private var webView: WKWebView!
     private var serverPort: Int?
+    private var statusItem: NSStatusItem!
+    private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMenu()
         makeWindow()
+        makeStatusItem()
+        if !wasOpenedAtLogin() { showWindow() }
         do {
             try server.start(onReady: { [weak self] address in
                 self?.serverPort = address.port
@@ -89,8 +94,56 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDe
 
     /// Closing the window keeps agents and schedules running, as in other Mac apps.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        window.makeKeyAndOrderFront(nil)
+        showWindow()
         return true
+    }
+
+    @objc private func showWindow() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// When the Mac opens CubeTrail by itself, the agents start and the window stays closed.
+    private func wasOpenedAtLogin() -> Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEOpenApplication else { return false }
+        return event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    // MARK: Menu bar
+
+    /// The icon shows that the agents are working even with the window closed.
+    private func makeStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "cube", accessibilityDescription: "CubeTrail")
+        let menu = NSMenu()
+        menu.delegate = self
+        loginItem.target = self
+        let open = NSMenuItem(title: "Open CubeTrail", action: #selector(showWindow), keyEquivalent: "")
+        open.target = self
+        [open, .separator(), loginItem, .separator(), NSMenuItem(title: "Quit CubeTrail", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")].forEach(menu.addItem)
+        statusItem.menu = menu
+    }
+
+    /// The user can also change this in System Settings, so it is read each time.
+    func menuWillOpen(_ menu: NSMenu) { loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off }
+
+    @objc private func toggleLoginItem() {
+        do {
+            switch SMAppService.mainApp.status {
+            case .enabled: try SMAppService.mainApp.unregister()
+            case .requiresApproval: SMAppService.openSystemSettingsLoginItems()
+            default:
+                try SMAppService.mainApp.register()
+                if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+            }
+        } catch { showProblem("This option did not change", error) }
+    }
+
+    private func showProblem(_ title: String, _ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = error.localizedDescription
+        alert.runModal()
     }
 
     private func makeWindow() {
@@ -108,8 +161,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDe
         window.contentView = webView
         window.center()
         window.setFrameAutosaveName("main")
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func showFailure(_ output: String) {
@@ -127,7 +178,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDe
     /// Only the local server is shown in the window. Web pages open in the browser.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let address = action.request.url else { return decisionHandler(.cancel) }
-        if address.host == "127.0.0.1", address.port == serverPort { return decisionHandler(.allow) }
+        if address.host == "127.0.0.1", address.port == serverPort { return decisionHandler(action.shouldPerformDownload ? .download : .allow) }
+        if let frame = action.targetFrame, !frame.isMainFrame {
+            // The preview of an HTML file. It has no address of its own and must not open others.
+            return decisionHandler(address.absoluteString == "about:srcdoc" ? .allow : .cancel)
+        }
         openInBrowser(address)
         decisionHandler(.cancel)
     }
@@ -140,6 +195,36 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDe
     private func openInBrowser(_ address: URL) {
         guard address.scheme == "https" || address.scheme == "http" else { return }
         NSWorkspace.shared.open(address)
+    }
+
+    // MARK: Files
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = suggestedFilename
+        panel.beginSheetModal(for: window) { [weak self] answer in
+            guard answer == .OK, let destination = panel.url else { return completionHandler(nil) }
+            do {
+                // The panel already asked about replacing, and WebKit refuses a file that exists.
+                if FileManager.default.fileExists(atPath: destination.path) { try FileManager.default.trashItem(at: destination, resultingItemURL: nil) }
+                completionHandler(destination)
+            } catch {
+                completionHandler(nil)
+                self?.showProblem("The file was not saved", error)
+            }
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if (error as? URLError)?.code != .cancelled { showProblem("The file was not saved", error) }
     }
 
     // MARK: Menu
