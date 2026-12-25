@@ -34,14 +34,23 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
       return (
         <>
           <ToolActivityLine text={item.text} status={item.status} output={item.output} />
-          {item.attachments?.map((attachment) => (
-            <div key={attachment.id} className="max-w-lg self-start">
-              <ShownFile file={attachment} onOpen={() => onPreview(attachment)} />
-            </div>
-          ))}
+          <ShownFiles files={item.attachments} onPreview={onPreview} />
         </>
       );
     case "approval":
-      return <ApprovalCard approval={item.approval} onOpenFiles={onOpenFiles} />;
+      return (
+        <>
+          <ApprovalCard approval={item.approval} onOpenFiles={onOpenFiles} />
+          <ShownFiles files={item.attachments} onPreview={onPreview} />
+        </>
+      );
   }
+}
+
+function ShownFiles({ files = [], onPreview }: { files?: Attachment[]; onPreview: (file: Attachment) => void }) {
+  return files.map((file) => (
+    <div key={file.id} className="max-w-lg self-start">
+      <ShownFile file={file} onOpen={() => onPreview(file)} />
+    </div>
+  ));
 }

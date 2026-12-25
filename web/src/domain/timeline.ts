@@ -10,7 +10,7 @@ export type TimelineItem =
   | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
   | { type: "event"; id: string; text: string; isFailure: boolean }
   | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
-  | { type: "approval"; id: string; approval: Approval };
+  | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] };
 
 export interface TimelineSource {
   messages: Message[];
@@ -70,7 +70,11 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
 /** Os modelos podem repetir o id de uma chamada, então o resultado pertence à última. */
 function finishToolActivity(items: TimelineItem[], result: Message) {
   const activity = items.findLast((item) => item.type === "toolActivity" && item.id === `tool-${result.tool_call_id}`);
-  if (activity?.type !== "toolActivity") return;
+  if (activity?.type !== "toolActivity") {
+    const request = items.findLast((item) => item.type === "approval" && item.approval.tool_call_id === result.tool_call_id);
+    if (request?.type === "approval") request.attachments = result.attachments;
+    return;
+  }
   activity.id = result.id;
   activity.status = result.status === "complete" ? "complete" : "failed";
   activity.output = result.content;

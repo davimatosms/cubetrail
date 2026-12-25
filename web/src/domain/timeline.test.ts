@@ -25,3 +25,13 @@ it("troca a ferramenta pelo pedido de aprovação e mostra o pedido que chegou a
   expect(buildTimeline({ ...source, approvals: [buildApproval()], messages: [] }).map(({ type }) => type)).toEqual(["approval"]);
   expect(buildTimeline({ ...source, approvals: [buildApproval({ status: "expired" })], messages: [] })).toEqual([]);
 });
+
+it("mostra o arquivo criado também quando a ação passou por aprovação", () => {
+  const file = { id: "f1", name: "report.md", media_type: "text/plain", size: 10 };
+  const items = buildTimeline({
+    ...source,
+    approvals: [buildApproval({ status: "approved" })],
+    messages: [buildMessage({ tool_calls: [read] }), buildMessage({ role: "tool", tool_call_id: "c1", content: "ok", attachments: [file] })],
+  });
+  expect(items.at(-1)).toMatchObject({ type: "approval", attachments: [file] });
+});
