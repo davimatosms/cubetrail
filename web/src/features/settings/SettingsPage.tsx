@@ -1,3 +1,4 @@
+import { useVersion } from "../../api/version";
 import { Page } from "../../shared/ui/Page";
 import { AccountsSection } from "../aiProviders/AccountsSection";
 import { DefaultModelsSection } from "./DefaultModelsSection";
@@ -10,6 +11,7 @@ import { ProjectSection } from "./ProjectSection";
 import { SharedMemorySection } from "./SharedMemorySection";
 
 export function SettingsPage() {
+  const version = useVersion().data?.version;
   return (
     <Page title="Settings">
       <div className="grid items-start gap-x-5 gap-y-8 xl:grid-cols-2">
@@ -27,6 +29,7 @@ export function SettingsPage() {
           <NotificationsSection />
         </div>
       </div>
+      {version && <p className="mt-8 text-[13px] text-ink-muted">CubeTrail {version}. Once a day, it asks GitHub if there is a newer version. Nothing about you is sent.</p>}
     </Page>
   );
 }

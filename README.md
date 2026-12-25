@@ -76,6 +76,12 @@ O programa mostra um endereço com a senha da sessão: abra-o no navegador. O bi
 
 Para trabalhar só na interface, deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
 
+### Instalador do Mac
+
+`desktop/macos/build.sh 0.1.0` gera `site/public/download/CubeTrail.dmg`. Sem a assinatura da Apple, o Mac avisa na primeira abertura. Para tirar o aviso, é preciso ter a inscrição no Apple Developer Program e rodar com o nome do certificado em `SIGN_IDENTITY` e o perfil do `notarytool` em `NOTARY_PROFILE`.
+
+O app instalado consulta as versões publicadas no GitHub uma vez por dia e avisa quando há uma mais nova.
+
 ## Organização
 
 ```text

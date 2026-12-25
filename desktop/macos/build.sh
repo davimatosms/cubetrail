@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 version=${1:-0.1.0}
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must look like 1.2.3" >&2; exit 1; }
 minimum=13.0
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -12,7 +13,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
 
 (cd web && npm ci --no-fund --no-audit && npm run build)
 for arch in arm64 amd64; do
-  CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$work/ade-$arch" ./cmd/ade &
+  CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$work/ade-$arch" ./cmd/ade &
 done
 for arch in arm64 x86_64; do
   swiftc -O -target "$arch-apple-macos$minimum" -o "$work/window-$arch" desktop/macos/main.swift &
@@ -46,7 +47,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 PLIST
 
 # "-" signs without an identity: it runs, but macOS warns on the first launch.
-# With an Apple Developer ID, set SIGN_IDENTITY and notarize the image.
+# With an Apple Developer ID, set SIGN_IDENTITY to its name and NOTARY_PROFILE to a profile
+# saved once with: xcrun notarytool store-credentials
 identity=${SIGN_IDENTITY:--}
 options=(--force --sign "$identity")
 [ "$identity" = "-" ] || options+=(--options runtime --timestamp)
@@ -55,4 +57,10 @@ codesign "${options[@]}" "$app"
 codesign --verify --strict --deep "$app"
 ln -s /Applications "$work/image/Applications"
 hdiutil create -quiet -ov -volname CubeTrail -srcfolder "$work/image" -format ULFO site/public/download/CubeTrail.dmg
+if [ -n "${NOTARY_PROFILE:-}" ]; then
+  codesign --force --sign "$identity" --timestamp site/public/download/CubeTrail.dmg
+  xcrun notarytool submit site/public/download/CubeTrail.dmg --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple site/public/download/CubeTrail.dmg # Also works without internet.
+  spctl --assess --type open --context context:primary-signature site/public/download/CubeTrail.dmg
+fi
 ls -lh site/public/download/CubeTrail.dmg

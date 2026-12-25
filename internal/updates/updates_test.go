@@ -1,0 +1,59 @@
+package updates
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestIsNewer(t *testing.T) {
+	for _, test := range []struct {
+		candidate, current string
+		want               bool
+	}{
+		{"0.2.0", "0.1.9", true}, {"0.10.0", "0.9.0", true}, {"1.0.0", "0.99.99", true},
+		{"0.1.0", "0.1.0", false}, {"0.1.0", "0.2.0", false}, {"0.3.0-beta", "0.2.0", false}, {"", "0.1.0", false}, {"0.2", "0.1.0", false},
+	} {
+		if got := isNewer(test.candidate, test.current); got != test.want {
+			t.Errorf("isNewer(%q, %q) = %v", test.candidate, test.current, got)
+		}
+	}
+}
+
+func TestCheckerAsksOnceADay(t *testing.T) {
+	calls, status, answer := 0, http.StatusOK, `{"tag_name":"v0.2.0","html_url":"https://github.com/davimatosms/cubetrail/releases/tag/v0.2.0"}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer server.Close()
+	check := func(current string) (*Release, error, *Checker) {
+		checker := NewChecker(current)
+		checker.address = server.URL
+		release, err := checker.Newer(t.Context())
+		return release, err, checker
+	}
+
+	release, err, checker := check("0.1.0")
+	if err != nil || release == nil || release.Version != "0.2.0" {
+		t.Fatalf("release=%+v err=%v", release, err)
+	}
+	if again, err := checker.Newer(t.Context()); err != nil || again == nil || calls != 1 {
+		t.Fatalf("again=%+v calls=%d err=%v", again, calls, err)
+	}
+	if release, err, _ := check("0.2.0"); err != nil || release != nil {
+		t.Fatalf("same version: %+v, %v", release, err)
+	}
+	if release, err, _ := check(""); err != nil || release != nil || calls != 2 {
+		t.Fatalf("source build: %+v, %v, calls=%d", release, err, calls)
+	}
+	answer = `{"tag_name":"v9.0.0","html_url":"https://attacker.example/x"}`
+	if release, err, _ := check("0.1.0"); err == nil || release != nil {
+		t.Fatalf("accepted another address: %+v", release)
+	}
+	status = http.StatusNotFound
+	if release, err, _ := check("0.1.0"); err != nil || release != nil {
+		t.Fatalf("no releases: %+v, %v", release, err)
+	}
+}

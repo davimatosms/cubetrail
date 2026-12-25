@@ -120,3 +120,10 @@ it("edita a memória da equipe", async () => {
   await user.click(screen.getByRole("button", { name: "Save memory" }));
   await waitFor(() => expect(server.requests).toEqual([{ route: "PUT /api/memory", body: { content: "- Uses tabs!" } }]));
 });
+
+it("mostra a versão instalada e avisa da mais nova", async () => {
+  const url = "https://github.com/davimatosms/cubetrail/releases/tag/v0.2.0";
+  renderApp(new FakeServer().on("GET /api/version", { version: "0.1.0", newer: { version: "0.2.0", url } }), "/settings");
+  expect(await screen.findByRole("link", { name: "Get version 0.2.0" })).toHaveAttribute("href", url);
+  expect(screen.getByText(/CubeTrail 0\.1\.0/)).toBeInTheDocument();
+});

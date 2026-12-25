@@ -1,6 +1,7 @@
-import { Activity, Clock, FolderOpen, Plus, Puzzle, Search, Settings2, type LucideIcon } from "lucide-react";
+import { Activity, Clock, Download, FolderOpen, Plus, Puzzle, Search, Settings2, type LucideIcon } from "lucide-react";
 import { NavLink } from "react-router";
 import { usePendingApprovals, useThreads } from "../api/conversations";
+import { useVersion } from "../api/version";
 import type { Agent } from "../domain/agent";
 import { findThreadsOfAgent } from "../domain/conversation";
 import { ROUTES } from "../routes";
@@ -18,6 +19,7 @@ const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
 export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () => void }) {
   const { data: threads = [] } = useThreads();
   const { data: approvals = [] } = usePendingApprovals();
+  const newer = useVersion().data?.newer;
 
   return (
     <nav aria-label="Main" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
@@ -46,6 +48,14 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
       </ul>
 
       <ul className="mt-auto flex flex-col gap-0.5 pt-4">
+        {newer && (
+          <li>
+            <a href={newer.url} target="_blank" rel="noreferrer" className="flex h-10 items-center gap-3.5 rounded-xl px-3 font-medium text-ink hover:bg-selected max-md:justify-center">
+              <Download size={20} aria-hidden="true" className="shrink-0" />
+              <span className="max-md:sr-only">Get version {newer.version}</span>
+            </a>
+          </li>
+        )}
         {SECTIONS.map(({ label, path, Icon }) => (
           <li key={path}>
             <NavLink

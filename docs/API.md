@@ -186,6 +186,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 
 | Rota | O que faz |
 |---|---|
+| `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version` e `url`. Consulta o GitHub no máximo uma vez por dia, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
 | `GET /api/settings` | Lê |
 | `PATCH /api/settings` | Muda `project_dir`, `simple_model` e `complex_model` (`{provider, model}`), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
 | `GET /api/health` | Diz se o servidor está no ar |

@@ -26,6 +26,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/scheduler"
 	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
+	"github.com/davimatosms/cubetrail/internal/updates"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 )
 
@@ -50,6 +51,7 @@ type Options struct {
 	Browser      *browser.Browser
 	Apps         *apps.Manager
 	Downloads    *ollama.Downloads
+	Updates      *updates.Checker
 	SessionToken string
 	Interface    fs.FS // The built web interface.
 	DevOrigin    string
@@ -73,6 +75,7 @@ type Server struct {
 	browser     *browser.Browser
 	apps        *apps.Manager
 	downloads   *ollama.Downloads
+	updates     *updates.Checker
 	openBrowser func(ctx context.Context, address string) error
 	guard       guard
 	dataDir     string
@@ -105,6 +108,7 @@ func NewServer(options Options) *Server {
 		browser:     options.Browser,
 		apps:        options.Apps,
 		downloads:   options.Downloads,
+		updates:     options.Updates,
 		openBrowser: desktop.OpenBrowser,
 		dataDir:     options.DataDir,
 	}
@@ -130,6 +134,7 @@ func NewServer(options Options) *Server {
 	server.registerConnectionRoutes()
 	server.registerSkillRoutes()
 	server.registerPageRoutes()
+	server.registerVersionRoutes()
 	server.registerActionLogRoutes()
 	server.registerScheduleRoutes()
 	server.registerActivityRoutes()

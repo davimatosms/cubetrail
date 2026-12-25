@@ -33,9 +33,13 @@ import (
 	"github.com/davimatosms/cubetrail/internal/skills"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/triggers"
+	"github.com/davimatosms/cubetrail/internal/updates"
 	"github.com/davimatosms/cubetrail/internal/worktree"
 	"github.com/davimatosms/cubetrail/web"
 )
+
+// version is set by the script that makes the installer.
+var version string
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -141,7 +145,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, output 
 		return errors.Join(err, listener.Close())
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Browser: window, Apps: connectedApps, Downloads: downloads, SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Browser: window, Apps: connectedApps, Downloads: downloads, Updates: updates.NewChecker(version), SessionToken: sessionToken, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
 	logger.Info("server started", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.
