@@ -4,6 +4,7 @@ import { readPairingLink } from "../../api/relay";
 import { isPhone } from "../../domain/phone";
 import { FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
+import { PhoneSection } from "./PhoneSection";
 
 const host = "mac.tail1.ts.net:8443";
 
@@ -16,7 +17,7 @@ it("liga o Tailscale, mostra o código e remove um celular", async () => {
     .on("PUT /api/phone", { host, phones, relay: off })
     .on("POST /api/phone/code", { code: "ABCD2345", url: `https://${host}/pair`, expires_at: "2026-01-02T12:05:00Z" })
     .on("DELETE /api/phones/p1", undefined);
-  const user = renderApp(server, "/settings");
+  const user = renderApp(server, "/settings", <PhoneSection />);
   await user.click(await screen.findByRole("switch", { name: "Use Tailscale instead" }));
   server.on("GET /api/phone", { host, phones, relay: off });
   await user.click(await screen.findByRole("button", { name: "Pair a phone" }));
@@ -31,7 +32,7 @@ it("liga o servidor de passagem e mostra o QR code", async () => {
     .on("GET /api/phone", { ...access, relay: off })
     .on("PUT /api/phone/relay", access)
     .on("POST /api/phone/qr", { rows: ["10", "01"], expires_at: "2026-01-02T12:05:00Z" });
-  const user = renderApp(server, "/settings");
+  const user = renderApp(server, "/settings", <PhoneSection />);
   await user.type(await screen.findByRole("textbox", { name: "Relay address" }), "https://phone.example.com");
   await user.click(screen.getByRole("button", { name: "Connect" }));
   server.on("GET /api/phone", access);

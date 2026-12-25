@@ -234,3 +234,13 @@ func TestRelayAddressIsChecked(t *testing.T) {
 		t.Errorf("%d %s", response.Code, response.Body)
 	}
 }
+
+func TestPhonesAreOffByDefault(t *testing.T) {
+	server := newTestServer(Options{})
+	for _, route := range []string{"GET /api/phone", "PUT /api/phone/relay", "POST /api/phone/qr", "POST /api/phone/code"} {
+		method, path, _ := strings.Cut(route, " ")
+		if response := respond(server, newRequest(method, path, `{}`)); response.Code != 404 {
+			t.Errorf("%s: %d", route, response.Code)
+		}
+	}
+}

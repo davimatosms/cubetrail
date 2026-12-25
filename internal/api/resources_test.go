@@ -59,7 +59,7 @@ func newServerWithStore(t *testing.T) (*Server, *memory.Store) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { runner.Close(); schedules.Close() })
-	return newTestServer(Options{Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hooks: &hooks.Runner{Store: store}, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads, Browser: browser.New(t.TempDir(), func(string) {})}), store
+	return newTestServer(Options{Phones: true, Store: store, Apps: apps.NewManager(store, secrets.NewVault("CubeTrail"), nil), Worktrees: worktree.NewManager(store, filepath.Join(t.TempDir(), "worktrees")), DataDir: t.TempDir(), Identities: identities, Skills: library, Hooks: &hooks.Runner{Store: store}, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudecode.NewClient(), ChatGPT: chatgpt.NewClient(secrets.NewVault("CubeTrail"), nil), Downloads: downloads, Browser: browser.New(t.TempDir(), func(string) {})}), store
 }
 
 // call sends a request, checks the status and decodes the answer.

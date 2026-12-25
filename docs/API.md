@@ -198,6 +198,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | Rota | O que faz |
 |---|---|
 | `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version` e `url`. Consulta o GitHub no máximo uma vez por dia, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
+| `/api/phone…`, `/api/phones/{id}` e `/api/pair` | Adormecidas: respondem 404 no programa. Ver `infra/relay/README.md` |
 | `GET /api/phone` | `phones` pareados, com `connected`; `relay`, com `address` e `connected`; e `host`, o endereço no Tailscale. `address` ou `host` vazio é aquele caminho desligado |
 | `PUT /api/phone/relay` | Servidor de passagem dos celulares: `{address}`, com `https://`. Vazio desliga |
 | `POST /api/phone/qr` | QR code de pareamento, com `rows` (linhas de `0` e `1`) e `expires_at`. Vale uma vez, por 5 minutos. O endereço dele leva a chave do celular depois do `#`, que o navegador não envia ao servidor |

@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -41,6 +42,10 @@ import (
 
 // version is set by the script that makes the installer.
 var version string
+
+// offersPhones is off while the phone access waits for the safeguards in infra/relay/README.md.
+// The settings page also has to show PhoneSection again.
+const offersPhones = false
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -160,13 +165,15 @@ func run(ctx context.Context, args []string, getenv func(string) string, input i
 	if cfg.Port != 0 {
 		phonePort = cfg.Port + 1
 	}
-	phoneListener, err := api.Listen(phonePort)
-	if err != nil {
-		logger.Warn("phones cannot connect", "error", err)
-		phoneListener = nil
+	var phoneListener net.Listener
+	if offersPhones {
+		if phoneListener, err = api.Listen(phonePort); err != nil {
+			logger.Warn("phones cannot connect", "error", err)
+			phoneListener = nil
+		}
 	}
 	sessionToken := rand.Text()
-	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hooks: actionHooks, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Browser: window, Apps: connectedApps, Downloads: downloads, Updates: updates.NewChecker(version), SessionToken: sessionToken, PhonePort: phonePort, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
+	server := api.NewServer(api.Options{Logger: logger, DataDir: cfg.DataDir, Store: store, Identities: identities, Skills: library, Hooks: actionHooks, Hub: hub, Runner: runner, Schedules: schedules, Models: resolver, Ollama: localModels, ClaudeCode: claudeCode, ChatGPT: chatGPT, Worktrees: worktrees, Background: background, Browser: window, Apps: connectedApps, Downloads: downloads, Updates: updates.NewChecker(version), SessionToken: sessionToken, Phones: offersPhones, PhonePort: phonePort, Interface: web.Files(), DevOrigin: cfg.DevOrigin})
 
 	logger.Info("server started", "address", listener.Addr().String(), "data_dir", cfg.DataDir)
 	// Printed instead of logged: the address carries the session token.

@@ -57,6 +57,7 @@ type Options struct {
 	Downloads    *ollama.Downloads
 	Updates      *updates.Checker
 	SessionToken string
+	Phones       bool  // Without it, there are no phone routes and no connection with the relay.
 	PhonePort    int   // Local port that Tailscale offers to the phones.
 	Interface    fs.FS // The built web interface.
 	DevOrigin    string
@@ -89,6 +90,7 @@ type Server struct {
 
 	commands map[string]commandHandler
 
+	offersPhones   bool
 	phones         phoneAccess
 	relay          phoneRelay
 	choosingFolder sync.Mutex // Only one chooser at a time.
@@ -98,30 +100,31 @@ type Server struct {
 // NewServer registers every route.
 func NewServer(options Options) *Server {
 	server := &Server{
-		logger:      options.Logger,
-		guard:       guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
-		mux:         http.NewServeMux(),
-		store:       options.Store,
-		identities:  options.Identities,
-		skills:      options.Skills,
-		hooks:       options.Hooks,
-		schedules:   options.Schedules,
-		hub:         options.Hub,
-		runner:      options.Runner,
-		models:      options.Models,
-		ollama:      options.Ollama,
-		claudeCode:  options.ClaudeCode,
-		chatGPT:     options.ChatGPT,
-		worktrees:   options.Worktrees,
-		background:  options.Background,
-		browser:     options.Browser,
-		apps:        options.Apps,
-		downloads:   options.Downloads,
-		updates:     options.Updates,
-		openBrowser: desktop.OpenBrowser,
-		dataDir:     options.DataDir,
-		phones:      phoneAccess{network: tailscale.Client{}, port: options.PhonePort},
-		relay:       phoneRelay{vault: secrets.NewVault("CubeTrail")},
+		logger:       options.Logger,
+		guard:        guard{sessionToken: options.SessionToken, devOrigin: options.DevOrigin},
+		mux:          http.NewServeMux(),
+		store:        options.Store,
+		identities:   options.Identities,
+		skills:       options.Skills,
+		hooks:        options.Hooks,
+		schedules:    options.Schedules,
+		hub:          options.Hub,
+		runner:       options.Runner,
+		models:       options.Models,
+		ollama:       options.Ollama,
+		claudeCode:   options.ClaudeCode,
+		chatGPT:      options.ChatGPT,
+		worktrees:    options.Worktrees,
+		background:   options.Background,
+		browser:      options.Browser,
+		apps:         options.Apps,
+		downloads:    options.Downloads,
+		updates:      options.Updates,
+		openBrowser:  desktop.OpenBrowser,
+		dataDir:      options.DataDir,
+		offersPhones: options.Phones,
+		phones:       phoneAccess{network: tailscale.Client{}, port: options.PhonePort},
+		relay:        phoneRelay{vault: secrets.NewVault("CubeTrail")},
 	}
 	server.commands = map[string]commandHandler{
 		"user.message":      server.sendUserMessage,
@@ -146,7 +149,9 @@ func NewServer(options Options) *Server {
 	server.registerSkillRoutes()
 	server.registerPageRoutes()
 	server.registerVersionRoutes()
-	server.registerPhoneRoutes()
+	if options.Phones {
+		server.registerPhoneRoutes()
+	}
 	server.registerHookRoutes()
 	server.registerActionLogRoutes()
 	server.registerScheduleRoutes()
@@ -217,8 +222,10 @@ func Listen(port int) (net.Listener, error) {
 // Serve answers requests until ctx ends, then waits for the ones in progress. The phones have
 // their own listener, which may be nil.
 func (s *Server) Serve(ctx context.Context, listener, phoneListener net.Listener) error {
-	if err := s.connectRelay(ctx); err != nil {
-		s.logger.Warn("the phones paired by QR code cannot connect", "error", err)
+	if s.offersPhones {
+		if err := s.connectRelay(ctx); err != nil {
+			s.logger.Warn("the phones paired by QR code cannot connect", "error", err)
+		}
 	}
 	defer s.relay.close()
 	servers := []*http.Server{s.newHTTPServer(s.Handler())}
