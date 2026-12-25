@@ -18,6 +18,10 @@ O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu 
 - **Conectar apps por MCP**, como GitHub, Google Calendar, Slack, Notion e Trello.
 - **Rodar tarefas agendadas** enquanto o aplicativo está aberto.
 
+## Segurança
+
+Texto de arquivos, páginas e apps é tratado como dado. Como um modelo pode ser enganado, a proteção não depende dele: ações de risco sempre passam pela sua aprovação ou por uma regra sua. Os testes em `internal/orchestrator/injection_test.go` usam textos maliciosos e um modelo que obedece a todos, e conferem que nada acontece sem o pedido. Para cobrir um ataque novo, acrescente um arquivo em `internal/orchestrator/testdata/injections`.
+
 ## A equipe
 
 ![Arquiteto, Coder, Revisor e DevOps](design/telas/primeiro-uso-3-equipe.png)
