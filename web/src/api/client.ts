@@ -21,7 +21,17 @@ export function upload<T>(path: string, file: File): Promise<T> {
   return send(path, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) }, body: file });
 }
 
+/** O conteúdo como veio, sem interpretar. */
+export function requestText(path: string): Promise<string> {
+  return sendForText(path, { method: "GET" });
+}
+
 async function send<T>(path: string, init: RequestInit): Promise<T> {
+  const text = await sendForText(path, init);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+async function sendForText(path: string, init: RequestInit): Promise<string> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, init);
@@ -30,7 +40,7 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
   }
   const text = await response.text();
   if (!response.ok) throw readError(text);
-  return (text ? JSON.parse(text) : undefined) as T;
+  return text;
 }
 
 function readError(text: string): ApiError {

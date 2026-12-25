@@ -5,6 +5,30 @@ export interface Attachment {
   size: number;
 }
 
+/** Um arquivo feito por um agente, com a conversa em que ele está. */
+export interface CreatedFile extends Attachment {
+  agent_id: string;
+  owner_id: string;
+  thread_id: string;
+  created_at: string;
+}
+
+export type FileKind = "image" | "pdf" | "markdown" | "html" | "text";
+
+/** O servidor confere o tipo pelo conteúdo. O nome só separa os textos, que ele trata como iguais. */
+export function getFileKind({ name, media_type }: Pick<Attachment, "name" | "media_type">): FileKind {
+  if (isImage(media_type)) return "image";
+  if (media_type === "application/pdf") return "pdf";
+  if (/\.(md|markdown)$/i.test(name)) return "markdown";
+  return /\.html?$/i.test(name) ? "html" : "text";
+}
+
+const KIND_LABELS: Record<FileKind, string> = { image: "Image", pdf: "PDF", markdown: "Markdown", html: "Web page", text: "Text" };
+
+export function describeAttachment(attachment: Attachment): string {
+  return `${KIND_LABELS[getFileKind(attachment)]}, ${formatSize(attachment.size)}`;
+}
+
 export interface Vision {
   model: string;
   images: boolean;
@@ -28,7 +52,11 @@ export function addFiles(current: File[], added: File[]): { files: File[]; probl
 
 export function describeFile(mediaType: string, size: number): string {
   const kind = mediaType === "application/pdf" ? "PDF" : mediaType.startsWith("image/") ? "Image" : "Text";
-  return `${kind}, ${size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`}`;
+  return `${kind}, ${formatSize(size)}`;
+}
+
+function formatSize(size: number): string {
+  return size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} KB` : `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
 export function describeBlindness(files: File[], vision: Vision | undefined, agentName: string): string | null {

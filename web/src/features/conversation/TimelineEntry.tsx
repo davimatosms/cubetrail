@@ -1,9 +1,10 @@
 import type { Agent } from "../../domain/agent";
+import type { Attachment } from "../../domain/attachment";
 import type { TimelineItem } from "../../domain/timeline";
 import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
 import { ApprovalCard } from "../approvals/ApprovalCard";
-import { SentAttachment } from "./AttachmentPreview";
+import { ShownFile } from "./AttachmentPreview";
 import { MessageBubble } from "./MessageBubble";
 import type { ReturnRequest } from "./ReturnDialog";
 import { ToolActivityLine } from "./ToolActivityLine";
@@ -13,10 +14,11 @@ interface TimelineEntryProps {
   owner: Agent;
   agents: Agent[];
   onOpenFiles: (files: FileChange[]) => void;
+  onPreview: (file: Attachment) => void;
   onReturn?: (request: ReturnRequest) => void;
 }
 
-export function TimelineEntry({ item, owner, agents, onOpenFiles, onReturn }: TimelineEntryProps) {
+export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onReturn }: TimelineEntryProps) {
   switch (item.type) {
     case "day":
       return <p className="self-center text-xs text-ink-muted">{formatDay(item.date, new Date())}</p>;
@@ -33,7 +35,7 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onReturn }: Ti
           <ToolActivityLine text={item.text} status={item.status} output={item.output} />
           {item.attachments?.map((attachment) => (
             <div key={attachment.id} className="max-w-lg self-start">
-              <SentAttachment attachment={attachment} />
+              <ShownFile file={attachment} onOpen={() => onPreview(attachment)} />
             </div>
           ))}
         </>

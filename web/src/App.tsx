@@ -3,6 +3,7 @@ import { useAgents } from "./api/conversations";
 import { ActivityPage } from "./features/activity/ActivityPage";
 import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ConversationPage } from "./features/conversation/ConversationPage";
+import { LibraryPage } from "./features/library/LibraryPage";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { PluginsPage } from "./features/plugins/PluginsPage";
 import { SkillsPage } from "./features/plugins/SkillsPage";
@@ -22,6 +23,7 @@ export function App() {
         <Route path={ROUTES.newAgent} element={<NewAgentPage />} />
         <Route path={ROUTES.editAgent} element={<EditAgentPage />} />
         <Route path={ROUTES.schedules} element={<SchedulesPage />} />
+        <Route path={ROUTES.library} element={<LibraryPage />} />
         <Route path={ROUTES.plugins} element={<PluginsPage />} />
         <Route path={ROUTES.skills} element={<SkillsPage />} />
         <Route path={ROUTES.activity} element={<ActivityPage />} />

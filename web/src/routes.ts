@@ -5,6 +5,7 @@ export const ROUTES = {
   editAgent: "/agents/:agentId/edit",
   newAgent: "/new-agent",
   schedules: "/scheduled",
+  library: "/library",
   plugins: "/plugins",
   skills: "/plugins/skills",
   activity: "/activity",

@@ -1,0 +1,88 @@
+import { FileText } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import { buildAttachmentUrl, useCreatedFiles } from "../../api/attachments";
+import { useAgents } from "../../api/conversations";
+import type { Agent } from "../../domain/agent";
+import { describeAttachment, isImage, type CreatedFile } from "../../domain/attachment";
+import { buildThreadPath } from "../../routes";
+import { ErrorNotice } from "../../shared/feedback/Notice";
+import { Mascot } from "../../shared/mascot/Mascot";
+import { formatMoment } from "../../shared/time/formatActivityTime";
+import { Button } from "../../shared/ui/Button";
+import { Page } from "../../shared/ui/Page";
+import { Select } from "../../shared/ui/Select";
+import { FilePreviewPanel } from "./FilePreviewPanel";
+
+export function LibraryPage() {
+  const { data: agents = [] } = useAgents();
+  const [agentId, setAgentId] = useState("");
+  const [opened, setOpened] = useState<CreatedFile | null>(null);
+  const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useCreatedFiles(agentId);
+  const files = data?.pages.flatMap((page) => page.files) ?? [];
+
+  return (
+    <>
+      <Page
+        title="Library"
+        description="Files your agents made, newest first."
+        action={
+          <Select aria-label="Filter by agent" value={agentId} onChange={(event) => setAgentId(event.target.value)} className="w-44">
+            <option value="">All agents</option>
+            {agents.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        }
+      >
+        {error && <ErrorNotice error={error} />}
+        {data && files.length === 0 && (
+          <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nothing here yet. Ask an agent for a report, a page or an image.</p>
+        )}
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
+          {files.map((file) => (
+            <LibraryCard key={file.id} file={file} agent={agents.find(({ id }) => id === file.agent_id)} isOpen={file.id === opened?.id} onOpen={() => setOpened(file)} />
+          ))}
+        </ul>
+        {hasNextPage && (
+          <Button variant="secondary" className="mx-auto mt-6 block" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+            Show older
+          </Button>
+        )}
+      </Page>
+      {opened && <FilePreviewPanel key={opened.id} file={opened} onClose={() => setOpened(null)} />}
+    </>
+  );
+}
+
+interface LibraryCardProps {
+  file: CreatedFile;
+  agent: Agent | undefined;
+  isOpen: boolean;
+  onOpen: () => void;
+}
+
+function LibraryCard({ file, agent, isOpen, onOpen }: LibraryCardProps) {
+  return (
+    <li className={`rounded-[18px] border bg-card p-4 ${isOpen ? "border-ink-muted" : "border-line"}`}>
+      <button type="button" onClick={onOpen} aria-label={`Open ${file.name}`} className="flex w-full items-center gap-4 rounded-xl text-left hover:brightness-125">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-bubble">
+          {isImage(file.media_type) ? <img src={buildAttachmentUrl(file.id)} alt="" loading="lazy" className="size-full object-cover" /> : <FileText size={22} aria-hidden="true" />}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{file.name}</span>
+          <span className="block text-[13px] text-ink-muted">{describeAttachment(file)}</span>
+        </span>
+      </button>
+      <p className="mt-3 flex items-center gap-2 text-[13px] text-ink-muted">
+        {agent && <Mascot agent={agent} size={22} />}
+        <span className="min-w-0 flex-1 truncate">{[agent?.name, formatMoment(new Date(file.created_at), new Date())].filter(Boolean).join(", ")}</span>
+        <Link to={buildThreadPath(file.owner_id, file.thread_id)} className="shrink-0 underline underline-offset-2 hover:text-ink">
+          Conversation
+        </Link>
+      </p>
+    </li>
+  );
+}

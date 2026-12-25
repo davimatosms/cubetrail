@@ -63,7 +63,8 @@ export class FakeServer {
       if (result instanceof FakeError) {
         return new Response(JSON.stringify({ error: { code: result.code, message: result.message, field: result.field } }), { status: result.status });
       }
-      return new Response(result === undefined ? "" : JSON.stringify(result), { status: 200 });
+      // Um texto é o conteúdo de um arquivo, que chega como está.
+      return new Response(typeof result === "string" ? result : result === undefined ? "" : JSON.stringify(result), { status: 200 });
     });
     vi.stubGlobal(
       "WebSocket",

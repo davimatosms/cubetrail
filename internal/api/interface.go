@@ -10,7 +10,7 @@ import (
 
 // contentPolicy lets the page use only what comes from CubeTrail, so a text written by a
 // model or an app cannot load or send anything.
-const contentPolicy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+const contentPolicy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 // serveInterface serves the files of the web interface. Any other address gets index.html,
 // because the routes of the interface exist only in the browser.

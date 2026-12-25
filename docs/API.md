@@ -70,6 +70,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
+| `GET /api/files` | Arquivos feitos pelos agentes, do mais novo ao mais antigo. `agent_id` filtra. Envie `next_before` em `before` para continuar; zero é o fim |
 | `GET /api/agents/{id}/vision` | `model`, `images` e `pdfs`: o que o modelo do agente consegue abrir |
 | `POST /api/threads/{id}/rewind` | Volta para antes de `{message_id}`, uma mensagem da pessoa: ela e as seguintes são apagadas. Os arquivos do projeto não mudam |
 | `POST /api/threads/{id}/branch` | Cria outra conversa com o que veio antes de `{message_id}` |

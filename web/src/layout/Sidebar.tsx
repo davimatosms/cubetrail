@@ -1,4 +1,4 @@
-import { Activity, Clock, Plus, Puzzle, Search, Settings2, type LucideIcon } from "lucide-react";
+import { Activity, Clock, FolderOpen, Plus, Puzzle, Search, Settings2, type LucideIcon } from "lucide-react";
 import { NavLink } from "react-router";
 import { usePendingApprovals, useThreads } from "../api/conversations";
 import type { Agent } from "../domain/agent";
@@ -9,6 +9,7 @@ import { SHORTCUTS } from "./useShortcuts";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
   { label: "Scheduled", path: ROUTES.schedules, Icon: Clock },
+  { label: "Library", path: ROUTES.library, Icon: FolderOpen },
   { label: "Plugins", path: ROUTES.plugins, Icon: Puzzle },
   { label: "Activity", path: ROUTES.activity, Icon: Activity },
   { label: "Settings", path: ROUTES.settings, Icon: Settings2 },

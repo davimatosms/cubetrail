@@ -80,3 +80,30 @@ func attachmentsOf(ctx context.Context, db querier, threadID string) (map[string
 	}
 	return attachments, rows.Err()
 }
+
+// CreatedFiles returns the files made by the agents, newest first. before is the position of
+// the last one of the previous page, or zero.
+func (s *Store) CreatedFiles(ctx context.Context, agentID string, before int64, limit int) ([]domain.CreatedFile, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT file.position, file.id, file.name, file.media_type, file.size, file.created_at, message.agent_id, conversation.agent_id, conversation.id
+		FROM attachments AS file
+		JOIN messages AS message ON message.id = file.message_id AND message.role = 'tool'
+		JOIN threads AS thread ON thread.id = file.thread_id
+		JOIN threads AS conversation ON conversation.id = coalesce(thread.parent_id, thread.id)
+		WHERE (?1 = '' OR message.agent_id = ?1) AND (?2 = 0 OR file.position < ?2)
+		ORDER BY file.position DESC LIMIT ?3`, agentID, before, limit)
+	if err != nil {
+		return nil, fmt.Errorf("read created files: %w", err)
+	}
+	defer rows.Close()
+	files := []domain.CreatedFile{}
+	for rows.Next() {
+		var file domain.CreatedFile
+		var at int64
+		if err := rows.Scan(&file.Position, &file.ID, &file.Name, &file.MediaType, &file.Size, &at, &file.AgentID, &file.OwnerID, &file.ConversationID); err != nil {
+			return nil, fmt.Errorf("read created files: %w", err)
+		}
+		file.CreatedAt = time.UnixMilli(at).UTC()
+		files = append(files, file)
+	}
+	return files, rows.Err()
+}

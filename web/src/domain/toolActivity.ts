@@ -8,6 +8,7 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   fs_search: (target) => `Searched for ${target}`,
   fs_write: (target) => `Wrote ${target}`,
   fs_edit: (target) => `Changed ${target}`,
+  file_show: (target) => `Showed ${target}`,
   shell_exec: (target) => `Ran ${target}`,
   shell_output: () => "Checked a background command",
   shell_stop: () => "Stopped a background command",

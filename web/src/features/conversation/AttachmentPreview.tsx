@@ -1,7 +1,7 @@
 import { FileText, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { buildAttachmentUrl } from "../../api/attachments";
-import { describeFile, isImage, type Attachment } from "../../domain/attachment";
+import { describeAttachment, describeFile, isImage, type Attachment } from "../../domain/attachment";
 
 /** Um arquivo que já faz parte da conversa. */
 export function SentAttachment({ attachment }: { attachment: Attachment }) {
@@ -17,6 +17,19 @@ export function SentAttachment({ attachment }: { attachment: Attachment }) {
     <a href={url} download={attachment.name} className="block max-w-full rounded-xl hover:brightness-125">
       <FileCard name={attachment.name} note={describeFile(attachment.media_type, attachment.size)} />
     </a>
+  );
+}
+
+/** Um arquivo que o agente mostrou. Abre a prévia ao lado da conversa. */
+export function ShownFile({ file, onOpen }: { file: Attachment; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} aria-label={`Open ${file.name}`} className="block max-w-full rounded-xl text-left hover:brightness-125">
+      {isImage(file.media_type) ? (
+        <img src={buildAttachmentUrl(file.id)} alt={file.name} className="max-h-72 min-h-12 max-w-full rounded-xl border border-line object-contain" />
+      ) : (
+        <FileCard name={file.name} note={describeAttachment(file)} />
+      )}
+    </button>
   );
 }
 

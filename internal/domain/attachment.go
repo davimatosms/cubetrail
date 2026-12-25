@@ -37,6 +37,17 @@ type Attachment struct {
 	CreatedAt time.Time `json:"-"`
 }
 
+// CreatedFile is a file that an agent showed, and the conversation where it is.
+type CreatedFile struct {
+	Attachment
+	Position int64 // Grows with time.
+	AgentID  string
+	// OwnerID and ConversationID lead to the conversation that the user opens, also when a
+	// subtask or a guest made the file.
+	OwnerID        string
+	ConversationID string
+}
+
 // IsImage says whether the file is a picture.
 func (a Attachment) IsImage() bool { return slices.Contains(imageTypes, a.MediaType) }
 

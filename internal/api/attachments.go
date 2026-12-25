@@ -14,6 +14,7 @@ import (
 func (s *Server) registerAttachmentRoutes() {
 	s.handle("POST /api/threads/{id}/attachments", s.uploadAttachment)
 	s.handle("GET /api/attachments/{id}", s.serveAttachment)
+	s.handle("GET /api/files", s.listCreatedFiles)
 	s.handle("GET /api/agents/{id}/vision", s.describeVision)
 }
 
@@ -49,17 +50,54 @@ func (s *Server) serveAttachment(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	disposition := "attachment"
-	if attachment.IsImage() {
-		disposition = "inline"
-	}
+	disposition, policy := "attachment", "sandbox; default-src 'none'"
 	header := w.Header()
+	switch {
+	case attachment.IsImage():
+		disposition = "inline"
+	case attachment.MediaType == domain.MediaTypePDF:
+		// The PDF viewer of the browser does not open in a sandbox. Only the interface may frame it.
+		disposition, policy = "inline", "default-src 'none'; style-src 'unsafe-inline'; object-src 'self'; frame-ancestors 'self'"
+		header.Set("X-Frame-Options", "SAMEORIGIN")
+	}
 	header.Set("Content-Type", attachment.MediaType)
 	header.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": attachment.Name}))
 	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Content-Security-Policy", "sandbox; default-src 'none'")
+	header.Set("Content-Security-Policy", policy)
 	header.Set("Cache-Control", "private, max-age=31536000, immutable")
 	_, _ = w.Write(content) // The client is gone; there is no one left to tell.
+	return nil
+}
+
+const createdFilesPage = 60
+
+type createdFileResponse struct {
+	domain.Attachment
+	AgentID   string    `json:"agent_id"`
+	OwnerID   string    `json:"owner_id"`
+	ThreadID  string    `json:"thread_id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// listCreatedFiles returns one page of what the agents made, newest first.
+func (s *Server) listCreatedFiles(w http.ResponseWriter, r *http.Request) error {
+	before, err := queryNumber(r, "before", 0)
+	if err != nil {
+		return err
+	}
+	// One more than the page tells whether there is another one.
+	files, err := s.store.CreatedFiles(r.Context(), r.URL.Query().Get("agent_id"), before, createdFilesPage+1)
+	if err != nil {
+		return err
+	}
+	next := int64(0)
+	if len(files) > createdFilesPage {
+		files = files[:createdFilesPage]
+		next = files[createdFilesPage-1].Position
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"next_before": next, "files": mapSlice(files, func(file domain.CreatedFile) createdFileResponse {
+		return createdFileResponse{file.Attachment, file.AgentID, file.OwnerID, file.ConversationID, file.CreatedAt}
+	})})
 	return nil
 }
 

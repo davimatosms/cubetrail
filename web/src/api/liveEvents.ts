@@ -62,6 +62,7 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       if (client.isFetching({ queryKey: queryKeys.messages(threadId) })) void client.invalidateQueries({ queryKey: queryKeys.messages(threadId) });
       void client.invalidateQueries({ queryKey: queryKeys.threads });
       void client.invalidateQueries({ queryKey: queryKeys.activity });
+      if (message.role === "tool" && message.attachments?.length) void client.invalidateQueries({ queryKey: queryKeys.createdFiles });
       return;
     }
     case "message.start": {

@@ -6,12 +6,13 @@ import { usePlanMode } from "../../api/planMode";
 import { useSendMessage } from "../../api/useSendMessage";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
-import { addFiles } from "../../domain/attachment";
+import { addFiles, type Attachment } from "../../domain/attachment";
 import { describeApproval } from "../../domain/approval";
 import type { FileChange } from "../../domain/fileChange";
 import { buildTimeline } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
+import { FilePreviewPanel } from "../library/FilePreviewPanel";
 import { BackgroundCommands } from "./BackgroundCommands";
 import { BrowserBar } from "./BrowserBar";
 import { ConversationHeader } from "./ConversationHeader";
@@ -39,6 +40,7 @@ interface ConversationViewProps {
 export function ConversationView({ agent, agents, thread, agentThreads }: ConversationViewProps) {
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
+  const [preview, setPreview] = useState<Attachment | null>(null);
   const [chosen, setChosen] = useState<ReturnType<typeof addFiles>>({ files: [], problem: null });
   const navigate = useNavigate();
   const [returning, setReturning] = useState<ReturnRequest | null>(null);
@@ -53,7 +55,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
     <>
       <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel" onDrop={attach}>
         <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
-        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} />}
+        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onPreview={(file) => { setOpenFiles([]); setPreview(file); }} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} />}
         {error !== null && (
           <div className="px-4 pt-2">
             <ErrorNotice error={error} />
@@ -97,6 +99,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         />
       )}
       {openFiles.length > 0 && <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => setOpenFiles([])} />}
+      {preview && openFiles.length === 0 && <FilePreviewPanel key={preview.id} file={preview} onClose={() => setPreview(null)} />}
     </>
   );
 }
@@ -120,10 +123,11 @@ interface ThreadTimelineProps {
   agents: Agent[];
   thread: Thread;
   onOpenFiles: (files: FileChange[]) => void;
+  onPreview: (file: Attachment) => void;
   onReturn: ((request: ReturnRequest) => void) | undefined;
 }
 
-function ThreadTimeline({ agent, agents, thread, onOpenFiles, onReturn }: ThreadTimelineProps) {
+function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onReturn }: ThreadTimelineProps) {
   const messages = useMessages(thread.id);
   const { data: approvals = [] } = useThreadApprovals(thread.id);
   const draft = useDraft(thread.id);
@@ -166,7 +170,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onReturn }: Thread
         items={items}
         requestedId={requestedId}
         requestKey={location.key}
-        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onReturn={onReturn} />}
+        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onPreview={onPreview} onReturn={onReturn} />}
         hasOlder={messages.hasNextPage}
         isLoadingOlder={messages.isFetchingNextPage}
         onLoadOlder={() => void messages.fetchNextPage()}

@@ -99,10 +99,15 @@ func writeCall(scope Scope, name string, change func(current fileState) (string,
 		return Call{
 			Title: title, Action: domain.ActionWriteFiles, Risk: risk,
 			Details: FileChange{Path: name, Created: !current.exists, Diff: diff.Compare(string(current.content), updated)},
-			Run: func(context.Context) (string, error) {
+			Run: func(ctx context.Context) (string, error) {
 				return withFiles(scope, func(files *workspace.Files) (string, error) {
 					if err := replaceFile(files, name, current, []byte(updated)); err != nil {
 						return "", err
+					}
+					if !current.exists && updated != "" && isDocument(name) && risk != RiskAlwaysAsk && scope.Attach != nil {
+						if err := scope.Attach(ctx, filepath.Base(name), []byte(updated)); err != nil {
+							return "Saved: " + name + ", but the user does not see a preview", nil // The file is there, so this is not a failure.
+						}
 					}
 					return "Saved: " + name, nil
 				})
