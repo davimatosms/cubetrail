@@ -74,11 +74,15 @@ func (g guard) protect(next http.Handler, publicPaths ...string) http.Handler {
 			writeJSON(w, refusal.Status, errorEnvelope{refusal})
 			return
 		}
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Referrer-Policy", "no-referrer")
+		setSecurityHeaders(w)
 		next.ServeHTTP(w, r)
 	})
+}
+
+func setSecurityHeaders(w http.ResponseWriter) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Referrer-Policy", "no-referrer")
 }
 
 // startSession trades the token of the startup address for a cookie, and leaves the token

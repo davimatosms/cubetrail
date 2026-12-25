@@ -1,6 +1,7 @@
 import { ArrowUp, Plus, Square } from "lucide-react";
 import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import { useVision } from "../../api/attachments";
+import { isPhone } from "../../domain/phone";
 import type { Agent } from "../../domain/agent";
 import { describeBlindness } from "../../domain/attachment";
 import { ChosenFile } from "./AttachmentPreview";
@@ -82,18 +83,22 @@ export function MessageComposer({ agent, initialDraft = "", files, fileProblem, 
             event.target.value = ""; // Permite escolher de novo o mesmo arquivo.
           }}
         />
-        <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach files" title="Attach files" className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:text-ink">
-          <Plus size={20} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-pressed={isPlanMode}
-          onClick={() => onPlanModeChange(!isPlanMode)}
-          title="The agent only reads until you approve its plan"
-          className={`h-9 shrink-0 rounded-full px-3 text-[13px] ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
-        >
-          Plan
-        </button>
+        {!isPhone() && (
+          <>
+            <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach files" title="Attach files" className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:text-ink">
+              <Plus size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={isPlanMode}
+              onClick={() => onPlanModeChange(!isPlanMode)}
+              title="The agent only reads until you approve its plan"
+              className={`h-9 shrink-0 rounded-full px-3 text-[13px] ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
+            >
+              Plan
+            </button>
+          </>
+        )}
         <textarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

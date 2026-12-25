@@ -26,6 +26,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/orchestrator"
 	"github.com/davimatosms/cubetrail/internal/scheduler"
 	"github.com/davimatosms/cubetrail/internal/skills"
+	"github.com/davimatosms/cubetrail/internal/tailscale"
 	"github.com/davimatosms/cubetrail/internal/tools"
 	"github.com/davimatosms/cubetrail/internal/updates"
 	"github.com/davimatosms/cubetrail/internal/worktree"
@@ -55,6 +56,7 @@ type Options struct {
 	Downloads    *ollama.Downloads
 	Updates      *updates.Checker
 	SessionToken string
+	PhonePort    int   // Local port that Tailscale offers to the phones.
 	Interface    fs.FS // The built web interface.
 	DevOrigin    string
 }
@@ -86,6 +88,7 @@ type Server struct {
 
 	commands map[string]commandHandler
 
+	phones         phoneAccess
 	choosingFolder sync.Mutex // Only one chooser at a time.
 	sockets        sync.WaitGroup
 }
@@ -115,6 +118,7 @@ func NewServer(options Options) *Server {
 		updates:     options.Updates,
 		openBrowser: desktop.OpenBrowser,
 		dataDir:     options.DataDir,
+		phones:      phoneAccess{network: tailscale.Client{}, port: options.PhonePort},
 	}
 	server.commands = map[string]commandHandler{
 		"user.message":      server.sendUserMessage,
@@ -139,6 +143,7 @@ func NewServer(options Options) *Server {
 	server.registerSkillRoutes()
 	server.registerPageRoutes()
 	server.registerVersionRoutes()
+	server.registerPhoneRoutes()
 	server.registerHookRoutes()
 	server.registerActionLogRoutes()
 	server.registerScheduleRoutes()
@@ -206,29 +211,47 @@ func Listen(port int) (net.Listener, error) {
 	return listener, nil
 }
 
-// Serve answers requests until ctx ends, then waits for the ones in progress.
-func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
-	httpServer := &http.Server{
-		Handler:           s.Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		IdleTimeout:       2 * time.Minute,
-		ErrorLog:          slog.NewLogLogger(s.logger.Handler(), slog.LevelWarn),
+// Serve answers requests until ctx ends, then waits for the ones in progress. The phones have
+// their own listener, which may be nil.
+func (s *Server) Serve(ctx context.Context, listener, phoneListener net.Listener) error {
+	servers := []*http.Server{s.newHTTPServer(s.Handler())}
+	failed := make(chan error, 2)
+	go func() { failed <- servers[0].Serve(listener) }()
+	if phoneListener != nil {
+		phoneServer := s.newHTTPServer(s.PhoneHandler())
+		servers = append(servers, phoneServer)
+		go func() { failed <- phoneServer.Serve(phoneListener) }()
 	}
-	failed := make(chan error, 1)
-	go func() { failed <- httpServer.Serve(listener) }()
 
+	var failure error
 	select {
 	case err := <-failed:
-		return fmt.Errorf("HTTP server: %w", err)
+		failure = fmt.Errorf("HTTP server: %w", err)
 	case <-ctx.Done():
 	}
 	// ctx is already over, so the shutdown needs its own deadline.
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 	s.hub.Close() // Shutdown does not know about WebSockets; this makes them leave.
-	if err := errors.Join(httpServer.Shutdown(shutdownCtx), s.waitForSockets(shutdownCtx)); err != nil {
-		return errors.Join(fmt.Errorf("stop HTTP server: %w", err), httpServer.Close())
+	var stopped error
+	for _, server := range servers {
+		stopped = errors.Join(stopped, server.Shutdown(shutdownCtx))
 	}
-	return nil
+	if err := errors.Join(stopped, s.waitForSockets(shutdownCtx)); err != nil {
+		failure = errors.Join(failure, fmt.Errorf("stop HTTP server: %w", err))
+		for _, server := range servers {
+			failure = errors.Join(failure, server.Close())
+		}
+	}
+	return failure
+}
+
+func (s *Server) newHTTPServer(handler http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		ErrorLog:          slog.NewLogLogger(s.logger.Handler(), slog.LevelWarn),
+	}
 }

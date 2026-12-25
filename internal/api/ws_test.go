@@ -21,7 +21,7 @@ func serveOnLocalPort(t *testing.T, server *Server) (address string, stop func()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- server.Serve(ctx, listener) }()
+	go func() { done <- server.Serve(ctx, listener, nil) }()
 	stopped := false
 	stop = func() {
 		if stopped {

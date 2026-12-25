@@ -76,6 +76,16 @@ O programa mostra um endereço com a senha da sessão: abra-o no navegador. O bi
 
 Para trabalhar só na interface, deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
 
+### Celular
+
+Converse e aprove pelo celular, com o computador ligado. O CubeTrail continua fechado em `127.0.0.1`: o [Tailscale](https://tailscale.com) leva a conexão, cifrada, só aos seus aparelhos.
+
+1. Instale o Tailscale no computador e no celular, com a mesma conta.
+2. Em Settings, ligue **Access from my phone** e escolha **Pair a phone**.
+3. No celular, abra o endereço e digite o código.
+
+O celular lê as conversas, manda mensagens e responde aos pedidos, um de cada vez. Regras permanentes, configurações, agentes e apps ficam no computador. Os celulares usam a porta seguinte à do programa, 4824. Nunca use o Tailscale Funnel com ela: ele é público.
+
 ### Hooks
 
 Um hook é um programa seu que roda antes ou depois de cada ação dos agentes. Crie em Settings ou, para um projeto, em `.cubetrail/hooks.json`:

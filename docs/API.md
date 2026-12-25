@@ -27,7 +27,8 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 | Status | Códigos |
 |---|---|
 | 400 | `invalid_request`, `invalid_field` |
-| 401 e 403 | `unauthenticated`, `forbidden_host`, `forbidden_origin` |
+| 401 e 403 | `unauthenticated`, `forbidden_host`, `forbidden_origin`. No celular, também `unpaired`, `wrong_code` e `computer_only` |
+| 502 | `tailscale`: o Tailscale não respondeu, com o motivo em `message` |
 | 404 | `not_found`, `interface_not_built` |
 | 409 | `conflict`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete` |
 | 413 e 415 | `too_large`, `unsupported_media_type` |
@@ -197,6 +198,11 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | Rota | O que faz |
 |---|---|
 | `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version` e `url`. Consulta o GitHub no máximo uma vez por dia, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
+| `GET /api/phone` | `host`, o endereço na rede privada, e `phones` pareados. `host` vazio é acesso desligado |
+| `PUT /api/phone` | Liga ou desliga: `{enabled}`. Ligar pede ao Tailscale para oferecer a porta dos celulares só aos aparelhos da pessoa |
+| `POST /api/phone/code` | Código de pareamento, com `url` e `expires_at`. Vale uma vez, por 5 minutos e até 5 tentativas |
+| `DELETE /api/phones/{id}` | Tira o acesso do celular e encerra o que ele tem aberto |
+| `POST /api/pair` | Só na porta dos celulares: `{code, name}` |
 | `GET /api/settings` | Lê |
 | `PATCH /api/settings` | Muda `project_dir`, `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
 | `GET /api/health` | Diz se o servidor está no ar |

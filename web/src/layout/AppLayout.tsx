@@ -25,6 +25,7 @@ export function AppLayout() {
       </div>
     );
   }
+  if (hasErrorCode(agents.error, "unpaired")) return <Navigate to={ROUTES.pair} replace />;
   if (agents.isPending || onboarding.isPending) return <p role="status" className="sr-only">Loading</p>;
   if (!agents.data) {
     return (

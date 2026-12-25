@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Agent } from "../domain/agent";
+import { isPhone } from "../domain/phone";
 import { buildNewThreadPath, ROUTES } from "../routes";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -17,7 +18,7 @@ export function useShortcuts(agents: Agent[], onSearch: () => void) {
   const { pathname } = useLocation();
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!(isMac ? event.metaKey : event.ctrlKey) || event.altKey || document.querySelector("dialog[open]")) return;
+    if (!(isMac ? event.metaKey : event.ctrlKey) || event.altKey || document.querySelector("dialog[open]") || isPhone()) return;
     const agent = agents.find(({ id }) => pathname.startsWith(`/agents/${encodeURIComponent(id)}`)) ?? agents[0];
     const key = event.key.toLowerCase();
     if (key === "k" && !event.shiftKey) onSearch();

@@ -7,6 +7,7 @@ import { LimitsSection } from "./LimitsSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { OllamaSection } from "../aiProviders/OllamaSection";
 import { PermissionRulesSection } from "./PermissionRulesSection";
+import { PhoneSection } from "./PhoneSection";
 import { ProjectSection } from "./ProjectSection";
 import { HooksSection } from "./HooksSection";
 import { ReviewerSection } from "./ReviewerSection";
@@ -31,6 +32,7 @@ export function SettingsPage() {
           <HooksSection />
           <LimitsSection />
           <NotificationsSection />
+          <PhoneSection />
         </div>
       </div>
       {version && <p className="mt-8 text-[13px] text-ink-muted">CubeTrail {version}. Once a day, it asks GitHub if there is a newer version. Nothing about you is sent.</p>}

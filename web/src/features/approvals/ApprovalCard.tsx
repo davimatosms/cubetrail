@@ -4,6 +4,7 @@ import { useSchedules, useTestSchedule } from "../../api/schedules";
 import { useDecideApproval } from "../../api/useDecideApproval";
 import { describeApproval, type Approval, type ApprovalDecision, type ApprovalStatus } from "../../domain/approval";
 import { describeFileChanges, type FileChange, revealHiddenCharacters } from "../../domain/fileChange";
+import { isPhone } from "../../domain/phone";
 import { isRunning } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
@@ -30,6 +31,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const [comment, setComment] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const isPending = approval.status === "pending";
+  const canAlwaysAllow = approval.can_always_allow && !isPhone();
   const canEdit = isPending && Object.keys(editable).length > 0;
   const isCommand = approval.tool_name === "shell_exec";
 
@@ -71,7 +73,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
         <QuestionForm options={options} isWorking={decide.isPending} onAnswer={(answer) => decide.mutate({ approvalId: approval.id, ...answer })} />
       ) : approval.status === "pending" ? (
         <>
-          {approval.can_always_allow && (
+          {canAlwaysAllow && (
             <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only {approval.tool_name === "web_search" ? "web searches" : `this ${approval.tool_name === "web_read" || approval.tool_name === "browser_open" ? "site" : isCommand ? "command" : "action"}`}, for this agent. You can undo it in Settings.</p>
           )}
           {draft !== undefined && (
@@ -89,7 +91,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
             <Button disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved" })}>
               {approval.can_always_allow ? "Allow once" : "Approve"}
             </Button>
-            {approval.can_always_allow && (
+            {canAlwaysAllow && (
               <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved", always: true })}>
                 Always allow
               </Button>

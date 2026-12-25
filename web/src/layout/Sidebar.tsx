@@ -5,6 +5,7 @@ import { usePendingApprovals, useThreads } from "../api/conversations";
 import { useVersion } from "../api/version";
 import type { Agent } from "../domain/agent";
 import { findThreadsOfAgent, hasNews } from "../domain/conversation";
+import { isPhone } from "../domain/phone";
 import { ROUTES } from "../routes";
 import { AgentLink } from "./AgentLink";
 import { AgentMenu } from "./AgentMenu";
@@ -50,14 +51,14 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
     <nav aria-label="Main" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
       <div className="flex h-12 items-center justify-center px-3 text-[13px] font-medium text-ink-muted md:justify-between">
         <h2 className="max-md:sr-only">Agents</h2>
-        <span className="flex items-center md:gap-1">
+        {!isPhone() && <span className="flex items-center md:gap-1">
           <button type="button" onClick={onSearch} aria-label="Search" title={`Search (${SHORTCUTS.search})`} className="rounded-md p-1 hover:text-ink">
             <Search size={17} aria-hidden="true" />
           </button>
           <NavLink to={ROUTES.newAgent} aria-label="New agent" className="rounded-md p-1 hover:text-ink">
             <Plus size={18} aria-hidden="true" />
           </NavLink>
-        </span>
+        </span>}
       </div>
 
       <ul className="flex flex-col gap-1">{listed.map(renderAgent)}</ul>
@@ -76,7 +77,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
         </p>
       )}
 
-      <ul className="mt-auto flex flex-col gap-0.5 pt-4">
+      {!isPhone() && <ul className="mt-auto flex flex-col gap-0.5 pt-4">
         {newer && (
           <li>
             <a href={newer.url} target="_blank" rel="noreferrer" className="flex h-10 items-center gap-3.5 rounded-xl px-3 font-medium text-ink hover:bg-selected max-md:justify-center">
@@ -98,7 +99,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
             </NavLink>
           </li>
         ))}
-      </ul>
+      </ul>}
     </nav>
   );
 }

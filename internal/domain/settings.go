@@ -25,6 +25,8 @@ type Settings struct {
 	ComplexModel ModelChoice `json:"complex_model"`
 	// ReviewerModel checks the risky actions before they run. Zero turns the reviewer off.
 	ReviewerModel   ModelChoice          `json:"reviewer_model"`
+	// PhoneHost is the private address that paired phones use. Empty turns the access off.
+	PhoneHost       string               `json:"phone_host"`
 	MaxSteps        int                  `json:"max_steps"`         // For new agents.
 	TurnTokenBudget int                  `json:"turn_token_budget"` // Shared by the agents of one turn.
 	ToolOutputLimit int                  `json:"tool_output_limit"` // In characters.

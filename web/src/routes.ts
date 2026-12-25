@@ -12,6 +12,7 @@ export const ROUTES = {
   actionLog: "/activity/log",
   settings: "/settings",
   onboarding: "/welcome",
+  pair: "/pair",
 } as const;
 
 export function buildAgentPath(agentId: string): string {

@@ -6,6 +6,7 @@ import { formatDay } from "../../shared/time/formatActivityTime";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ShownFile } from "./AttachmentPreview";
 import { MessageBubble } from "./MessageBubble";
+import { isPhone } from "../../domain/phone";
 import type { ReturnRequest } from "./ReturnDialog";
 import { ToolActivityLine } from "./ToolActivityLine";
 
@@ -25,7 +26,7 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
     case "message": {
       const isGuest = item.author === "agent" && item.agentId !== owner.id;
       const authorName = isGuest ? (agents.find(({ id }) => id === item.agentId)?.name ?? "Another agent") : undefined;
-      return <MessageBubble author={item.author} text={item.text} attachments={item.attachments} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} onReturn={onReturn && ((mode) => onReturn({ mode, message: item }))} />;
+      return <MessageBubble author={item.author} text={item.text} attachments={item.attachments} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} onReturn={onReturn && !isPhone() ? ((mode) => onReturn({ mode, message: item })) : undefined} />;
     }
     case "event":
       return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;

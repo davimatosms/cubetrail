@@ -37,6 +37,9 @@ func (s *Server) decideApproval(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &answer); err != nil {
 		return err
 	}
+	if answer.Always && isPhone(r.Context()) {
+		return errPhoneRule
+	}
 	approval, err := s.runner.Decide(r.Context(), r.PathValue("id"), answer)
 	if err != nil {
 		return err
@@ -53,6 +56,9 @@ func (s *Server) decideApprovalCommand(ctx context.Context, command Command) err
 	}
 	if err := json.Unmarshal(command.Payload, &payload); err != nil {
 		return badRequest("invalid payload")
+	}
+	if payload.Always && isPhone(ctx) {
+		return errPhoneRule
 	}
 	_, err := s.runner.Decide(ctx, payload.ApprovalID, payload.ApprovalAnswer)
 	return err

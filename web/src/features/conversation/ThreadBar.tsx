@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
+import { isPhone } from "../../domain/phone";
 import { buildEditAgentPath, buildNewThreadPath, buildThreadPath } from "../../routes";
 import { Menu, MenuItem } from "../../shared/ui/Menu";
 import { formatActivityTime } from "../../shared/time/formatActivityTime";
@@ -39,7 +40,7 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
               <span className="shrink-0 text-xs text-ink-muted">{formatActivityTime(new Date(option.updated_at), new Date())}</span>
             </MenuItem>
           ))}
-          {thread && (
+          {thread && !isPhone() && (
             <div className="mt-1.5 border-t border-line pt-1.5">
               <MenuItem onSelect={() => setOpenDialog("rename")}>
                 <Pencil size={16} aria-hidden="true" /> Rename this conversation
@@ -55,7 +56,7 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
       )}
       <div className="flex shrink-0 text-ink-muted">
         <IconAction label="New conversation" Icon={SquarePen} onClick={() => void navigate(buildNewThreadPath(agent.id))} />
-        <IconAction label={`Edit ${agent.name}`} Icon={Settings2} onClick={() => void navigate(buildEditAgentPath(agent.id))} />
+        {!isPhone() && <IconAction label={`Edit ${agent.name}`} Icon={Settings2} onClick={() => void navigate(buildEditAgentPath(agent.id))} />}
       </div>
       {openDialog === "rename" && thread && <RenameThreadDialog thread={thread} onClose={() => setOpenDialog(null)} />}
       {openDialog === "delete" && thread && <DeleteThreadDialog agentId={agent.id} thread={thread} onClose={() => setOpenDialog(null)} />}

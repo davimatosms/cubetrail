@@ -6,6 +6,7 @@ import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ConversationPage } from "./features/conversation/ConversationPage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
+import { PairPage } from "./features/pairing/PairPage";
 import { PluginsPage } from "./features/plugins/PluginsPage";
 import { SkillsPage } from "./features/plugins/SkillsPage";
 import { SchedulesPage } from "./features/schedules/SchedulesPage";
@@ -17,6 +18,7 @@ export function App() {
   return (
     <Routes>
       <Route path={ROUTES.onboarding} element={<OnboardingPage />} />
+      <Route path={ROUTES.pair} element={<PairPage />} />
       <Route element={<AppLayout />}>
         <Route path={ROUTES.agent} element={<ConversationPage />} />
         <Route path={ROUTES.thread} element={<ConversationPage />} />
