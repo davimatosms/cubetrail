@@ -55,8 +55,19 @@ options=(--force --sign "$identity")
 codesign "${options[@]}" "$app/Contents/Helpers/ade"
 codesign "${options[@]}" "$app"
 codesign --verify --strict --deep "$app"
-ln -s /Applications "$work/image/Applications"
-hdiutil create -quiet -ov -volname CubeTrail -srcfolder "$work/image" -format ULFO site/public/download/CubeTrail.dmg
+# The picture goes in both resolutions, for common and Retina screens.
+cp design/instalador/fundo-a.png "$work/background@2x.png"
+sips -z 440 660 -s dpiWidth 72 -s dpiHeight 72 "$work/background@2x.png" --out "$work/background.png" >/dev/null
+sips -s dpiWidth 144 -s dpiHeight 144 "$work/background@2x.png" >/dev/null
+tiffutil -cathidpicheck "$work/background.png" "$work/background@2x.png" -out "$work/background.tiff" 2>/dev/null
+python3 -m venv "$work/venv"
+"$work/venv/bin/pip" -q --disable-pip-version-check install dmgbuild==2.0.0
+"$work/venv/bin/dmgbuild" -s desktop/macos/dmg.py -D app="$app" -D background="$work/background.tiff" CubeTrail site/public/download/CubeTrail.dmg >/dev/null
+mkdir "$work/check"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$work/check" site/public/download/CubeTrail.dmg
+signed=0; codesign --verify --strict --deep "$work/check/CubeTrail.app" || signed=$?
+hdiutil detach -quiet "$work/check"
+[ "$signed" = 0 ] || { echo "the app in the disk image has a broken signature" >&2; exit 1; }
 if [ -n "${NOTARY_PROFILE:-}" ]; then
   codesign --force --sign "$identity" --timestamp site/public/download/CubeTrail.dmg
   xcrun notarytool submit site/public/download/CubeTrail.dmg --keychain-profile "$NOTARY_PROFILE" --wait
