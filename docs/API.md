@@ -52,6 +52,8 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/agents` | Lista |
 | `POST /api/agents` | Cria |
 | `GET /api/agents/{id}` | Um agente |
+| `GET /api/agents/{id}/export` | Arquivo com aparência, instruções e skills da pessoa que o agente usa. Sem memória, permissões, apps nem modelo |
+| `POST /api/agents/import` | Cria um agente a partir desse arquivo, com as permissões de um agente novo. Skills que a pessoa já tem não mudam |
 | `PATCH /api/agents/{id}` | Edita |
 | `DELETE /api/agents/{id}` | Apaga o agente e suas conversas. Ver "Trabalho não salvo" |
 | `GET /api/agents/{id}/soul` e `PUT /api/agents/{id}/soul` | Instruções, em `{content}` |

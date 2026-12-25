@@ -68,3 +68,18 @@ it("apaga só depois de confirmar", async () => {
   await user.click(screen.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(server.requests.map(({ route }) => route)).toEqual(["DELETE /api/agents/coder"]));
 });
+
+it("mostra o que vem no arquivo antes de importar o agente", async () => {
+  const file = { cubetrail_agent: 1, name: "Writer", role: "", color: "lime", accessory: "none", max_steps: 8, instructions: "Write short texts.", skills: [{ name: "tone", description: "When writing", steps: "Be kind." }] };
+  const server = new FakeServer().on("POST /api/agents/import", buildAgent("writer", "Writer"));
+  const user = renderApp(server, "/new-agent");
+  const input = await screen.findByLabelText("Agent file");
+  await user.upload(input, new File(["{}"], "other.json", { type: "application/json" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("not a CubeTrail agent file");
+  await user.upload(input, new File([JSON.stringify(file)], "writer.cubetrail.json", { type: "application/json" }));
+  expect(await screen.findByText("Write short texts.")).toBeInTheDocument();
+  expect(screen.getByText(/Be kind\./)).toBeInTheDocument();
+  expect(server.requests).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Import agent" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/agents/import", body: file }]));
+});

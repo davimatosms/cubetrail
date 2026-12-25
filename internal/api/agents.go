@@ -70,6 +70,8 @@ func setIfPresent[T any](target *T, value *T) {
 func (s *Server) registerAgentRoutes() {
 	s.handle("GET /api/agents", s.listAgents)
 	s.handle("POST /api/agents", s.createAgent)
+	s.handle("POST /api/agents/import", s.importAgent)
+	s.handle("GET /api/agents/{id}/export", s.exportAgent)
 	s.handle("GET /api/agents/{id}", s.getAgent)
 	s.handle("PATCH /api/agents/{id}", s.updateAgent)
 	s.handle("DELETE /api/agents/{id}", s.deleteAgent)

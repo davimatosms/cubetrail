@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { request } from "../../api/client";
+import { buildAgentFileUrl } from "../../api/agentFiles";
 import { useConnections } from "../../api/connections";
 import { useAgents } from "../../api/conversations";
 import { queryKeys } from "../../api/queryKeys";
@@ -15,6 +16,7 @@ import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { createBlankDraft, pickAgentFields } from "./agentDraft";
 import { AgentForm } from "./AgentForm";
+import { ImportAgent } from "./ImportAgent";
 
 export function NewAgentPage() {
   const navigate = useNavigate();
@@ -34,6 +36,7 @@ export function NewAgentPage() {
       skills={skills.data}
       onSaved={(agent) => void navigate(buildAgentPath(agent.id))}
       onCancel={() => void navigate("/")}
+      extraAction={<ImportAgent skills={skills.data} onImported={(agent) => void navigate(buildAgentPath(agent.id))} />}
     />
   );
 }
@@ -76,9 +79,19 @@ function EditAgent({ agent }: { agent: Agent }) {
         onSaved={goBack}
         onCancel={goBack}
         extraAction={
-          <Button variant="quietDanger" onClick={() => setIsDeleting(true)}>
-            Delete agent
-          </Button>
+          <>
+            <Button variant="quietDanger" onClick={() => setIsDeleting(true)}>
+              Delete agent
+            </Button>
+            <a
+              href={buildAgentFileUrl(agent.id)}
+              download
+              title="Instructions and your skills. No memory, permissions or apps."
+              className="flex h-10 shrink-0 items-center rounded-full bg-control px-5 font-semibold hover:bg-line"
+            >
+              Export to a file
+            </a>
+          </>
         }
       />
       {isDeleting && <DeleteAgentDialog agent={agent} onClose={() => setIsDeleting(false)} />}
