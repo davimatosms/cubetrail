@@ -1,7 +1,12 @@
 // Os pinguins da abertura: andam em fila, param com frio, piscam e seguem.
 // Cada folha tem 11 quadros: 0 a 7 andando, 8 parado, 9 encolhido de frio, 10 piscando.
+// Em uma de cada dez visitas, alguém de fora entra no fim da fila.
 
-const NAMES = ["architect", "coder", "reviewer", "devops", "guide"] as const;
+const NAMES = ["architect", "coder", "reviewer", "devops", "guide"];
+/** O Mestre da montanha dá um golpe no ar em vez de tremer: é o quadro 9 da folha dele. */
+const MASTER = "master";
+const VISITORS = [MASTER, "snowboarder", "accordionist", "fisher"];
+const VISITOR_CHANCE = 0.1;
 const FRAME = 360;
 const FEET_IN_FRAME = 316 / FRAME;
 const STANDING = 8;
@@ -21,8 +26,15 @@ const GAP = 0.86;
 const SNOWFLAKES = 70;
 
 type Action = "walk" | "stand" | "shiver";
-type Walker = { sheet: HTMLImageElement; x: number; phase: number; action: Action; left: number; blinkIn: number; depth: number };
+type Walker = { name: string; sheet: HTMLImageElement; x: number; phase: number; action: Action; left: number; blinkIn: number; depth: number };
 type Flake = { x: number; y: number; size: number; speed: number; sway: number };
+
+/** `?visitor=master` mostra um visitante sem depender da sorte. */
+export function pickVisitor(search: string, luck: number, choice: number): string | undefined {
+  const asked = new URLSearchParams(search).get("visitor");
+  if (asked && VISITORS.includes(asked)) return asked;
+  return luck < VISITOR_CHANCE ? VISITORS[Math.floor(choice * VISITORS.length)] : undefined;
+}
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -31,7 +43,9 @@ export async function startWalkers(hero: HTMLElement, isStill: boolean): Promise
   const pen = canvas?.getContext("2d");
   if (!canvas || !pen) return;
 
-  const sheets = await Promise.all(NAMES.map(loadSheet));
+  const visitor = pickVisitor(location.search, Math.random(), Math.random());
+  const names = visitor ? [visitor, ...NAMES] : NAMES;
+  const sheets = await Promise.all(names.map(loadSheet));
   let width = 0;
   let height = 0;
   let size = 0;
@@ -49,9 +63,9 @@ export async function startWalkers(hero: HTMLElement, isStill: boolean): Promise
   resize();
 
   // A unidade de x é a largura do pinguim, então a fila se mantém em qualquer tela.
-  const lineStart = Math.max(-0.2, (width / size - (NAMES.length - 1) * GAP) / 2 - 0.5);
+  const lineStart = Math.max(-0.2, (width / size - (names.length - 1) * GAP) / 2 - 0.5);
   const walkers = sheets.map<Walker>((sheet, index) => ({
-    sheet, x: lineStart + index * GAP, phase: index * 0.37, action: "walk", left: between(2, 7), blinkIn: between(1, 5), depth: index % 2 ? 0.05 : 0,
+    name: names[index] ?? "", sheet, x: lineStart + index * GAP, phase: index * 0.37, action: "walk", left: between(2, 7), blinkIn: between(1, 5), depth: index % 2 ? 0.05 : 0,
   }));
   const flakes = Array.from({ length: SNOWFLAKES }, (): Flake => ({ x: Math.random(), y: Math.random(), size: between(0.8, 2.6), speed: between(0.03, 0.08), sway: between(0, 6) }));
 
@@ -68,11 +82,11 @@ export async function startWalkers(hero: HTMLElement, isStill: boolean): Promise
   };
 
   const drawWalker = (walker: Walker) => {
-    const isShivering = walker.action === "shiver";
+    const isShivering = walker.action === "shiver" && walker.name !== MASTER;
     const tremble = isShivering ? Math.sin(time * 70 + walker.phase) * size * 0.006 : 0;
     const x = walker.x * size + tremble;
     const feet = pathY + walker.depth * size;
-    const frame = walker.action === "walk" ? Math.floor(walker.phase * WALK_FRAMES) % WALK_FRAMES : isShivering ? COLD : walker.blinkIn < 0.14 ? BLINKING : STANDING;
+    const frame = walker.action === "walk" ? Math.floor(walker.phase * WALK_FRAMES) % WALK_FRAMES : walker.action === "shiver" ? COLD : walker.blinkIn < 0.14 ? BLINKING : STANDING;
 
     pen.save();
     pen.translate(x + size * 0.56, feet);

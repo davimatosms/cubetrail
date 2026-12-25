@@ -9,10 +9,10 @@ const N=new ImprovedNoise(); export const ruido=(x,y,z=0)=>N.noise(x,y,z);
 export const fbm=(x,y,o=5,z=3.7)=>{let a=.5,s=0,f=1;for(let i=0;i<o;i++){s+=a*N.noise(x*f,y*f,z+i*7);f*=2.03;a*=.5}return s};
 export const crista=(x,y,o=6,z=9.1)=>{let a=.5,s=0,f=1,p=1;for(let i=0;i<o;i++){let n=1-Math.abs(N.noise(x*f,y*f,z+i*5)*1.6);n*=n;s+=a*n*p;p=Math.min(1,Math.max(0,n*1.4));f*=2.07;a*=.5}return s};
 export const CORES={arquiteto:["#6a55f2","#4a34cf"],coder:["#2f8bff","#1559e0"],revisor:["#25bfa3","#0c8c7b"],devops:["#ff7fb0","#e0478c"],logo:["#4b66ff","#2a3de0"]};
-const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+export const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // corpo em peça única; a pintura do rosto e da barriga é calculada texel a texel
-const forma=(p)=>{const y=p.y; const w=1+.13*ss(.35,-.75,y)-.05*ss(.2,.95,y); return new T.Vector3(p.x*w,y*1.24,p.z*w*.96)};
-function pintura(cor){const W=1536,H=768,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),im=g.createImageData(W,H),a=new T.Color(cor),b=new T.Color("#fffdf8");
+export const forma=(p)=>{const y=p.y; const w=1+.13*ss(.35,-.75,y)-.05*ss(.2,.95,y); return new T.Vector3(p.x*w,y*1.24,p.z*w*.96)};
+export function pintura(cor){const W=1536,H=768,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d"),im=g.createImageData(W,H),a=new T.Color(cor),b=new T.Color("#fffdf8");
  const A=[a.r,a.g,a.b].map(v=>Math.pow(v,1/2.2)*255),ac=document.createElement("canvas").getContext("2d");ac.fillStyle=cor;ac.fillRect(0,0,1,1);const D=ac.getImageData(0,0,1,1).data;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=i/W,v=j/H,th=v*Math.PI,ph=u*2*Math.PI; const q=forma(new T.Vector3(-Math.cos(ph)*Math.sin(th),Math.cos(th),Math.sin(ph)*Math.sin(th)));
   let m=0; if(q.z>0){const e=(cx,cy,rx,ry)=>1-Math.hypot((q.x-cx)/rx,(q.y-cy)/ry); const f=Math.max(e(.265,.50,.40,.42),e(-.265,.50,.40,.42),e(0,.33,.58,.40)); const bg=e(0,-.62,.70,.60); m=Math.max(ss(-.012,.012,f),ss(-.012,.012,bg))}

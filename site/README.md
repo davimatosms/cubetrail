@@ -32,6 +32,7 @@ O aplicativo ainda não tem a assinatura da Apple, então o macOS bloqueia a pri
 
 - `mountain`, `snowfield`, `walk-*`, `standing-*` e retratos: cenas 3D de [`design/site/variacoes/cenas/`](../design/site/variacoes/cenas/), em WebP.
 - `walk-*.webp`: 11 quadros de 360 px, na ordem descrita em `src/walkers.ts`.
+- Visitantes: em uma de cada dez visitas, o Mestre da montanha (`master`), o do snowboard (`snowboarder`), o da sanfona (`accordionist`) ou o dos peixes (`fisher`) entra na fila. Para ver um deles: `?visitor=master`.
 - `share.png`: a abertura da página em 1200 x 630, para redes sociais.
 - `key-coin`: peça 3D de `c-peca.js`, na mesma pasta de cenas.
 - `app-*.svg`: [Simple Icons](https://simpleicons.org) (CC0). `claude-code`, `codex` e `ollama`: [Lobe Icons](https://github.com/lobehub/lobe-icons) (MIT). As marcas são de seus donos e só identificam cada serviço.
