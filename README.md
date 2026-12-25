@@ -96,7 +96,7 @@ go build -o bin/relay ./cmd/relay
 ./bin/relay -addr 127.0.0.1:4830
 ```
 
-Ele não guarda nada em disco. Para testar sem HTTPS, use `http://127.0.0.1:4830` no próprio computador.
+Em `infra/relay/` há um serviço do systemd e um site do Nginx prontos para adaptar. Ele não guarda nada em disco. Para testar sem HTTPS, use `http://127.0.0.1:4830` no próprio computador.
 
 **Com o Tailscale.** Quem já usa o [Tailscale](https://tailscale.com) pode dispensar o servidor de passagem: ligue **Use Tailscale instead**, escolha **Pair a phone** e digite o código no celular. Os celulares usam a porta seguinte à do programa, 4824. Nunca use o Tailscale Funnel com ela: ele é público.
 

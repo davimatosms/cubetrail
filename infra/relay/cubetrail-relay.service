@@ -1,0 +1,29 @@
+[Unit]
+Description=Servidor de passagem dos celulares do CubeTrail
+After=network.target
+
+[Service]
+ExecStart=/opt/cubetrail-relay/cubetrail-relay -addr 127.0.0.1:4830
+Restart=always
+RestartSec=2
+# Não guarda nada em disco, então roda com um usuário que não existe fora do serviço.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+# A VPS tem outros sistemas: este não pode tomar a memória nem o processador deles.
+MemoryMax=512M
+CPUQuota=50%
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target
