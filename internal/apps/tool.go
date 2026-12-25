@@ -1,12 +1,14 @@
 package apps
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -74,6 +76,10 @@ func (t appTool) Prepare(ctx context.Context, scope tools.Scope, raw json.RawMes
 	if err := t.checkPermission(ctx, scope); err != nil {
 		return tools.Call{}, err
 	}
+	return t.call(scope, raw, arguments), nil
+}
+
+func (t appTool) call(scope tools.Scope, raw json.RawMessage, arguments map[string]json.RawMessage) tools.Call {
 	risk := tools.RiskAskUnlessRule
 	if t.tool.ReadOnly && t.connection.TrustsReadOnly {
 		risk = tools.RiskNone
@@ -89,7 +95,34 @@ func (t appTool) Prepare(ctx context.Context, scope tools.Scope, raw json.RawMes
 			}
 			return t.run(ctx, raw)
 		},
-	}, nil
+		Edit: func(edits map[string]string) (tools.Call, error) {
+			edited, err := editTexts(arguments, edits)
+			if err != nil {
+				return tools.Call{}, err
+			}
+			raw, err := json.Marshal(edited)
+			if err != nil {
+				return tools.Call{}, fmt.Errorf("edit the data: %w", err)
+			}
+			return t.call(scope, raw, edited), nil
+		},
+	}
+}
+
+// editTexts replaces only texts that the request already has, and keeps the rest as it was.
+func editTexts(arguments map[string]json.RawMessage, edits map[string]string) (map[string]json.RawMessage, error) {
+	edited := maps.Clone(arguments)
+	for name, text := range edits {
+		if current := bytes.TrimSpace(arguments[name]); len(current) == 0 || current[0] != '"' {
+			return nil, &domain.ValidationError{Field: "edits", Message: fmt.Sprintf("%q is not a text of this request", name)}
+		}
+		encoded, err := json.Marshal(text)
+		if err != nil {
+			return nil, fmt.Errorf("edit the data: %w", err)
+		}
+		edited[name] = encoded
+	}
+	return edited, nil
 }
 
 func (t appTool) checkPermission(ctx context.Context, scope tools.Scope) error {

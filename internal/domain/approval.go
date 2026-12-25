@@ -21,6 +21,10 @@ type ApprovalAnswer struct {
 	Decision ApprovalStatus `json:"decision"`
 	Always   bool           `json:"always"`  // Approve the next equal requests too.
 	Comment  string         `json:"comment"` // The answer to a question, or what to do instead.
+	// Edits are new texts for the data of an app, by name.
+	Edits map[string]string `json:"edits"`
+	// Details replaces what the request shows, after the edits.
+	Details json.RawMessage `json:"-"`
 }
 
 const maxApprovalComment = 4000
@@ -32,6 +36,8 @@ func (a ApprovalAnswer) Validate() error {
 		return invalid("decision", "the decision must be approved or rejected")
 	case a.Always && a.Decision != ApprovalApproved:
 		return invalid("always", "only an approval can be repeated")
+	case len(a.Edits) > 0 && a.Decision != ApprovalApproved:
+		return invalid("edits", "only an approval can have edits")
 	case utf8.RuneCountInString(a.Comment) > maxApprovalComment:
 		return invalid("comment", "use up to 4000 characters")
 	}

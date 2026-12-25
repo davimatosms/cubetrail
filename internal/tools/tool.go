@@ -64,6 +64,8 @@ type Call struct {
 	IsPlan     bool               // Presents a plan. Accepted in plan mode.
 	IsQuestion bool               // The result is what the user answers.
 	Run        func(ctx context.Context) (string, error)
+	// Edit returns the same call with the texts that the user changed. Nil when they cannot.
+	Edit func(edits map[string]string) (Call, error)
 }
 
 // NeedsApproval applies the agent's permissions to the call.

@@ -34,6 +34,8 @@ export interface ApprovalDescription {
   files: FileChange[];
   /** Texto em Markdown que a pessoa revisa: um plano ou uma skill. */
   draft?: string;
+  /** Textos que a pessoa pode mudar antes de enviar a um app, por nome. */
+  editable?: Record<string, string>;
   /** Respostas sugeridas, quando o pedido é uma pergunta. */
   options?: string[];
   /** Tarefa agendada que passa a existir se a pessoa aprovar. */
@@ -64,6 +66,7 @@ export function describeApproval(approval: Approval): ApprovalDescription {
       scheduleId: String(id),
     };
   }
+  if (typeof details.app === "string" && isRecord(details.arguments)) return describeAppCall(question, details.app, String(details.tool), details.arguments);
   if (Array.isArray(details.files)) return describeFiles(question, details);
 
   const facts = Object.entries(details)
@@ -97,6 +100,20 @@ const FACT_LABELS: Record<string, string> = {
   commits: "Commits",
   more: "There are more commits than these",
 };
+
+function describeAppCall(question: string, app: string, tool: string, args: Record<string, unknown>): ApprovalDescription {
+  const entries = Object.entries(args);
+  return {
+    question,
+    files: [],
+    facts: [
+      { label: "App", value: revealHiddenCharacters(app) },
+      { label: "Tool", value: revealHiddenCharacters(tool), isCode: true },
+      ...entries.map(([name, value]) => ({ label: `Data sent: ${revealHiddenCharacters(name)}`, value: value === "" ? "(empty)" : formatValue(value), isCode: true })),
+    ],
+    editable: Object.fromEntries(entries.filter((entry): entry is [string, string] => typeof entry[1] === "string")),
+  };
+}
 
 /** Commit ou mudanças trazidas de uma parte do trabalho. */
 function describeFiles(question: string, details: Record<string, unknown>): ApprovalDescription {

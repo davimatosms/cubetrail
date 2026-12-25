@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -85,8 +86,25 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 			return "", err
 		}
 		if call.IsQuestion {
-			return "The user answered: " + answer, nil
+			return "The user answered: " + answer.Comment, nil
+		}
+		if len(answer.Edits) > 0 {
+			return runEdited(ctx, call, answer.Edits)
 		}
 	}
 	return call.Run(ctx)
+}
+
+// runEdited tells the agent what was really sent, so that it does not describe its own draft.
+func runEdited(ctx context.Context, call tools.Call, edits map[string]string) (string, error) {
+	edited, err := editCall(call, edits)
+	if err != nil {
+		return "", err
+	}
+	changes, err := json.Marshal(edits)
+	if err != nil {
+		return "", fmt.Errorf("describe the edits: %w", err)
+	}
+	output, err := edited.Run(ctx)
+	return fmt.Sprintf("The user changed this before approving: %s\n%s", changes, output), err
 }

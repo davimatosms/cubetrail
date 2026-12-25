@@ -48,8 +48,12 @@ func (s *Store) ResolveApproval(ctx context.Context, id string, answer domain.Ap
 }
 
 func resolvePendingApproval(ctx context.Context, tx *sql.Tx, id string, answer domain.ApprovalAnswer) (domain.Approval, error) {
-	row := tx.QueryRowContext(ctx, "UPDATE approvals SET status = ?, decided_at = ?, comment = ? WHERE id = ? AND status = 'pending' RETURNING "+approvalColumns,
-		answer.Decision, time.Now().UnixMilli(), answer.Comment, id)
+	var details any // Null keeps the ones of the request.
+	if answer.Details != nil {
+		details = string(answer.Details)
+	}
+	row := tx.QueryRowContext(ctx, "UPDATE approvals SET status = ?, decided_at = ?, comment = ?, details = coalesce(?, details) WHERE id = ? AND status = 'pending' RETURNING "+approvalColumns,
+		answer.Decision, time.Now().UnixMilli(), answer.Comment, details, id)
 	approval, err := scanApproval(row)
 	if !errors.Is(err, sql.ErrNoRows) {
 		return approval, err

@@ -130,3 +130,16 @@ it("mostra quando a tarefa roda e deixa testar depois de aprovar", async () => {
   await user.click(await screen.findByRole("button", { name: "Test now" }));
   await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/schedules/s1/run", body: undefined }]));
 });
+
+it("deixa mudar os textos antes de enviar a um app, e manda só o que mudou", async () => {
+  const approval = buildApproval({ tool_name: "mail__send", title: "Use send in Mail", details: { app: "Mail", tool: "send", arguments: { to: "a@x.test", body: "Hi\u202e", copies: 2 } }, can_always_allow: true });
+  const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", { ...approval, status: "approved" });
+  const user = renderApp(server, "/agents/coder");
+  expect(await screen.findByText("Hi\\u202e")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.queryByLabelText("copies")).not.toBeInTheDocument();
+  await user.clear(screen.getByLabelText("body"));
+  await user.type(screen.getByLabelText("body"), "Hello");
+  await user.click(screen.getByRole("button", { name: "Approve with changes" }));
+  expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved", edits: { body: "Hello" } } }]);
+});

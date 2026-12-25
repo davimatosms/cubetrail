@@ -100,7 +100,7 @@ Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` 
 |---|---|
 | `GET /api/approvals` | As que esperam resposta |
 | `GET /api/threads/{id}/approvals` | Todas de uma conversa |
-| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. `comment` responde à pergunta do agente (`ask_user`) ou, na recusa, diz o que fazer |
+| `POST /api/approvals/{id}/decision` | Responde com `{decision}`: `approved` ou `rejected`. Com `always: true`, a aprovação também vira regra. `comment` responde à pergunta do agente (`ask_user`) ou, na recusa, diz o que fazer. `edits: {campo: texto}` troca textos dos dados enviados a um app antes de aprovar; `details` volta com o que foi enviado |
 | `GET /api/permission-rules` | `rules`, com `id`, `agent_id` (vazio: todos), `kind` (vazio: comando ou ação de app, `site` ou `search`), `app` (vazio quando não é de app), `pattern` e `effect` (`allow` ou `deny`) |
 | `POST /api/permission-rules` | Cria uma regra: `{agent_id, kind, pattern, effect}`. Com `kind` vazio é de comando, e `*` vale por qualquer texto. Com `site`, o padrão é `docs.example.com` ou `*.example.com` |
 | `DELETE /api/permission-rules/{id}` | Remove a regra |
@@ -197,7 +197,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | Tipo | `payload` |
 |---|---|
 | `user.message` | `{content, attachment_ids}`. `@coder` no texto chama outro agente. Com um agente trabalhando, a mensagem entra na fila, que anda sozinha quando ele termina bem |
-| `approval.decision` | `{approval_id, decision, always}` |
+| `approval.decision` | `{approval_id, decision, always, comment, edits}` |
 | `thread.stop` | `{}` |
 
 ### Eventos

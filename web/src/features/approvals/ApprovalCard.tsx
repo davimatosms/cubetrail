@@ -8,6 +8,7 @@ import { isRunning } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
+import { TextArea } from "../../shared/ui/TextArea";
 import { MarkdownText } from "../conversation/MarkdownText";
 
 const OUTCOMES: Record<Exclude<ApprovalStatus, "pending">, { text: string; className: string }> = {
@@ -25,9 +26,11 @@ interface ApprovalCardProps {
 
 export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const decide = useDecideApproval();
-  const { question, facts, files, draft, options, scheduleId } = describeApproval(approval);
+  const { question, facts, files, draft, editable = {}, options, scheduleId } = describeApproval(approval);
   const [comment, setComment] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
   const isPending = approval.status === "pending";
+  const canEdit = isPending && Object.keys(editable).length > 0;
   const isCommand = approval.tool_name === "shell_exec";
 
   return (
@@ -46,7 +49,7 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
           <MarkdownText text={draft} />
         </div>
       )}
-      {facts.length > 0 && (
+      {facts.length > 0 && !(canEdit && isEditing) && (
         <dl className="mt-3 flex flex-col gap-2.5 text-[13px]">
           {facts.map(({ label, value, isCode }) => (
             <div key={label}>
@@ -56,7 +59,14 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
           ))}
         </dl>
       )}
-      {approval.status === "pending" && options ? (
+      {canEdit && isEditing ? (
+        <EditForm
+          texts={editable}
+          isWorking={decide.isPending}
+          onApprove={(edits) => decide.mutate({ approvalId: approval.id, decision: "approved", edits })}
+          onCancel={() => setIsEditing(false)}
+        />
+      ) : approval.status === "pending" && options ? (
         <QuestionForm options={options} isWorking={decide.isPending} onAnswer={(answer) => decide.mutate({ approvalId: approval.id, ...answer })} />
       ) : approval.status === "pending" ? (
         <>
@@ -86,6 +96,11 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
             <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "rejected", comment: comment.trim() || undefined })}>
               {comment.trim() ? "Send changes" : "Reject"}
             </Button>
+            {canEdit && (
+              <Button variant="secondary" disabled={decide.isPending} onClick={() => setIsEditing(true)}>
+                Edit
+              </Button>
+            )}
           </div>
         </>
       ) : (
@@ -119,6 +134,40 @@ function TestScheduleButton({ scheduleId }: { scheduleId: string }) {
       </div>
       {test.error && <ErrorNotice error={test.error} />}
     </div>
+  );
+}
+
+interface EditFormProps {
+  texts: Record<string, string>;
+  isWorking: boolean;
+  /** Recebe só o que mudou, ou nada. */
+  onApprove: (edits: Record<string, string> | undefined) => void;
+  onCancel: () => void;
+}
+
+function EditForm({ texts, isWorking, onApprove, onCancel }: EditFormProps) {
+  const [edited, setEdited] = useState(texts);
+  const changes = Object.entries(edited).filter(([name, text]) => text !== texts[name]);
+  return (
+    <form
+      className="mt-3 flex flex-col gap-4 text-[13px]"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApprove(changes.length > 0 ? Object.fromEntries(changes) : undefined);
+      }}
+    >
+      {Object.entries(edited).map(([name, text]) => (
+        <TextArea key={name} label={name} value={text} rows={1} isCompact onChange={(event) => setEdited({ ...edited, [name]: event.target.value })} />
+      ))}
+      <div className="flex gap-3 *:flex-1">
+        <Button type="submit" disabled={isWorking}>
+          {changes.length > 0 ? "Approve with changes" : "Approve"}
+        </Button>
+        <Button variant="secondary" disabled={isWorking} onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
 
