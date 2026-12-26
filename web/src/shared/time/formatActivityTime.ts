@@ -1,4 +1,4 @@
-const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const dateFormatter = new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit" });
 const weekdayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "long" });
 const longDateFormatter = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long" });

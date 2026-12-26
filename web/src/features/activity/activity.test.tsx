@@ -12,7 +12,7 @@ const usage = {
   models: [{ origin: "local", provider: "ollama", model: "qwen", ...spend(1500) }],
   origins: { local: spend(1500), plan: none, key: none },
 };
-const entry: Activity = { id: "a1", kind: "answer", agent_id: "coder", thread_id: "t1", text: "## Done\n- **Changed** `guard.go`", status: "done", at: new Date().toISOString() };
+const entry: Activity = { id: "a1", kind: "answer", agent_id: "coder", thread_id: "t1", text: "## Done\n- **Changed** `guard.go`", status: "done", at: new Date(new Date().setHours(15, 5)).toISOString() };
 
 function buildServer() {
   return new FakeServer().on("GET /api/usage", usage).on("GET /api/activity", { activity: [entry], next_cursor: "" });
@@ -22,6 +22,7 @@ it("mostra o histórico em uma linha e o consumo por agente e origem", async () 
   renderApp(buildServer(), "/activity");
   expect(await screen.findByText("Done Changed guard.go")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
+  expect(screen.getByText("15:05")).toBeInTheDocument();
   const panel = screen.getByRole("complementary", { name: "Usage" });
   expect(await within(panel).findByText("50% of what was read came from the cache", { exact: false })).toBeInTheDocument();
   expect(within(panel).getByText("Deleted agents")).toHaveTextContent("500");

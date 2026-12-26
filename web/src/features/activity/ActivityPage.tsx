@@ -8,7 +8,7 @@ import type { FileChange } from "../../domain/fileChange";
 import { buildThreadPath, ROUTES } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
-import { describeDay } from "../../shared/time/formatActivityTime";
+import { describeDay, timeFormatter } from "../../shared/time/formatActivityTime";
 import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { ApprovalCard } from "../approvals/ApprovalCard";
@@ -109,8 +109,6 @@ function HistorySection({ agents, agentId }: SectionProps) {
     </>
   );
 }
-
-const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit" });
 
 function ActivityRow({ activity, agent }: { activity: Activity; agent?: Agent }) {
   if (!agent) return null;
