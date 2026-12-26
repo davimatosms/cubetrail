@@ -36,6 +36,7 @@ export class FakeServer {
     this.on("GET /api/hooks", { hooks: [], project: { file: ".cubetrail/hooks.json", status: "none", digest: "", error: "", hooks: [] } });
     this.on("GET /api/version", { version: "", newer: null });
     this.on("GET /api/claude-code", { installed: false, signed_in: false });
+    this.on("GET /api/claude-code/usage", {});
     this.on("GET /api/chatgpt", { signed_in: false, plan_allowed: false, signing_in: false, usage_page: "https://chatgpt.com" });
     this.on("GET /api/ollama", { state: "ready", version: "1" });
     this.on("GET /api/ollama/models", { models: [{ name: "qwen2.5-coder:7b", size_bytes: 4_700_000_000 }] });

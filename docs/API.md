@@ -129,6 +129,7 @@ Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, 
 |---|---|
 | `GET /api/claude-code` | `installed`, `signed_in` e `plan` |
 | `GET /api/claude-code/models` | Modelos: `[{name, label}]` |
+| `GET /api/claude-code/usage` | Uso do plano na última resposta: `five_hours` e `week` (`used_percent`, `resets_at`) e `updated_at`. Falta o que ainda não se sabe ou já zerou |
 | `POST /api/claude-code/login` | Abre o login oficial |
 | `POST /api/claude-code/install` | Abre a página de instalação |
 | `GET /api/chatgpt` | `signed_in`, `plan_allowed`, `email`, `signing_in`, `login_error` e `usage_page` |

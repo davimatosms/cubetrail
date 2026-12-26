@@ -9,6 +9,18 @@ export interface ClaudeCodeStatus {
   plan?: string;
 }
 
+export interface UsageWindow {
+  used_percent: number;
+  resets_at: string;
+}
+
+/** Chega junto com cada resposta do Claude, então falta até a primeira. */
+export interface ClaudeCodeUsage {
+  five_hours?: UsageWindow;
+  week?: UsageWindow;
+  updated_at?: string;
+}
+
 export interface ChatGPTStatus {
   signed_in: boolean;
   plan_allowed: boolean;
@@ -59,6 +71,7 @@ const keyProviders = queryOptions({
 });
 
 export const useClaudeCode = () => useQuery(claudeCodeStatus);
+export const useClaudeCodeUsage = () => useQuery({ queryKey: queryKeys.claudeCodeUsage, queryFn: () => request<ClaudeCodeUsage>("GET", "/claude-code/usage"), staleTime: 0 });
 export const useChatGPT = () => useQuery(chatGPTStatus);
 export const useOllama = () => useQuery(ollamaStatus);
 export const useKeyProviders = () => useQuery(keyProviders);

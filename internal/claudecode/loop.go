@@ -97,7 +97,7 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 	if err := command.Start(); err != nil {
 		return fmt.Errorf("start Claude Code: %w", err)
 	}
-	result, readErr := readOutput(output, server, handler)
+	result, readErr := c.readOutput(output, server, handler)
 	if readErr != nil {
 		cancel(readErr)
 	}
@@ -221,15 +221,16 @@ func (r *runResult) err() error {
 }
 
 // readOutput follows the program until it ends. The result is nil when it never arrived.
-func readOutput(output io.Reader, server *toolServer, handler llm.LoopHandler) (*runResult, error) {
+func (c *Client) readOutput(output io.Reader, server *toolServer, handler llm.LoopHandler) (*runResult, error) {
 	var answers llm.AnthropicEvents
 	var result *runResult
 	lines := bufio.NewScanner(output)
 	lines.Buffer(nil, maxLineBytes)
 	for lines.Scan() {
 		var line struct {
-			Type  string          `json:"type"`
-			Event json.RawMessage `json:"event"`
+			Type   string          `json:"type"`
+			Event  json.RawMessage `json:"event"`
+			Limits json.RawMessage `json:"rate_limit_info"`
 			runResult
 		}
 		if err := json.Unmarshal(lines.Bytes(), &line); err != nil {
@@ -238,6 +239,8 @@ func readOutput(output io.Reader, server *toolServer, handler llm.LoopHandler) (
 		switch line.Type {
 		case "result":
 			result = &line.runResult
+		case "rate_limit_event":
+			c.recordUsage(line.Limits)
 		case "stream_event":
 			answer, err := answers.Add(line.Event, handler.OnText)
 			if err != nil {

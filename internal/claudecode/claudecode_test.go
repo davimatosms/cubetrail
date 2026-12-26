@@ -93,6 +93,7 @@ func playClaude(mode string, args []string) int {
 	event(`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":%s}}`, quote(result+"|"+string(system)+"|"+string(prompt)+"|"+os.Getenv("ANTHROPIC_API_KEY")))
 	event(`{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2}}`)
 	event(`{"type":"message_stop"}`)
+	fmt.Printf(`{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"five_hour":{"utilization":0.14,"resetsAt":%d},"seven_day":{"utilization":0.34,"resetsAt":%[1]d}}}}`+"\n", time.Now().Add(time.Hour).Unix())
 	fmt.Println(`{"type":"result","subtype":"success","is_error":false,"result":"ok"}`)
 	return 0
 }

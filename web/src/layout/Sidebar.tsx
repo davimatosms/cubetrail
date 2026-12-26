@@ -9,6 +9,7 @@ import { isPhone } from "../domain/phone";
 import { ROUTES } from "../routes";
 import { AgentLink } from "./AgentLink";
 import { AgentMenu } from "./AgentMenu";
+import { PlanUsage } from "./PlanUsage";
 import { SHORTCUTS } from "./useShortcuts";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
@@ -87,7 +88,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
           </li>
         )}
         {SECTIONS.map(({ label, path, Icon }) => (
-          <li key={path}>
+          <PlanUsage key={path} isEnabled={path === ROUTES.activity}>
             <NavLink
               to={path}
               className={({ isActive }) =>
@@ -97,7 +98,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
               <Icon size={20} aria-hidden="true" className="shrink-0" />
               <span className="max-md:sr-only">{label}</span>
             </NavLink>
-          </li>
+          </PlanUsage>
         ))}
       </ul>}
     </nav>

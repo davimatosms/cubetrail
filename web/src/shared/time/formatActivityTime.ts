@@ -35,3 +35,10 @@ export function describeDay(date: Date, now: Date): string {
 function isSameDay(first: Date, second: Date): boolean {
   return first.toDateString() === second.toDateString();
 }
+
+/** Quanto falta: "3 h 12 min", "12 min" ou "less than a minute". */
+export function formatTimeLeft(date: Date, now: Date): string {
+  const minutes = Math.floor((date.getTime() - now.getTime()) / 60_000);
+  if (minutes < 1) return "less than a minute";
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}

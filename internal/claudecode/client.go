@@ -62,6 +62,7 @@ type Client struct {
 	closed bool
 	cancel context.CancelFunc // Of the login in progress, or nil.
 	logins sync.WaitGroup
+	usage  Usage
 }
 
 // NewClient returns a client for the program installed on this computer.

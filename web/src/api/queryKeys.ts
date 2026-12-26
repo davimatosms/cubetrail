@@ -14,6 +14,7 @@ export const queryKeys = {
   settings: ["settings"],
   onboarding: ["onboarding"],
   claudeCode: ["claude-code"],
+  claudeCodeUsage: ["claude-code", "usage"],
   chatGPT: ["chatgpt"],
   keyProviders: ["key-providers"],
   allProviderModels: ["provider-models"],
