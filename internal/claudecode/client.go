@@ -29,8 +29,16 @@ const (
 	exitGrace     = 5 * time.Second
 )
 
+// Model is one that the plan can use.
+type Model struct {
+	Name  string `json:"name"`
+	Label string `json:"label"`
+}
+
 // Models are the names that Claude Code resolves to the newest version of each family.
-func Models() []string { return []string{"default", "opus", "sonnet", "haiku"} }
+func Models() []Model {
+	return []Model{{"default", "Claude, chosen by your plan"}, {"opus", "Claude Opus"}, {"sonnet", "Claude Sonnet"}, {"haiku", "Claude Haiku"}}
+}
 
 var (
 	// ErrNotInstalled means that the program was not found.

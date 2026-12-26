@@ -94,7 +94,8 @@ export function useModelGroups(): ModelGroup[] {
   const results = useQueries({
     queries: remote.map(({ provider, path }) => ({
       queryKey: queryKeys.providerModels(provider),
-      queryFn: async () => (await request<{ models: ModelOption[] }>("GET", path)).models,
+      // Os provedores com chave de API devolvem só os nomes.
+      queryFn: async () => (await request<{ models: (ModelOption | string)[] }>("GET", path)).models.map((model) => (typeof model === "string" ? { name: model } : model)),
     })),
   });
 

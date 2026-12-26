@@ -42,6 +42,21 @@ it("salva o modelo padrão e mostra a recusa de uma chave", async () => {
   expect(await screen.findByText("the key was refused")).toBeInTheDocument();
 });
 
+it("oferece os modelos do plano e os da chave de API", async () => {
+  const server = new FakeServer()
+    .on("GET /api/claude-code", { installed: true, signed_in: true, plan: "pro" })
+    .on("GET /api/claude-code/models", { models: [{ name: "opus", label: "Claude Opus" }] })
+    .on("GET /api/providers", { providers: [{ id: "gemini", name: "Google Gemini", connected: true }] })
+    .on("GET /api/providers/gemini/models", { models: ["gemini-pro"] })
+    .on("PATCH /api/settings", new FakeError(400, "invalid_field", "invalid model", "complex_model"));
+  const user = renderApp(server, "/settings");
+  const select = await screen.findByLabelText("Model for complex tasks");
+  expect(await within(select).findByRole("option", { name: "gemini-pro" })).toHaveValue("gemini/gemini-pro");
+  await within(select).findByRole("option", { name: "Claude Opus" });
+  await user.selectOptions(select, "Claude Opus");
+  await waitFor(() => expect(server.requests[0]?.body).toEqual({ complex_model: { provider: "claude-code", model: "opus" } }));
+});
+
 it("separa provedor e modelo só na primeira barra", () => {
   const choice = { provider: "ollama", model: "hf.co/dono/modelo:7b" };
   expect(decodeModelChoice(encodeModelChoice(choice))).toEqual(choice);

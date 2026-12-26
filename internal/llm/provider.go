@@ -90,7 +90,7 @@ func (e *APIError) Error() string {
 	case http.StatusTooManyRequests:
 		return "provider usage limit reached: " + e.Message
 	case http.StatusNotFound:
-		return "model or address not found at the provider: " + e.Message
+		return "this model is not available. Choose another one in the agent's settings or in Settings, Default models: " + e.Message
 	default:
 		return fmt.Sprintf("provider error %d: %s", e.StatusCode, e.Message)
 	}
