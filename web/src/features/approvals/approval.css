@@ -1,0 +1,33 @@
+/* O brilho aparece uma vez, quando o pedido chega e quando a pessoa responde. */
+.approval-card {
+  --glow: var(--color-attention);
+  border-color: var(--color-line);
+  transition: border-color 240ms ease-out;
+}
+
+.approval-card[data-status="pending"] {
+  border-color: var(--color-attention);
+  animation: approval-glow 900ms ease-out;
+}
+
+.approval-card[data-answered] {
+  --glow: var(--color-success);
+  animation: approval-answered 700ms ease-out;
+}
+
+.approval-card[data-answered][data-status="rejected"] {
+  --glow: var(--color-danger);
+}
+
+@keyframes approval-glow {
+  30% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--glow) 35%, transparent);
+  }
+}
+
+@keyframes approval-answered {
+  30% {
+    border-color: var(--glow);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--glow) 35%, transparent);
+  }
+}

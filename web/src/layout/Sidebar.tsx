@@ -10,7 +10,7 @@ import { ROUTES } from "../routes";
 import { AgentLink } from "./AgentLink";
 import { AgentMenu } from "./AgentMenu";
 import { PlanUsage } from "./PlanUsage";
-import { SHORTCUTS } from "./useShortcuts";
+import { SHORTCUTS } from "../shared/shortcuts";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
   { label: "Scheduled", path: ROUTES.schedules, Icon: Clock },

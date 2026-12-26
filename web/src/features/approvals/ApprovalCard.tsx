@@ -8,9 +8,12 @@ import { isPhone } from "../../domain/phone";
 import { isRunning } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
+import { SHORTCUTS } from "../../shared/shortcuts";
 import { Button } from "../../shared/ui/Button";
 import { TextArea } from "../../shared/ui/TextArea";
 import { MarkdownText } from "../conversation/MarkdownText";
+import "./approval.css";
+import { useDecisionShortcuts } from "./useDecisionShortcuts";
 
 const OUTCOMES: Record<Exclude<ApprovalStatus, "pending">, { text: string; className: string }> = {
   approved: { text: "You approved", className: "text-success" },
@@ -23,9 +26,11 @@ const QUESTION_OUTCOMES = { approved: "Answered", rejected: "Skipped", expired: 
 interface ApprovalCardProps {
   approval: Approval;
   onOpenFiles: (files: FileChange[]) => void;
+  /** Só um cartão por tela pode ouvir o teclado. */
+  hasShortcuts?: boolean;
 }
 
-export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
+export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: ApprovalCardProps) {
   const decide = useDecideApproval();
   const { question, facts, files, draft, editable = {}, options, scheduleId } = describeApproval(approval);
   const [comment, setComment] = useState("");
@@ -34,9 +39,13 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
   const canAlwaysAllow = approval.can_always_allow && !isPhone();
   const canEdit = isPending && Object.keys(editable).length > 0;
   const isCommand = approval.tool_name === "shell_exec";
+  const approve = () => decide.mutate({ approvalId: approval.id, decision: "approved" });
+  const reject = () => decide.mutate({ approvalId: approval.id, decision: "rejected", comment: comment.trim() || undefined });
+  const showsShortcuts = hasShortcuts && isPending && !options && !isEditing;
+  useDecisionShortcuts(showsShortcuts && !decide.isPending, (decision) => (decision === "approved" ? approve() : reject()));
 
   return (
-    <section aria-label={question} className="w-full max-w-lg self-start rounded-[20px] border border-line bg-card p-4">
+    <section aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-[20px] border bg-card p-4">
       <h2 className="flex items-baseline gap-2.5 text-[15px] font-semibold wrap-anywhere">
         {isPending && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention" />}
         {question}
@@ -88,16 +97,18 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
             />
           )}
           <div className="mt-4 flex flex-wrap gap-3 *:flex-1">
-            <Button disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved" })}>
+            <Button disabled={decide.isPending} onClick={approve} aria-keyshortcuts={showsShortcuts ? "Meta+Enter" : undefined}>
               {approval.can_always_allow ? "Allow once" : "Approve"}
+              {showsShortcuts && <KeyHint keys={SHORTCUTS.approve} />}
             </Button>
             {canAlwaysAllow && (
               <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved", always: true })}>
                 Always allow
               </Button>
             )}
-            <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "rejected", comment: comment.trim() || undefined })}>
+            <Button variant="secondary" disabled={decide.isPending} onClick={reject} aria-keyshortcuts={showsShortcuts ? "Meta+Backspace" : undefined}>
               {comment.trim() ? "Send changes" : "Reject"}
+              {showsShortcuts && <KeyHint keys={SHORTCUTS.reject} />}
             </Button>
             {canEdit && (
               <Button variant="secondary" disabled={decide.isPending} onClick={() => setIsEditing(true)}>
@@ -116,6 +127,14 @@ export function ApprovalCard({ approval, onOpenFiles }: ApprovalCardProps) {
         </div>
       )}
     </section>
+  );
+}
+
+function KeyHint({ keys }: { keys: string }) {
+  return (
+    <span aria-hidden="true" className="ml-2.5 text-xs font-medium opacity-70">
+      {keys}
+    </span>
   );
 }
 

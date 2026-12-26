@@ -10,7 +10,7 @@ import { ErrorNotice } from "../shared/feedback/Notice";
 import { Mascot } from "../shared/mascot/Mascot";
 import { formatDay } from "../shared/time/formatActivityTime";
 import { DialogFrame } from "../shared/ui/Dialog";
-import { SHORTCUTS } from "./useShortcuts";
+import { SHORTCUTS } from "../shared/shortcuts";
 
 const GROUP_TITLES = { agent: "Agents", conversation: "Conversations", message: "Messages" };
 

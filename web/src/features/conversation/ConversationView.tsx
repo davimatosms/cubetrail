@@ -180,7 +180,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
         isHistoryLoaded={messages.data !== undefined && !isLoadingApprovals}
         requestedId={requestedId}
         requestKey={location.key}
-        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onPreview={onPreview} onReturn={onReturn} />}
+        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onPreview={onPreview} onReturn={onReturn} nextApprovalId={pendingApproval?.id} />}
         hasOlder={messages.hasNextPage}
         isLoadingOlder={messages.isFetchingNextPage}
         onLoadOlder={() => void messages.fetchNextPage()}

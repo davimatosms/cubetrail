@@ -75,6 +75,7 @@ export function leaveDialog(dialog: HTMLDialogElement) {
   leave(dialog, DIALOG, "0 0 0 100vmax rgb(0 0 0 / 0.7)");
 }
 
-export function enterMessage(message: HTMLElement) {
-  enter(message, MESSAGE);
+/** Um pedido de aprovação sobe mais devagar, para ser notado. */
+export function enterMessage(message: HTMLElement, isApproval: boolean) {
+  enter(message, isApproval ? { ...MESSAGE, duration: 240 } : MESSAGE);
 }

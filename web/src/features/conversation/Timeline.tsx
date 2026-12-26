@@ -54,7 +54,7 @@ export function Timeline({ label, items, isHistoryLoaded, requestedId, requestKe
     const lastKnown = items.findLastIndex(({ id }) => known.has(id));
     items.forEach((item, i) => {
       const element = listRef.current?.children[i];
-      if (i > lastKnown && isArrival(item) && element instanceof HTMLElement) enterMessage(element);
+      if (i > lastKnown && isArrival(item) && element instanceof HTMLElement) enterMessage(element, item.type === "approval");
     });
   }, [items, isHistoryLoaded]);
 

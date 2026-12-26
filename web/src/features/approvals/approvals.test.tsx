@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { describeApproval } from "../../domain/approval";
 import { buildApproval, buildMessage, buildThread, FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
+import { MIN_READING_MS } from "./useDecisionShortcuts";
 
 function serverWithApproval(approval = buildApproval()) {
   return new FakeServer()
@@ -147,4 +148,30 @@ it("deixa mudar os textos antes de enviar a um app, e manda só o que mudou", as
 it("mostra o que o revisor automático estranhou", async () => {
   renderApp(serverWithApproval(buildApproval({ concern: "Automatic reviewer: It deletes the folder." })), "/agents/coder");
   expect(await screen.findByText("Automatic reviewer: It deletes the folder.")).toBeInTheDocument();
+});
+
+const waitUntilRead = () => new Promise((resolve) => setTimeout(resolve, MIN_READING_MS + 50));
+
+it.each([
+  ["Enter", "approved"],
+  ["Backspace", "rejected"],
+])("%s com a tecla de comando responde ao pedido", async (key, decision) => {
+  const server = serverWithApproval().on("POST /api/approvals/a1/decision", buildApproval({ status: "approved" }));
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByRole("button", { name: "Approve" });
+  await waitUntilRead();
+  await user.keyboard(`{Control>}{${key}}{/Control}`);
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision } }]));
+});
+
+it("o atalho não responde sem querer", async () => {
+  const server = serverWithApproval();
+  const user = renderApp(server, "/agents/coder");
+  await screen.findByRole("button", { name: "Approve" });
+  await user.keyboard("{Control>}{Enter}{/Control}");
+  await waitUntilRead();
+  await user.keyboard("{Enter}{Backspace}");
+  await user.type(screen.getByLabelText("Message Coder"), "espere");
+  await user.keyboard("{Control>}{Backspace}{/Control}");
+  expect(server.requests).toEqual([]);
 });
