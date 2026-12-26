@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
+import { useDraft, useMessages, useThreadApprovals, useThreads } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { usePlanMode } from "../../api/planMode";
 import { useAgentState } from "../../api/useAgentState";
@@ -134,9 +134,10 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
   const messages = useMessages(thread.id);
   const { data: approvals = [], isPending: isLoadingApprovals } = useThreadApprovals(thread.id);
   const draft = useDraft(thread.id);
+  const { data: threads } = useThreads();
   const items = useMemo(
-    () => buildTimeline({ messages: messages.data?.pages.toReversed().flatMap((page) => page.messages) ?? [], approvals, draft, isBusy: thread.busy }),
-    [messages.data, approvals, draft, thread.busy],
+    () => buildTimeline({ messages: messages.data?.pages.toReversed().flatMap((page) => page.messages) ?? [], approvals, draft, isBusy: thread.busy, threads }),
+    [messages.data, approvals, draft, thread.busy, threads],
   );
 
   // Uma mensagem achada na busca pode estar em uma página que ainda não foi carregada.

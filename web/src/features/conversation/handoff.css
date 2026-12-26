@@ -1,0 +1,10 @@
+/* Os pontos andam até o colega enquanto ele trabalha. Um passo é a distância entre dois pontos. */
+.handoff-dots {
+  animation: handoff-move 700ms linear infinite;
+}
+
+@keyframes handoff-move {
+  to {
+    transform: translateX(10px);
+  }
+}

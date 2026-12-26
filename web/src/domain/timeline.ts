@@ -1,6 +1,7 @@
 import type { Attachment } from "./attachment";
 import type { Approval } from "./approval";
-import type { Draft, Message } from "./conversation";
+import type { Draft, Message, Thread } from "./conversation";
+import type { Handoff } from "./handoff";
 import { describeToolCall, isVisibleTool } from "./toolActivity";
 
 export type ToolActivityStatus = "running" | "complete" | "failed" | "interrupted";
@@ -11,6 +12,8 @@ export type TimelineItem =
   /** O que outro agente pediu ao dono da conversa. */
   | { type: "task"; id: string; agentId?: string; text: string; originThreadId: string }
   | { type: "event"; id: string; text: string; isFailure: boolean; linkedThreadId?: string }
+  /** `text` é o aviso original, para quando não há mais o que mostrar no cartão. */
+  | { type: "handoff"; id: string; text: string; handoff: Handoff }
   | { type: "toolActivity"; id: string; tool: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
   | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] }
   | { type: "thinking"; id: string };
@@ -20,10 +23,12 @@ export interface TimelineSource {
   approvals: Approval[];
   draft: Draft | null;
   isBusy: boolean;
+  /** Dizem de quem é a conversa ligada a um aviso. */
+  threads?: Thread[];
 }
 
 /** Junta mensagens, ferramentas e aprovações na ordem em que a pessoa deve ler. */
-export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSource): TimelineItem[] {
+export function buildTimeline({ messages, approvals, draft, isBusy, threads = [] }: TimelineSource): TimelineItem[] {
   const items: TimelineItem[] = [];
   const remainingApprovals = [...approvals];
   let lastDay = "";
@@ -39,6 +44,7 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
       continue;
     }
     if (message.role === "event") {
+      if (addToHandoff(items, message, threads)) continue;
       items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed", linkedThreadId: message.linked_thread_id });
       continue;
     }
@@ -73,6 +79,24 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
   if (draft?.text) items.push({ type: "message", id: draft.messageId, author: "agent", agentId: draft.agentId, text: draft.text, isWriting: true });
   else if (isBusy && !items.some(isAlreadyShowingProgress)) items.push({ type: "thinking", id: "thinking" });
   return items;
+}
+
+/** A entrega abre um cartão, e o aviso de que o colega terminou só muda esse cartão. */
+function addToHandoff(items: TimelineItem[], notice: Message, threads: Thread[]): boolean {
+  const thread = threads.find(({ id }) => id === notice.linked_thread_id);
+  if (!thread) return false;
+  const previous = items.findLast((item) => item.type === "handoff" && item.handoff.threadId === thread.id);
+  const last = previous?.type === "handoff" ? previous.handoff : undefined;
+  if (notice.agent_id === thread.agent_id) {
+    // A entrega pode estar em uma página ainda não carregada.
+    if (last?.status !== "running") return false;
+    last.status = notice.status === "failed" ? "failed" : "finished";
+    return true;
+  }
+  if (notice.status === "failed") return false;
+  const handoff: Handoff = { authorId: notice.agent_id, threadId: thread.id, colleagueId: thread.agent_id, status: "running", isFollowUp: last !== undefined };
+  items.push({ type: "handoff", id: notice.id, text: notice.content, handoff });
+  return true;
 }
 
 /** Uma ferramenta em andamento tem o próprio sinal, e um pedido pendente espera a pessoa, não o agente. */

@@ -8,6 +8,7 @@ import { Mascot } from "../../shared/mascot/Mascot";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ShownFile } from "./AttachmentPreview";
 import { DelegatedTask, ThreadLink } from "./DelegatedTask";
+import { HandoffCard } from "./HandoffCard";
 import { MessageBubble } from "./MessageBubble";
 import { isPhone } from "../../domain/phone";
 import type { ReturnRequest } from "./ReturnDialog";
@@ -41,6 +42,8 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
           {item.linkedThreadId && <ThreadLink threadId={item.linkedThreadId}>Open conversation</ThreadLink>}
         </p>
       );
+    case "handoff":
+      return <HandoffCard handoff={item.handoff} agents={agents} fallback={item.text} />;
     case "task":
       return <DelegatedTask author={agents.find(({ id }) => id === item.agentId)} text={item.text} originThreadId={item.originThreadId} />;
     case "thinking":

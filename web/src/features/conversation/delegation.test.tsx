@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { buildMessage, buildThread, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 
@@ -26,4 +26,18 @@ it("não oferece o atalho quando a outra conversa foi apagada", async () => {
   renderApp(buildServer().on("GET /api/threads", { threads: [asked] }), "/agents/arquiteto/conversations/t1");
   expect(await screen.findByText(/Architect handed a task to Coder/)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Open conversation" })).not.toBeInTheDocument();
+});
+
+it("acompanha a tarefa no mesmo cartão, do envio à resposta", async () => {
+  const server = buildServer();
+  renderApp(server, "/agents/arquiteto/conversations/t1");
+  const card = await screen.findByRole("region", { name: "Coder is on it" });
+  const readSteps = (element: HTMLElement) => within(element).getAllByRole("listitem").map((step) => step.textContent);
+  expect(readSteps(card)).toEqual(["Sent, done", "Working, in progress", "Answered, not yet"]);
+
+  server.on("GET /api/threads", { threads: [{ ...received, busy: false }, asked] });
+  server.emit("message.created", "t1", buildMessage({ id: "fim", role: "event", agent_id: "coder", content: "Coder finished the task", linked_thread_id: "t2" }));
+  const finished = await screen.findByRole("region", { name: "Coder finished the task" });
+  expect(readSteps(finished)).toEqual(["Sent, done", "Working, done", "Answered, done"]);
+  await waitFor(() => expect(screen.queryByText(/handed a task/)).not.toBeInTheDocument());
 });
