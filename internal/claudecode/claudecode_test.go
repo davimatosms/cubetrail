@@ -267,8 +267,28 @@ func TestFilesComeAfterTheirMessage(t *testing.T) {
 		}
 	}
 	last := line.Message.Content[len(line.Message.Content)-1].Text
-	if strings.Join(kinds, " ") != "text image text document text" || !strings.Contains(last, "dois") || strings.Contains(last, `"um"`) {
+	if strings.Join(kinds, " ") != "text image document text" || !strings.Contains(last, "dois") || strings.Contains(last, `"um"`) {
 		t.Fatalf("got %v, last %q", kinds, last)
+	}
+}
+
+// Without this, the whole conversation is paid for again at each message.
+func TestEarlierBlocksDoNotChangeWhenTheConversationGrows(t *testing.T) {
+	blocks := func(messages []llm.Message) []inputBlock {
+		_, input, err := splitPrompt(messages)
+		var line struct {
+			Message struct{ Content []inputBlock }
+		}
+		if err := errors.Join(err, json.Unmarshal(input, &line)); err != nil {
+			t.Fatal(err)
+		}
+		return line.Message.Content
+	}
+	conversation := []llm.Message{{Role: llm.RoleUser, Content: "um"}}
+	before := blocks(conversation)
+	after := blocks(append(conversation, llm.Message{Role: llm.RoleAssistant, Content: "dois"}, llm.Message{Role: llm.RoleUser, Content: "três"}))
+	if len(before) != 1 || len(after) != 2 || before[0] != after[0] || strings.HasSuffix(before[0].Text, "\n") || !strings.Contains(after[1].Text, "dois") || !strings.Contains(after[1].Text, "três") {
+		t.Fatalf("before %+v, after %+v", before, after)
 	}
 }
 

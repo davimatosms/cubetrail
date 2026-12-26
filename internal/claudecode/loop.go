@@ -144,6 +144,8 @@ func writeRunFiles(dir string, server *toolServer, system string) ([]string, err
 
 // splitPrompt writes the conversation as one JSON object per line, so that no message can
 // pass itself off as another participant. A file comes right after the line of its message.
+// Each message of the user ends a block, so that the next request repeats the same blocks and
+// finds them in the cache. A block that ends with a line break is never found there.
 func splitPrompt(messages []llm.Message) (system string, input []byte, err error) {
 	var blocks []inputBlock
 	var instructions []string
@@ -151,6 +153,13 @@ func splitPrompt(messages []llm.Message) (system string, input []byte, err error
 	lines.WriteString("Continue the conversation below, with one JSON message per line. \"you\" marks your own earlier answers. Answer the last message, in plain text.\n\n")
 	encoder := json.NewEncoder(&lines)
 	encoder.SetEscapeHTML(false)
+	endBlock := func() {
+		if text := strings.TrimRight(lines.String(), "\n"); text != "" { // The program refuses a blank block.
+			blocks = append(blocks, inputBlock{Type: "text", Text: text})
+		}
+		lines.Reset()
+		lines.WriteString("\n")
+	}
 	for _, message := range messages {
 		entry := struct {
 			From    string            `json:"from"`
@@ -174,15 +183,17 @@ func splitPrompt(messages []llm.Message) (system string, input []byte, err error
 			if file.MediaType == domain.MediaTypePDF {
 				kind = "document"
 			}
-			blocks = append(blocks, inputBlock{Type: "text", Text: lines.String()}, inputBlock{Type: kind, Source: &inputSource{Type: "base64", MediaType: file.MediaType, Data: file.Data}})
-			lines.Reset()
-			lines.WriteString("\n") // The program refuses a blank block, and the text always goes on.
+			endBlock()
+			blocks = append(blocks, inputBlock{Type: kind, Source: &inputSource{Type: "base64", MediaType: file.MediaType, Data: file.Data}})
+		}
+		if message.Role == llm.RoleUser {
+			endBlock()
 		}
 	}
-	if len(blocks) > 0 {
+	if len(blocks) > 0 && blocks[len(blocks)-1].Type != "text" {
 		lines.WriteString("(End of the conversation.)")
 	}
-	blocks = append(blocks, inputBlock{Type: "text", Text: lines.String()})
+	endBlock()
 	input, err = json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": blocks}})
 	if err != nil {
 		return "", nil, fmt.Errorf("prepare the conversation: %w", err)

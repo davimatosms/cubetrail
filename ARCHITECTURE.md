@@ -95,6 +95,7 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
    Sempre montar o array de mensagens na ordem:
    `[1. System Prompt Estático + SOUL.md]` -> `[2. Definições de Ferramentas Ativas]` -> `[3. Resumo Compactado + MEMORY.md]` -> `[4. Últimas N mensagens dinâmicas]`.
    *Nunca* injetar timestamps voláteis ou metadados dinâmicos no início do system prompt.
+   No Claude Code, cada mensagem da pessoa fecha um bloco de texto, sem quebra de linha no fim: um bloco que termina em quebra de linha não é reaproveitado do cache.
 2. **Lazy Loading de Ferramentas (MCP):**
    O agente recebe inicialmente apenas `nome` + `descrição curta (1 linha)` das ferramentas disponíveis. O schema JSON completo só é anexado quando o agente invoca/solicita explicitamente a ferramenta ou quando ela faz parte do *core set* daquele agente.
 3. **Truncamento de Saída de Ferramentas:**
