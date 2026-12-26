@@ -44,12 +44,12 @@ func (b *Toolbox) Specs() []llm.ToolSpec {
 	return specs
 }
 
-// AllSpecs returns every tool with its schema, for providers that cannot load them later.
+// AllSpecs returns every tool with its schema, for providers that load them on their own.
 func (b *Toolbox) AllSpecs() []llm.ToolSpec {
 	var specs []llm.ToolSpec
 	for _, tool := range b.tools {
 		spec := tool.Spec()
-		specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: cmp.Or(spec.Description, spec.Summary), Schema: spec.Schema})
+		specs = append(specs, llm.ToolSpec{Name: spec.Name, Description: cmp.Or(spec.Description, spec.Summary), Schema: spec.Schema, OnDemand: !spec.Core})
 	}
 	return specs
 }

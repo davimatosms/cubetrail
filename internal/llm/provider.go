@@ -50,6 +50,7 @@ type ToolSpec struct {
 	Name        string
 	Description string
 	Schema      json.RawMessage
+	OnDemand    bool // An AgentLoop may show only the name until the model needs it.
 }
 
 // Request is one call to a model.

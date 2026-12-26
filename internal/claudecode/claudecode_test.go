@@ -77,6 +77,14 @@ func playClaude(mode string, args []string) int {
 		fmt.Println(`{"type":"result","subtype":"success","is_error":true,"result":"Not logged in"}`)
 		return 1
 	}
+	if mode == "search" {
+		event(`{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_0","name":"ToolSearch"}}`)
+		event(`{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{}"}}`)
+		event(`{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":1}}`)
+		event(`{"type":"message_stop"}`)
+		event(`{"type":"message_start","message":{"usage":{"input_tokens":3}}}`)
+		event(`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`)
+	}
 	event(`{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"mcp__cubetrail__fs_read"}}`)
 	event(`{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{}"}}`)
 
@@ -180,6 +188,36 @@ func TestLoopRunsOurToolsAfterTheAnswerThatAskedForThem(t *testing.T) {
 	}
 	if strings.Contains(last.Text, "chave-perdida") {
 		t.Error("the API key reached the program")
+	}
+}
+
+func TestSearchForToolsIsPartOfTheNextAnswer(t *testing.T) {
+	client, handler := newFakeClient(t, "search"), &recorder{}
+	if err := client.RunLoop(t.Context(), testRequest, 5, handler); err != nil {
+		t.Fatal(err)
+	}
+	first := handler.answers[0]
+	if len(handler.answers) != 2 || len(first.ToolCalls) != 1 || first.ToolCalls[0].Name != "fs_read" || first.Usage != (domain.Usage{TokensIn: 6, TokensOut: 5}) {
+		t.Fatalf("got %d answers, the first is %+v", len(handler.answers), first)
+	}
+}
+
+func TestOnlyToolsOnDemandAreLeftForTheSearch(t *testing.T) {
+	server := &toolServer{tools: []llm.ToolSpec{{Name: "always"}, {Name: "later", OnDemand: true}}}
+	result, err := server.answer(rpcRequest{Method: "tools/list"})
+	list, _ := json.Marshal(result)
+	if err != nil || strings.Count(string(list), `"anthropic/alwaysLoad":true`) != 1 || strings.Index(string(list), "alwaysLoad") > strings.Index(string(list), "later") {
+		t.Fatalf("got %s, %v", list, err)
+	}
+}
+
+func TestSearchIsOnlyForManyTools(t *testing.T) {
+	schema := json.RawMessage(strings.Repeat(" ", minSearchedChars))
+	if worthSearching([]llm.ToolSpec{{Schema: schema}, {Schema: schema}, {Schema: json.RawMessage("{}"), OnDemand: true}}) {
+		t.Error("tools that are always shown do not count")
+	}
+	if !worthSearching([]llm.ToolSpec{{Schema: schema, OnDemand: true}, {Schema: json.RawMessage("{}"), OnDemand: true}}) {
+		t.Error("big tools on demand must be searched")
 	}
 }
 

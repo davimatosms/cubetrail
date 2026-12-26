@@ -133,10 +133,15 @@ func (s *toolServer) answer(request rpcRequest) (any, error) {
 			Name        string          `json:"name"`
 			Description string          `json:"description"`
 			InputSchema json.RawMessage `json:"inputSchema"`
+			Meta        map[string]bool `json:"_meta,omitempty"`
 		}
 		list := []tool{}
 		for _, spec := range s.tools {
-			list = append(list, tool{Name: spec.Name, Description: spec.Description, InputSchema: spec.Schema})
+			entry := tool{Name: spec.Name, Description: spec.Description, InputSchema: spec.Schema}
+			if !spec.OnDemand {
+				entry.Meta = map[string]bool{"anthropic/alwaysLoad": true}
+			}
+			list = append(list, entry)
 		}
 		return map[string]any{"tools": list}, nil
 	case "tools/call":

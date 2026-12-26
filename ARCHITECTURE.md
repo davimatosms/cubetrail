@@ -98,6 +98,7 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
    No Claude Code, cada mensagem da pessoa fecha um bloco de texto, sem quebra de linha no fim: um bloco que termina em quebra de linha não é reaproveitado do cache.
 2. **Lazy Loading de Ferramentas (MCP):**
    O agente recebe inicialmente apenas `nome` + `descrição curta (1 linha)` das ferramentas disponíveis. O schema JSON completo só é anexado quando o agente invoca/solicita explicitamente a ferramenta ou quando ela faz parte do *core set* daquele agente.
+   No Claude Code, quem carrega é a busca do próprio programa (`ToolSearch`), ligada só quando as descrições das ferramentas extras passam de 20.000 caracteres. Abaixo disso ela gasta mais do que economiza, porque repete os nomes fora do cache a cada mensagem.
 3. **Truncamento de Saída de Ferramentas:**
    Saídas de terminal (`stdout`/`stderr`) ou leituras de arquivos maiores que um limite configurável (ex.: 4.000 caracteres) devem ser truncadas/resumidas antes de retornar ao histórico do LLM.
 4. **Roteamento Multi-Modelo (Tiered Routing):**

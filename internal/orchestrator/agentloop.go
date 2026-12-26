@@ -37,7 +37,7 @@ func (r *Runner) runLoopOnce(ctx context.Context, loop llm.AgentLoop, scope tool
 	if err := limits.beforeModelCall(scope.Agent, 0); err != nil {
 		return "", err
 	}
-	// The loop receives every schema at once, so there is nothing left to load.
+	// The loop loads the schemas on its own, so there is no catalog to show.
 	prompt, err := r.preparePrompt(ctx, scope, selection, "", toolbox.Specs())
 	if err != nil {
 		return "", err

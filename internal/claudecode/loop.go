@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,10 +19,14 @@ import (
 )
 
 const (
-	serverName    = "cubetrail"
-	toolPrefix    = "mcp__" + serverName + "__"
-	maxLineBytes  = 32 << 20
-	maxErrorBytes = 2_000
+	serverName = "cubetrail"
+	toolPrefix = "mcp__" + serverName + "__"
+	searchTool = "ToolSearch"
+
+	// Measured with 30 tools of apps, where the search already pays off.
+	minSearchedChars = 20_000
+	maxLineBytes     = 32 << 20
+	maxErrorBytes    = 2_000
 )
 
 // Stream implements llm.Provider, for answers that need no tools.
@@ -76,7 +81,8 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 	if err != nil {
 		return err
 	}
-	arguments, err := writeRunFiles(dir, server, system)
+	search := worthSearching(request.Tools)
+	arguments, err := writeRunFiles(dir, server, system, search)
 	if err != nil {
 		return err
 	}
@@ -87,6 +93,9 @@ func (c *Client) RunLoop(ctx context.Context, request llm.Request, maxSteps int,
 
 	command := newCommand(ctx, program, arguments...)
 	command.Dir = dir
+	if search {
+		command.Env = append(command.Env, "ENABLE_TOOL_SEARCH=true") // The last value wins.
+	}
 	command.Stdin = bytes.NewReader(conversation)
 	var errorOutput limitedBuffer
 	command.Stderr = &errorOutput
@@ -120,9 +129,22 @@ func cmpText(text, fallback string) string {
 	return fallback
 }
 
+// worthSearching tells if the tools on demand are big enough to stay out of the first request.
+// The search repeats their names outside the cache at each message, so with few of them it
+// spends more than it saves.
+func worthSearching(tools []llm.ToolSpec) bool {
+	size := 0
+	for _, tool := range tools {
+		if tool.OnDemand {
+			size += len(tool.Description) + len(tool.Schema)
+		}
+	}
+	return size > minSearchedChars
+}
+
 // writeRunFiles keeps the token and the instructions out of the arguments, which every
 // program on the computer can read.
-func writeRunFiles(dir string, server *toolServer, system string) ([]string, error) {
+func writeRunFiles(dir string, server *toolServer, system string, search bool) ([]string, error) {
 	config, err := json.Marshal(map[string]any{"mcpServers": map[string]any{serverName: map[string]any{
 		"type": "http", "url": server.address, "headers": map[string]string{"Authorization": "Bearer " + server.token},
 	}}})
@@ -133,11 +155,15 @@ func writeRunFiles(dir string, server *toolServer, system string) ([]string, err
 	if err := errors.Join(os.WriteFile(configFile, config, 0o600), os.WriteFile(systemFile, []byte(system), 0o600)); err != nil {
 		return nil, fmt.Errorf("prepare Claude Code: %w", err)
 	}
+	// Of its own, only the search that loads our tools on demand; ours ask for approval themselves.
+	ownTools, allowed := "", "mcp__"+serverName
+	if search {
+		ownTools, allowed = searchTool, allowed+","+searchTool
+	}
 	return []string{
 		"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--no-session-persistence",
 		"--setting-sources", "", "--strict-mcp-config", "--mcp-config", configFile, "--disable-slash-commands",
-		// No tools of its own; ours ask for approval themselves.
-		"--tools", "", "--allowedTools", "mcp__" + serverName,
+		"--tools", ownTools, "--allowedTools", allowed,
 		"--system-prompt-file", systemFile,
 	}, nil
 }
@@ -234,6 +260,7 @@ func (r *runResult) err() error {
 // readOutput follows the program until it ends. The result is nil when it never arrived.
 func (c *Client) readOutput(output io.Reader, server *toolServer, handler llm.LoopHandler) (*runResult, error) {
 	var answers llm.AnthropicEvents
+	var searched llm.Response
 	var result *runResult
 	lines := bufio.NewScanner(output)
 	lines.Buffer(nil, maxLineBytes)
@@ -258,6 +285,20 @@ func (c *Client) readOutput(output io.Reader, server *toolServer, handler llm.Lo
 				return nil, err
 			}
 			if answer == nil {
+				continue
+			}
+			answer.Text = searched.Text + answer.Text
+			answer.Usage = answer.Usage.Add(searched.Usage)
+			searched = llm.Response{}
+			// The program answers its own search. An answer that only searched goes on in the next one.
+			asked := len(answer.ToolCalls)
+			answer.ToolCalls = slices.DeleteFunc(answer.ToolCalls, func(call domain.ToolCall) bool { return call.Name == searchTool })
+			if asked > 0 && len(answer.ToolCalls) == 0 {
+				if answer.Text != "" {
+					answer.Text += "\n\n"
+					handler.OnText("\n\n")
+				}
+				searched = *answer
 				continue
 			}
 			for index := range answer.ToolCalls {
