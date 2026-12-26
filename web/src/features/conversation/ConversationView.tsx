@@ -132,7 +132,7 @@ interface ThreadTimelineProps {
 
 function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onReturn }: ThreadTimelineProps) {
   const messages = useMessages(thread.id);
-  const { data: approvals = [] } = useThreadApprovals(thread.id);
+  const { data: approvals = [], isPending: isLoadingApprovals } = useThreadApprovals(thread.id);
   const draft = useDraft(thread.id);
   const items = useMemo(
     () => buildTimeline({ messages: messages.data?.pages.toReversed().flatMap((page) => page.messages) ?? [], approvals, draft, isBusy: thread.busy }),
@@ -177,6 +177,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
       <Timeline
         label={`Conversation with ${agent.name}`}
         items={items}
+        isHistoryLoaded={messages.data !== undefined && !isLoadingApprovals}
         requestedId={requestedId}
         requestKey={location.key}
         renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onPreview={onPreview} onReturn={onReturn} />}

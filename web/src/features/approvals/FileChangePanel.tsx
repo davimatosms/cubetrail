@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useState } from "react";
 import { getFileName, revealHiddenCharacters, type DiffLineKind, type FileChange } from "../../domain/fileChange";
+import { animatePanel } from "../../shared/motion/enterAndLeave";
 
 const LINE_STYLES: Record<DiffLineKind, { row: string; sign: string; signClass: string; label: string }> = {
   added: { row: "bg-success/12", sign: "+", signClass: "text-success", label: "Added: " },
@@ -20,7 +21,7 @@ export function FileChangePanel({ files, onClose }: FileChangePanelProps) {
   if (!change) return null;
 
   return (
-    <aside aria-label={`Change to ${getFileName(change.path)}`} className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
+    <aside ref={animatePanel} aria-label={`Change to ${getFileName(change.path)}`} className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <div className="flex items-center justify-between gap-2 p-3">
         <div className="flex min-w-0 gap-1 overflow-x-auto p-0.5">
           {files.map(({ path }) => (

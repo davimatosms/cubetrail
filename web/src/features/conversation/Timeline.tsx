@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { TimelineItem } from "../../domain/timeline";
+import { enterMessage } from "../../shared/motion/enterAndLeave";
 
 /** Distância do fim em que ainda consideramos que a pessoa está acompanhando a conversa. */
 const FOLLOW_DISTANCE = 80;
@@ -7,6 +8,8 @@ const FOLLOW_DISTANCE = 80;
 interface TimelineProps {
   label: string;
   items: TimelineItem[];
+  /** Antes disso, o que chega é histórico e aparece parado. */
+  isHistoryLoaded: boolean;
   /** Item para mostrar no lugar do fim da conversa. */
   requestedId: string | undefined;
   /** Muda a cada pedido, para o mesmo item poder ser pedido de novo. */
@@ -17,8 +20,10 @@ interface TimelineProps {
   onLoadOlder: () => void;
 }
 
-export function Timeline({ label, items, requestedId, requestKey, renderItem, hasOlder, isLoadingOlder, onLoadOlder }: TimelineProps) {
+export function Timeline({ label, items, isHistoryLoaded, requestedId, requestKey, renderItem, hasOlder, isLoadingOlder, onLoadOlder }: TimelineProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const knownIdsRef = useRef<Set<string> | null>(null);
   const requestedRef = useRef<HTMLLIElement>(null);
   const isFollowingRef = useRef(true);
   const heightBeforeOlderRef = useRef<number | null>(null);
@@ -39,6 +44,19 @@ export function Timeline({ label, items, requestedId, requestKey, renderItem, ha
     observer.observe(scrollArea);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    if (!isHistoryLoaded) return;
+    const known = knownIdsRef.current;
+    // Os três pontos podem aparecer antes da mensagem que a pessoa enviou, e ficam sempre no fim.
+    knownIdsRef.current = new Set(items.filter(({ type }) => type !== "thinking").map(({ id }) => id));
+    if (!known) return;
+    const lastKnown = items.findLastIndex(({ id }) => known.has(id));
+    items.forEach((item, i) => {
+      const element = listRef.current?.children[i];
+      if (i > lastKnown && isArrival(item) && element instanceof HTMLElement) enterMessage(element);
+    });
+  }, [items, isHistoryLoaded]);
 
   // Mantém na tela o que a pessoa estava lendo quando as mensagens antigas entram acima.
   useLayoutEffect(() => {
@@ -75,7 +93,7 @@ export function Timeline({ label, items, requestedId, requestKey, renderItem, ha
           {isLoadingOlder ? "Loading" : "Show earlier messages"}
         </button>
       )}
-      <ol role="log" aria-label="Messages" className="flex flex-col gap-3">
+      <ol ref={listRef} role="log" aria-label="Messages" className="flex flex-col gap-3">
         {items.map((item) => (
           <li key={item.id} ref={item.id === requestedId ? requestedRef : undefined} className={`flex min-w-0 flex-col ${item.id === requestedId ? "found-message" : ""}`}>
             {renderItem(item)}
@@ -84,4 +102,9 @@ export function Timeline({ label, items, requestedId, requestKey, renderItem, ha
       </ol>
     </div>
   );
+}
+
+/** Os três pontos já se movem, e uma ferramenta que terminou é a mesma linha com outro id. */
+function isArrival(item: TimelineItem): boolean {
+  return item.type !== "thinking" && !(item.type === "toolActivity" && item.status !== "running");
 }

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { animateMenu } from "../motion/enterAndLeave";
 
 interface MenuProps {
   label: string;
@@ -15,6 +16,17 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const attachList = useCallback(
+    (list: HTMLDivElement) => {
+      listRef.current = list;
+      const leave = animateMenu(list, align);
+      return () => {
+        listRef.current = null;
+        leave();
+      };
+    },
+    [align],
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -52,7 +64,7 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
       </button>
       {isOpen && (
         <div
-          ref={listRef}
+          ref={attachList}
           role="menu"
           aria-label={label}
           onKeyDown={handleKeyDown}

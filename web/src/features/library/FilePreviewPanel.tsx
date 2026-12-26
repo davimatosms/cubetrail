@@ -4,11 +4,12 @@ import { useAttachmentUrl } from "../../api/useAttachmentUrl";
 import { describeAttachment, getFileKind, type Attachment } from "../../domain/attachment";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { MarkdownText } from "../conversation/MarkdownText";
+import { animatePanel } from "../../shared/motion/enterAndLeave";
 
 export function FilePreviewPanel({ file, onClose }: { file: Attachment; onClose: () => void }) {
   const url = useAttachmentUrl(file.id);
   return (
-    <aside aria-label={`Preview of ${file.name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
+    <aside ref={animatePanel} aria-label={`Preview of ${file.name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <header className="flex items-center gap-3 border-b border-line p-3 pl-6">
         <p className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{file.name}</span>

@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { enterDialog, leaveDialog } from "../motion/enterAndLeave";
 
 interface DialogProps {
   title: string;
@@ -29,10 +30,16 @@ export function Dialog({ title, onClose, children }: DialogProps) {
 export function DialogFrame({ onClose, className, ...props }: Omit<ComponentProps<"dialog">, "onClose"> & { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // Antes de pintar a tela, para o diálogo não piscar, e antes de sair da página, para copiá-lo.
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    if (!dialog) return;
+    dialog.showModal();
+    enterDialog(dialog);
+    return () => {
+      leaveDialog(dialog);
+      dialog.close();
+    };
   }, []);
 
   return (

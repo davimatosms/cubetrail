@@ -7,6 +7,7 @@ import { buildThreadPath } from "../../routes";
 import { formatMoment } from "../../shared/time/formatActivityTime";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { MarkdownText } from "../conversation/MarkdownText";
+import { animatePanel } from "../../shared/motion/enterAndLeave";
 
 const ACTION = "rounded-full bg-bubble px-5 py-2.5 text-sm font-semibold hover:brightness-125";
 
@@ -14,7 +15,7 @@ export function ReportPanel({ page, onClose }: { page: ReportPage; onClose: () =
   const [isDeleting, setIsDeleting] = useState(false);
   const deletePage = useDeletePage();
   return (
-    <aside aria-label={`Page ${page.title}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
+    <aside ref={animatePanel} aria-label={`Page ${page.title}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <header className="flex flex-wrap items-center gap-3 border-b border-line p-3 pl-6">
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{page.title}</h2>
