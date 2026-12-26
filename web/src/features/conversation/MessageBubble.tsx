@@ -13,6 +13,7 @@ const USER_BUBBLE_CLASSES: Record<AgentColor, string> = {
   pink: "bg-[#b8326f]",
   lime: "bg-[#44720c]",
   red: "bg-[#b92f2f]",
+  ice: "bg-[#51639b]",
 };
 
 interface MessageBubbleProps {

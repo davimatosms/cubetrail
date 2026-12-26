@@ -3,8 +3,8 @@ import { Mascot } from "../../shared/mascot/Mascot";
 import { MASCOT_COLORS } from "../../shared/mascot/mascotArtwork";
 import type { AgentDraft } from "./agentDraft";
 
-const COLOR_NAMES: Record<AgentColor, string> = { lime: "Lime", violet: "Violet", blue: "Blue", teal: "Teal", pink: "Pink", red: "Red" };
-const ACCESSORY_NAMES: Record<AgentAccessory, string> = { gradcap: "Graduation cap", beret: "Beret", headphones: "Headphones", glasses: "Glasses", hardhat: "Hard hat", none: "None" };
+const COLOR_NAMES: Record<AgentColor, string> = { lime: "Lime", violet: "Violet", blue: "Blue", teal: "Teal", pink: "Pink", red: "Red", ice: "Ice" };
+const ACCESSORY_NAMES: Record<AgentAccessory, string> = { gradcap: "Graduation cap", beret: "Beret", headphones: "Headphones", glasses: "Glasses", hardhat: "Hard hat", bowtie: "Bow tie", none: "None" };
 
 interface AppearancePanelProps {
   draft: AgentDraft;
@@ -22,12 +22,7 @@ export function AppearancePanel({ draft, onChange }: AppearancePanelProps) {
       <fieldset className="mt-10">
         <legend className="font-medium">Color</legend>
         <div className="mt-4 flex flex-wrap gap-4">
-          {AGENT_COLORS.map((color) => (
-            <label key={color} title={COLOR_NAMES[color]} className="cursor-pointer rounded-full p-1 has-checked:ring-2 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink">
-              <input type="radio" name="color" aria-label={COLOR_NAMES[color]} checked={draft.color === color} onChange={() => onChange({ color })} className="sr-only" />
-              <span className="block size-8 rounded-full border-[6px]" style={{ background: MASCOT_COLORS[color].light, borderColor: MASCOT_COLORS[color].dark }} />
-            </label>
-          ))}
+          <ColorOptions color={draft.color} onChange={(color) => onChange({ color })} />
         </div>
       </fieldset>
       <fieldset className="mt-8">
@@ -42,5 +37,18 @@ export function AppearancePanel({ draft, onChange }: AppearancePanelProps) {
         </div>
       </fieldset>
     </aside>
+  );
+}
+
+export function ColorOptions({ color: selected, onChange }: { color: AgentColor; onChange: (color: AgentColor) => void }) {
+  return (
+    <>
+      {AGENT_COLORS.map((color) => (
+        <label key={color} title={COLOR_NAMES[color]} className="cursor-pointer rounded-full p-1 has-checked:ring-2 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink">
+          <input type="radio" name="color" aria-label={COLOR_NAMES[color]} checked={selected === color} onChange={() => onChange(color)} className="sr-only" />
+          <span className="block size-8 rounded-full border-[6px]" style={{ background: MASCOT_COLORS[color].light, borderColor: MASCOT_COLORS[color].dark }} />
+        </label>
+      ))}
+    </>
   );
 }

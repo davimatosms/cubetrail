@@ -37,6 +37,13 @@ export function MascotAccessory({ accessory }: { accessory: AgentAccessory }) {
           <circle cx="640" cy="500" r="122" />
         </g>
       );
+    case "bowtie":
+      return (
+        <>
+          <path d="M512 838L372 762V914Z M512 838L652 762V914Z" fill="#4A3BE0" />
+          <circle cx="512" cy="838" r="42" fill="#8B7BFF" />
+        </>
+      );
     case "hardhat":
       return (
         <>

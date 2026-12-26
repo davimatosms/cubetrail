@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { useAgentTemplates, type AgentTemplate } from "../../api/agentTemplates";
 import { request } from "../../api/client";
 import { buildAgentFileUrl } from "../../api/agentFiles";
 import { useConnections } from "../../api/connections";
@@ -17,25 +18,38 @@ import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { createBlankDraft, pickAgentFields } from "./agentDraft";
 import { AgentForm } from "./AgentForm";
 import { ImportAgent } from "./ImportAgent";
+import { TemplateGrid } from "./TemplateGrid";
 
 export function NewAgentPage() {
   const navigate = useNavigate();
   const settings = useSettings();
   const connections = useConnections();
   const skills = useSkills();
-  const error = settings.error ?? connections.error ?? skills.error;
+  const templates = useAgentTemplates();
+  const [template, setTemplate] = useState<AgentTemplate | null>();
+  const error = settings.error ?? connections.error ?? skills.error ?? templates.error;
   if (error) return <LoadFailure error={error} />;
-  if (!settings.data || !connections.data || !skills.data) return <Loading />;
+  if (!settings.data || !connections.data || !skills.data || !templates.data) return <Loading />;
 
+  if (template === undefined) {
+    return (
+      <main className="min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel px-12 py-9 max-lg:px-5">
+        <h1 className="text-[26px] leading-tight font-semibold">New agent</h1>
+        <p className="mt-2 mb-7 text-ink-muted">Start from a template or from scratch.</p>
+        <TemplateGrid templates={templates.data} onSelect={setTemplate} />
+      </main>
+    );
+  }
   return (
     <AgentForm
       title="New agent"
       submitLabel="Create agent"
       initial={createBlankDraft(settings.data.max_steps, skills.data.map(({ name }) => name))}
+      template={template}
       connections={connections.data}
       skills={skills.data}
       onSaved={(agent) => void navigate(buildAgentPath(agent.id))}
-      onCancel={() => void navigate("/")}
+      onCancel={() => setTemplate(undefined)}
       extraAction={<ImportAgent skills={skills.data} onImported={(agent) => void navigate(buildAgentPath(agent.id))} />}
     />
   );

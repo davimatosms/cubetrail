@@ -224,7 +224,14 @@ func TestWholeProgram(t *testing.T) {
 	// The notifications of the test would appear on the screen of the developer, and the automatic
 	// model would spend the plan of the developer.
 	a.call("PATCH", "/api/settings", fmt.Sprintf(`{"project_dir":%q,"simple_model":{"provider":"ollama","model":"roteiro"},"complex_model":{"provider":"ollama","model":"roteiro"},"notifications":{"needs_approval":false,"failure":false,"schedule_done":false}}`, project))
-	threadID := a.call("POST", "/api/threads", `{"agent_id":"coder","title":"Teste"}`)["id"].(string)
+	if agents := a.call("GET", "/api/agents", "")["agents"].([]any); len(agents) != 0 {
+		t.Fatalf("a new user starts with %d agents", len(agents))
+	}
+	coder := a.call("POST", "/api/agents", `{"name":"Coder","role":"Writes code","color":"blue","accessory":"headphones"}`)["id"].(string)
+	newThread := func(title string) string {
+		return a.call("POST", "/api/threads", fmt.Sprintf(`{"agent_id":%q,"title":%q}`, coder, title))["id"].(string)
+	}
+	threadID := newThread("Teste")
 
 	// A tool only changes the file after the approval.
 	a.send("user.message", threadID, `{"content":"Altere a nota, por favor"}`)
@@ -240,7 +247,7 @@ func TestWholeProgram(t *testing.T) {
 	}
 
 	// Stopping keeps what was already written.
-	stopped := a.call("POST", "/api/threads", `{"agent_id":"coder","title":"Parada"}`)["id"].(string)
+	stopped := newThread("Parada")
 	a.send("user.message", stopped, `{"content":"Pense e espere"}`)
 	a.waitFor("message.delta")
 	a.send("thread.stop", stopped, `{}`)
@@ -250,7 +257,7 @@ func TestWholeProgram(t *testing.T) {
 
 	// The program closes with an answer in progress and an approval waiting.
 	reset()
-	waiting := a.call("POST", "/api/threads", `{"agent_id":"coder","title":"Aberta"}`)["id"].(string)
+	waiting := newThread("Aberta")
 	a.send("user.message", waiting, `{"content":"Altere a nota de novo, por favor"}`)
 	a.waitFor("approval.required")
 	a.stop()

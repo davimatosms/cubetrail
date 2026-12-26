@@ -1,20 +1,18 @@
-import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
-import { useAgents } from "../../api/conversations";
-import { useCompleteOnboarding, useWatchOnboarding, type Onboarding } from "../../api/onboarding";
+import { useState } from "react";
+import { useWatchOnboarding, type Onboarding } from "../../api/onboarding";
 import { useSettings, useUpdateSettings } from "../../api/settings";
-import { buildAgentPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
 import { Button } from "../../shared/ui/Button";
 import { ModelSelect } from "../../shared/ui/ModelSelect";
+import { FirstAgentSteps } from "./FirstAgentSteps";
+import { StepActions, StepHeading } from "./StepLayout";
 import { ProjectPicker } from "../project/ProjectPicker";
 import { ChatGPTRow, ClaudeCodeRow } from "../aiProviders/AccountsSection";
 import { KeysSection } from "../aiProviders/KeysSection";
 import { OllamaSection } from "../aiProviders/OllamaSection";
 
 const PROVIDERS = { claudeCode: ClaudeCodeRow, chatGPT: ChatGPTRow };
-const STEPS = ["Project", "AI", "Team"];
+const STEPS = ["Project", "AI", "Agent", "Details"];
 
 export function OnboardingPage() {
   const { data: onboarding, error, refetch } = useWatchOnboarding();
@@ -35,7 +33,7 @@ export function OnboardingPage() {
         )}
         {onboarding && step === 0 && <ProjectStep onboarding={onboarding} onContinue={goOn} />}
         {onboarding && step === 1 && <AIStep onboarding={onboarding} onBack={goBack} onContinue={goOn} />}
-        {onboarding && step === 2 && <TeamStep onBack={goBack} />}
+        {onboarding && step >= 2 && <FirstAgentSteps isCustomizing={step === 3} onBack={goBack} onContinue={goOn} />}
       </main>
       <ol aria-label="Steps" className="mt-10 flex justify-center gap-2.5">
         {STEPS.map((name, index) => (
@@ -45,15 +43,6 @@ export function OnboardingPage() {
         ))}
       </ol>
     </div>
-  );
-}
-
-function StepHeading({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <header className="mb-9 text-center">
-      <h1 className="text-[32px] leading-tight font-semibold">{title}</h1>
-      <p className="mt-3 text-ink-muted">{children}</p>
-    </header>
   );
 }
 
@@ -107,55 +96,6 @@ function AIStep({ onboarding, onBack, onContinue }: { onboarding: Onboarding; on
           Continue
         </Button>
       </StepActions>
-    </div>
-  );
-}
-
-function TeamStep({ onBack }: { onBack: () => void }) {
-  const navigate = useNavigate();
-  const { data: agents = [] } = useAgents();
-  const complete = useCompleteOnboarding();
-  const [host] = agents;
-
-  function finish() {
-    complete.mutate(undefined, { onSuccess: () => void navigate(host ? buildAgentPath(host.id) : "/", { replace: true }) });
-  }
-
-  return (
-    <div className="mx-auto max-w-5xl">
-      <StepHeading title="Meet your team">You can adjust each agent or create others whenever you want.</StepHeading>
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-5">
-        {agents.map((agent) => (
-          <li key={agent.id} className={`flex flex-col items-center rounded-3xl border bg-card px-6 py-7 text-center ${agent === host ? "border-ink" : "border-line"}`}>
-            <Mascot agent={agent} size={120} />
-            <h2 className="mt-6 text-lg font-medium">{agent.name}</h2>
-            <p className="mt-2 text-ink-muted">{agent.role}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="mx-auto max-w-xl">
-        {complete.error && (
-          <div className="mt-6">
-            <ErrorNotice error={complete.error} />
-          </div>
-        )}
-        <StepActions onBack={onBack}>
-          <Button className="h-12 flex-1" disabled={complete.isPending} onClick={finish}>
-            {host ? `Talk to ${host.name}` : "Get started"}
-          </Button>
-        </StepActions>
-      </div>
-    </div>
-  );
-}
-
-function StepActions({ onBack, children }: { onBack: () => void; children: ReactNode }) {
-  return (
-    <div className="mt-8 flex gap-3">
-      <Button variant="secondary" className="h-12 px-10" onClick={onBack}>
-        Back
-      </Button>
-      {children}
     </div>
   );
 }

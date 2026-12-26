@@ -102,6 +102,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, input i
 	if err != nil {
 		return err
 	}
+	if err := store.RemoveUnusedInitialTeam(ctx); err != nil {
+		return err
+	}
 	agents, err := store.Agents(ctx)
 	if err != nil {
 		return err

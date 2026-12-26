@@ -13,4 +13,5 @@ export const MASCOT_COLORS: Record<AgentColor, { light: string; dark: string; ho
   lime: { light: "#C2EE62", dark: "#5E9E10", hood: "#2C4D06" },
   red: { light: "#FF8A80", dark: "#C93434", hood: "#6E1717" },
   pink: { light: "#FF9CC2", dark: "#D8488C", hood: "#7E1F4E" },
+  ice: { light: "#C3D0F2", dark: "#6C7EB4", hood: "#2C3A66" },
 };

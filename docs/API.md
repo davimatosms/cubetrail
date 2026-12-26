@@ -51,6 +51,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | Rota | O que faz |
 |---|---|
 | `GET /api/agents` | Lista |
+| `GET /api/agents/templates` | Modelos para criar um agente: `id`, `name`, `role`, `color`, `accessory` e `instructions` |
 | `POST /api/agents` | Cria |
 | `GET /api/agents/{id}` | Um agente |
 | `GET /api/agents/{id}/export` | Arquivo com aparência, instruções e skills da pessoa que o agente usa. Sem memória, permissões, apps nem modelo |

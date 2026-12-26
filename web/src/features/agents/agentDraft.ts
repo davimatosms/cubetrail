@@ -1,3 +1,4 @@
+import type { AgentTemplate } from "../../api/agentTemplates";
 import type { Agent } from "../../domain/agent";
 
 /** A lista da lateral cuida do resto. */
@@ -32,4 +33,11 @@ export function createBlankDraft(maxSteps: number, skillNames: string[]): AgentD
     connectionIds: [],
     skillNames,
   };
+}
+
+/** Sem modelo, o rascunho continua em branco. */
+export function applyTemplate(draft: AgentDraft, template: AgentTemplate | null): AgentDraft {
+  if (!template) return draft;
+  const { name, role, color, accessory, instructions } = template;
+  return { ...draft, name, role, color, accessory, instructions };
 }

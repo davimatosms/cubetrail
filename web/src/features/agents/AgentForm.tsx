@@ -1,6 +1,7 @@
 import { Check, Puzzle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { AgentTemplate } from "../../api/agentTemplates";
 import { ApiError } from "../../api/client";
 import type { Agent, WorkspaceMode } from "../../domain/agent";
 import type { Connection } from "../../domain/connection";
@@ -13,7 +14,7 @@ import { ModelSelect } from "../../shared/ui/ModelSelect";
 import { Select } from "../../shared/ui/Select";
 import { TextArea } from "../../shared/ui/TextArea";
 import { TextField } from "../../shared/ui/TextField";
-import type { AgentDraft } from "./agentDraft";
+import { applyTemplate, type AgentDraft } from "./agentDraft";
 import { AppearancePanel } from "./AppearancePanel";
 import { PermissionsField } from "./PermissionsField";
 import { useSaveAgent } from "./useSaveAgent";
@@ -31,6 +32,8 @@ interface AgentFormProps {
   title: string;
   submitLabel: string;
   initial: AgentDraft;
+  /** Preenche o formulário sem contar como já salvo. */
+  template?: AgentTemplate | null;
   connections: Connection[];
   skills: Skill[];
   agentId?: string;
@@ -39,8 +42,8 @@ interface AgentFormProps {
   extraAction?: ReactNode;
 }
 
-export function AgentForm({ title, submitLabel, initial, connections, skills, agentId, onSaved, onCancel, extraAction }: AgentFormProps) {
-  const [draft, setDraft] = useState(initial);
+export function AgentForm({ title, submitLabel, initial, template = null, connections, skills, agentId, onSaved, onCancel, extraAction }: AgentFormProps) {
+  const [draft, setDraft] = useState(() => applyTemplate(initial, template));
   const save = useSaveAgent(initial, connections, skills, agentId);
   const change = (changes: Partial<AgentDraft>) => setDraft((current) => ({ ...current, ...changes }));
   const failedField = save.error instanceof ApiError ? save.error.field : undefined;

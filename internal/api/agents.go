@@ -72,6 +72,7 @@ func setIfPresent[T any](target *T, value *T) {
 
 func (s *Server) registerAgentRoutes() {
 	s.handle("GET /api/agents", s.listAgents)
+	s.handle("GET /api/agents/templates", listAgentTemplates)
 	s.handle("POST /api/agents", s.createAgent)
 	s.handle("POST /api/agents/import", s.importAgent)
 	s.handle("GET /api/agents/{id}/export", s.exportAgent)
@@ -227,4 +228,13 @@ func mapSlice[From, To any](items []From, convert func(From) To) []To {
 		converted = append(converted, convert(item))
 	}
 	return converted
+}
+
+func listAgentTemplates(w http.ResponseWriter, _ *http.Request) error {
+	templates, err := memory.AgentTemplates()
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"templates": templates})
+	return nil
 }

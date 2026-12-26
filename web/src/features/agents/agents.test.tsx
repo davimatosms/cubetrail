@@ -12,6 +12,7 @@ it("cria o agente com instruções e apps, e abre a conversa dele", async () => 
     .on("PUT /api/agents/pesquisador/soul", undefined)
     .on("PUT /api/connections/gh/agents", undefined);
   const user = renderApp(server, "/new-agent");
+  await user.click(await screen.findByRole("button", { name: /From scratch/ }));
   await user.type(await screen.findByLabelText("Name"), "Researcher");
   await user.type(screen.getByLabelText("Instructions"), "Show the sources.");
   await user.click(screen.getByRole("checkbox", { name: "GitHub" }));
@@ -31,6 +32,7 @@ it("continua do mesmo agente quando só as instruções falham", async () => {
     .on("PATCH /api/agents/novo", agent)
     .on("PUT /api/agents/novo/soul", new FakeError(500, "internal", "could not save"));
   const user = renderApp(server, "/new-agent");
+  await user.click(await screen.findByRole("button", { name: /From scratch/ }));
   await user.type(await screen.findByLabelText("Name"), "New");
   await user.type(screen.getByLabelText("Instructions"), "x");
   await user.click(screen.getByRole("button", { name: "Create agent" }));
@@ -73,6 +75,7 @@ it("mostra o que vem no arquivo antes de importar o agente", async () => {
   const file = { cubetrail_agent: 1, name: "Writer", role: "", color: "lime", accessory: "none", max_steps: 8, instructions: "Write short texts.", skills: [{ name: "tone", description: "When writing", steps: "Be kind." }] };
   const server = new FakeServer().on("POST /api/agents/import", buildAgent("writer", "Writer"));
   const user = renderApp(server, "/new-agent");
+  await user.click(await screen.findByRole("button", { name: /From scratch/ }));
   const input = await screen.findByLabelText("Agent file");
   await user.upload(input, new File(["{}"], "other.json", { type: "application/json" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("not a CubeTrail agent file");
@@ -82,4 +85,14 @@ it("mostra o que vem no arquivo antes de importar o agente", async () => {
   expect(server.requests).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Import agent" }));
   await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/agents/import", body: file }]));
+});
+
+it("cria a partir de um modelo e salva as instruções dele", async () => {
+  const server = new FakeServer().on("POST /api/agents", buildAgent("novo", "Coder")).on("PUT /api/agents/novo/soul", undefined);
+  const user = renderApp(server, "/new-agent");
+  await user.click(await screen.findByRole("button", { name: /Writes the code/ }));
+  expect(screen.getByLabelText("Name")).toHaveValue("Coder");
+  await user.click(screen.getByRole("button", { name: "Create agent" }));
+  await waitFor(() => expect(server.requests).toHaveLength(2));
+  expect(server.requests[1]).toEqual({ route: "PUT /api/agents/novo/soul", body: { content: "Write code." } });
 });

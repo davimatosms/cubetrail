@@ -1,5 +1,5 @@
-export const AGENT_COLORS = ["lime", "violet", "blue", "teal", "pink", "red"] as const;
-export const AGENT_ACCESSORIES = ["gradcap", "beret", "headphones", "glasses", "hardhat", "none"] as const;
+export const AGENT_COLORS = ["lime", "violet", "blue", "teal", "pink", "red", "ice"] as const;
+export const AGENT_ACCESSORIES = ["gradcap", "beret", "headphones", "glasses", "hardhat", "bowtie", "none"] as const;
 export type AgentColor = (typeof AGENT_COLORS)[number];
 export type AgentAccessory = (typeof AGENT_ACCESSORIES)[number];
 

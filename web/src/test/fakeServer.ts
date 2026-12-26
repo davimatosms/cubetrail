@@ -24,6 +24,12 @@ export class FakeServer {
 
   constructor() {
     this.on("GET /api/agents", { agents: [buildAgent("arquiteto", "Architect"), buildAgent("coder", "Coder")] });
+    this.on("GET /api/agents/templates", {
+      templates: [
+        { id: "personal", name: "Personal agent", role: "Helps with your day", color: "ice", accessory: "bowtie", instructions: "Help the user." },
+        { id: "coder", name: "Coder", role: "Writes the code", color: "blue", accessory: "headphones", instructions: "Write code." },
+      ],
+    });
     this.on("GET /api/threads", { threads: [] });
     this.on("GET /api/approvals", { approvals: [] });
     this.on("GET /api/permission-rules", { rules: [] });
