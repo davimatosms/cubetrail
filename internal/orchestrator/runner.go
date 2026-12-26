@@ -103,6 +103,7 @@ func (r *Runner) Suggest(ctx context.Context, threadID, text string, tokenBudget
 type turnLimits struct {
 	readOnly    bool
 	tokenBudget int
+	chain       *chain // Empty when the turn answers the user.
 }
 
 func (r *Runner) start(ctx context.Context, threadID, text string, attachmentIDs []string, restricted turnLimits) (<-chan error, error) {
@@ -149,16 +150,25 @@ func (r *Runner) begin(ctx context.Context, threadID string, restricted turnLimi
 		return nil, err
 	}
 	r.publish(events.MessageCreated, threadID, events.NewMessagePayload(message))
+	queue, complexity := recipients(message.Content, team, owner), models.ClassifyRequest(message.Content)
+	if restricted.chain == nil {
+		restricted.chain = newChain()
+	} else {
+		queue, complexity = []domain.Agent{owner}, models.Complex // The names in a task are not for whom it is.
+	}
 	outcome := make(chan error, 1)
 	r.turns.Add(1) // Close also waits for the check of the queue. The reservation keeps the count above zero.
 	go func() {
 		defer r.turns.Done()
-		err := r.runTurn(turnCtx, thread, recipients(message.Content, team, owner), models.ClassifyRequest(message.Content), restricted)
+		tasks, err := r.runTurn(turnCtx, thread, queue, complexity, restricted)
 		finish()
-		outcome <- err
 		if err == nil { // After a stop or a failure, the user decides what to do with the queue.
 			r.startNextQueued(threadID)
 		}
+		for _, runTasks := range tasks { // The result of the turn includes the ones it passed on.
+			err = errors.Join(err, runTasks(context.WithoutCancel(turnCtx)))
+		}
+		outcome <- err
 	}()
 	return outcome, nil
 }

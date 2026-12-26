@@ -15,6 +15,8 @@ export interface Thread {
   plan_mode?: boolean;
   preview?: string;
   preview_role?: MessageRole;
+  /** O agente que passou o último trabalho. Ausente quando foi a pessoa. */
+  task_from?: string;
 }
 
 /** Uma parte do trabalho feita ao mesmo tempo que outras. */
@@ -46,6 +48,8 @@ export interface Message {
   attachments?: Attachment[];
   tool_calls?: ToolCall[];
   tool_call_id?: string;
+  /** A outra conversa de uma tarefa passada entre agentes. */
+  linked_thread_id?: string;
   status: MessageStatus;
   created_at: string;
 }
@@ -65,9 +69,9 @@ export function buildThreadTitle(firstMessage: string): string {
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1).trimEnd()}…` : line;
 }
 
-/** Enquanto o agente trabalha, ainda não há o que ler. */
+/** Enquanto o agente trabalha, só é novidade o que a pessoa não pediu ali. */
 export function hasNews(latestThread: Thread | undefined, seenAt: string): boolean {
-  return latestThread !== undefined && !latestThread.busy && new Date(latestThread.updated_at) > new Date(seenAt);
+  return latestThread !== undefined && (!latestThread.busy || latestThread.task_from !== undefined) && new Date(latestThread.updated_at) > new Date(seenAt);
 }
 
 export function describePreview(thread: Thread): string {

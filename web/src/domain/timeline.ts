@@ -8,7 +8,9 @@ export type ToolActivityStatus = "running" | "complete" | "failed" | "interrupte
 export type TimelineItem =
   | { type: "day"; id: string; date: Date }
   | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
-  | { type: "event"; id: string; text: string; isFailure: boolean }
+  /** O que outro agente pediu ao dono da conversa. */
+  | { type: "task"; id: string; agentId?: string; text: string; originThreadId: string }
+  | { type: "event"; id: string; text: string; isFailure: boolean; linkedThreadId?: string }
   | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
   | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] }
   | { type: "thinking"; id: string };
@@ -37,7 +39,11 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
       continue;
     }
     if (message.role === "event") {
-      items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed" });
+      items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed", linkedThreadId: message.linked_thread_id });
+      continue;
+    }
+    if (message.linked_thread_id) {
+      items.push({ type: "task", id: message.id, agentId: message.agent_id, text: message.content, originThreadId: message.linked_thread_id });
       continue;
     }
     if (message.content || message.attachments?.length) {

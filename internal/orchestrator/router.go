@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -16,7 +17,7 @@ var mentionPattern = regexp.MustCompile(`(?:^|[\s(,;:])@([a-z0-9]+(?:-[a-z0-9]+)
 
 // handoffPattern only accepts a mention that opens a line, because agents also cite each
 // other in the middle of a sentence without wanting to delegate.
-var handoffPattern = regexp.MustCompile(`(?m)^[ \t*_>-]*@([a-z0-9]+(?:-[a-z0-9]+)*)[*_]*[ \t:,]+\S`)
+var handoffPattern = regexp.MustCompile(`(?mi)^[ \t*_>-]*@([a-z0-9]+(?:-[a-z0-9]+)*)[*_]*[ \t:,]+\S`)
 
 // recipients returns the agents a user message calls, in order. Without a known mention,
 // the message goes to the agent that owns the thread.
@@ -27,15 +28,34 @@ func recipients(text string, team []domain.Agent, owner domain.Agent) []domain.A
 	return []domain.Agent{owner}
 }
 
-// handoffs returns the agents to which the author's answer passes work.
-func handoffs(answer string, team []domain.Agent, author domain.Agent) []domain.Agent {
-	var targets []domain.Agent
-	for _, agent := range matchAgents(handoffPattern, answer, team) {
+// handoffs returns the tasks that the author's answer passes on. Each one goes from its
+// mention to the next, and two for the same agent become one.
+func handoffs(answer string, team []domain.Agent, author domain.Agent) []handoff {
+	bySlug := map[string]domain.Agent{}
+	for _, agent := range team {
 		if agent.ID != author.ID {
-			targets = append(targets, agent)
+			bySlug[agent.Slug] = agent
 		}
 	}
-	return targets
+	var tasks []handoff
+	matches := handoffPattern.FindAllStringSubmatchIndex(answer, -1)
+	for index, match := range matches {
+		target, known := bySlug[strings.ToLower(answer[match[2]:match[3]])]
+		if !known {
+			continue
+		}
+		end := len(answer)
+		if index+1 < len(matches) {
+			end = matches[index+1][0]
+		}
+		task := strings.TrimSpace(strings.TrimLeft(answer[match[3]:end], "*_ \t:,"))
+		if known := slices.IndexFunc(tasks, func(other handoff) bool { return other.target.ID == target.ID }); known >= 0 {
+			tasks[known].task += "\n\n" + task
+			continue
+		}
+		tasks = append(tasks, handoff{target: target, task: task})
+	}
+	return tasks
 }
 
 func matchAgents(pattern *regexp.Regexp, text string, team []domain.Agent) []domain.Agent {
@@ -66,5 +86,6 @@ func teamPrompt(self domain.Agent, team []domain.Agent) string {
 	}
 	return "# Your team\n\n" + text.String() +
 		"\nTo hand over a task, end your answer with a line that starts with the mention, like \"@name do this\". " +
+		"The colleague works in another conversation and sees nothing of this one, so write everything needed. The result comes back here. " +
 		"Only hand over tasks that fit the other agent's role and that the user asked for. When the work is finished, do not mention anyone."
 }

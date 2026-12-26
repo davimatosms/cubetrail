@@ -5,6 +5,7 @@ import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ShownFile } from "./AttachmentPreview";
+import { DelegatedTask, ThreadLink } from "./DelegatedTask";
 import { MessageBubble } from "./MessageBubble";
 import { isPhone } from "../../domain/phone";
 import type { ReturnRequest } from "./ReturnDialog";
@@ -30,7 +31,14 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
       return <MessageBubble author={item.author} text={item.text} attachments={item.attachments} authorName={authorName} agentColor={owner.color} isInterrupted={item.isInterrupted} onReturn={onReturn && !isPhone() ? ((mode) => onReturn({ mode, message: item })) : undefined} />;
     }
     case "event":
-      return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;
+      return (
+        <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>
+          {item.text}
+          {item.linkedThreadId && <ThreadLink threadId={item.linkedThreadId}>Open conversation</ThreadLink>}
+        </p>
+      );
+    case "task":
+      return <DelegatedTask author={agents.find(({ id }) => id === item.agentId)} text={item.text} originThreadId={item.originThreadId} />;
     case "thinking":
       return <ThinkingBubble />;
     case "toolActivity":

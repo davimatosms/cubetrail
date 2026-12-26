@@ -11,9 +11,11 @@ interface AgentLinkProps {
   latestThread: Thread | undefined;
   isWaitingForUser: boolean;
   isUnread: boolean;
+  /** Quem passou a tarefa que a pessoa ainda não viu. */
+  newTaskFrom: string | undefined;
 }
 
-export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread }: AgentLinkProps) {
+export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, newTaskFrom }: AgentLinkProps) {
   return (
     <NavLink
       to={buildAgentPath(agent.id)}
@@ -35,7 +37,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread }: A
         </span>
         <span className={`flex items-center gap-2 text-xs ${isWaitingForUser ? "font-semibold text-attention" : isUnread ? "font-semibold text-ink" : "text-ink-muted"}`}>
           <span className="min-w-0 flex-1 truncate">
-            {isWaitingForUser ? "Needs you" : latestThread?.busy ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
+            {isWaitingForUser ? "Needs you" : newTaskFrom ? `New task from ${newTaskFrom}` : latestThread?.busy ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
           </span>
           {isUnread && <span role="img" aria-label="New" className="size-2.5 shrink-0 rounded-full bg-news" />}
         </span>

@@ -18,56 +18,56 @@ import (
 
 var errTooManyHandoffs = errors.New("the agents handed the task to each other too many times, say how you want to continue")
 
-// runTurn makes each agent answer in order, following the tasks they pass to each other.
-func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity, restricted turnLimits) error {
+// runTurn makes each agent answer in order. The tasks they pass to colleagues only start
+// when the returned functions run, after the turn.
+func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []domain.Agent, complexity models.Complexity, restricted turnLimits) (delegated []func(context.Context) error, err error) {
 	settings, err := r.Store.Settings(ctx)
 	if err != nil {
-		return r.reportFailure(ctx, thread, queue[0], err)
+		return nil, r.reportFailure(ctx, thread, queue[0], err)
 	}
 	if restricted.tokenBudget > 0 {
 		settings.TurnTokenBudget = min(settings.TurnTokenBudget, restricted.tokenBudget)
 	}
-	limits := newGuard(settings.TurnTokenBudget)
-	for handoffCount := 0; len(queue) > 0; {
+	limits := restricted.chain.guard(settings.TurnTokenBudget)
+	for len(queue) > 0 {
 		agent := queue[0]
 		queue = queue[1:]
 		reply, err := r.answer(ctx, thread, agent, complexity, settings, limits, restricted.readOnly)
-		if err == nil {
-			var next []domain.Agent
-			next, err = r.announceHandoffs(ctx, thread, agent, reply)
-			queue = append(queue, next...)
-			handoffCount += len(next)
-			if len(next) > 0 {
-				complexity = models.Complex // A task worth delegating is not simple.
-			}
-		}
-		if err == nil && handoffCount > maxHandoffs {
-			err = errTooManyHandoffs
-		}
 		if err != nil {
-			return r.reportFailure(ctx, thread, agent, err)
+			return nil, r.reportFailure(ctx, thread, agent, err)
+		}
+		team, err := r.Store.Agents(ctx)
+		if err != nil {
+			return nil, r.reportFailure(ctx, thread, agent, err)
+		}
+		tasks := handoffs(reply, team, agent)
+		if err := restricted.chain.countHandoffs(len(tasks)); err != nil {
+			return nil, r.reportFailure(ctx, thread, agent, err)
+		}
+		var elsewhere []handoff
+		for _, task := range tasks {
+			if task.target.ID != thread.AgentID {
+				elsewhere = append(elsewhere, task)
+				continue
+			}
+			// A guest gives the work back to the owner of this conversation.
+			if err := r.announceHandoff(ctx, thread, agent, task.target); err != nil {
+				return nil, r.reportFailure(ctx, thread, agent, err)
+			}
+			queue, complexity = append(queue, task.target), models.Complex // A task worth delegating is not simple.
+		}
+		if len(elsewhere) > 0 {
+			delegated = append(delegated, func(ctx context.Context) error { return r.delegate(ctx, thread, agent, reply, elsewhere, restricted) })
 		}
 	}
-	return nil
+	return delegated, nil
 }
 
-// announceHandoffs records in the conversation who received the next tasks.
-func (r *Runner) announceHandoffs(ctx context.Context, thread domain.Thread, author domain.Agent, reply string) ([]domain.Agent, error) {
-	team, err := r.Store.Agents(ctx)
-	if err != nil {
-		return nil, err
-	}
-	targets := handoffs(reply, team, author)
-	for _, target := range targets {
-		err := r.appendMessage(ctx, domain.Message{
-			ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: author.ID, Status: domain.StatusComplete,
-			Content: fmt.Sprintf("%s handed a task to %s", author.Name, target.Name),
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
-	return targets, nil
+func (r *Runner) announceHandoff(ctx context.Context, thread domain.Thread, author, target domain.Agent) error {
+	return r.appendMessage(ctx, domain.Message{
+		ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: author.ID, Status: domain.StatusComplete,
+		Content: fmt.Sprintf("%s handed a task to %s", author.Name, target.Name),
+	})
 }
 
 // answer runs the model until it stops asking for tools, and returns its last text.
@@ -157,7 +157,11 @@ func (r *Runner) workingDir(ctx context.Context, thread domain.Thread, agent dom
 	case agent.WorkspaceMode == domain.WorkspaceNone || settings.ProjectDir == "":
 		return "", nil
 	case agent.WorkspaceMode == domain.WorkspaceWorktree:
-		return r.Worktrees.Dir(ctx, thread, settings.ProjectDir)
+		first, err := r.firstThread(ctx, thread)
+		if err != nil {
+			return "", err
+		}
+		return r.Worktrees.Dir(ctx, first, settings.ProjectDir)
 	default:
 		return settings.ProjectDir, nil
 	}

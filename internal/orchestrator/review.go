@@ -116,14 +116,24 @@ func parseOpinion(text string) (opinion, error) {
 
 // lastUserRequest gives the reviewer the words of the user, never the ones of the agent.
 func (r *Runner) lastUserRequest(ctx context.Context, threadID string) (string, error) {
-	messages, err := r.Store.MessagesAfter(ctx, threadID, 0)
-	if err != nil {
-		return "", err
-	}
-	for index := len(messages) - 1; index >= 0; index-- {
-		if messages[index].Role == domain.RoleUser {
-			return messages[index].Content, nil
+	for range maxHandoffs + 1 {
+		messages, err := r.Store.MessagesAfter(ctx, threadID, 0)
+		if err != nil {
+			return "", err
 		}
+		origin := ""
+		for index := len(messages) - 1; index >= 0 && origin == ""; index-- {
+			if messages[index].Role == domain.RoleUser {
+				return messages[index].Content, nil
+			}
+			if messages[index].Role == domain.RoleAgent {
+				origin = messages[index].LinkedThreadID // The user asked in the conversation this task came from.
+			}
+		}
+		if origin == "" {
+			break
+		}
+		threadID = origin
 	}
 	return "", nil
 }

@@ -38,14 +38,20 @@ func TestRecipientsFollowMentions(t *testing.T) {
 
 func TestHandoffNeedsALineOfItsOwn(t *testing.T) {
 	cases := map[string]string{
-		"Plano pronto.\n\n@coder altere o guard.go": "coder",
-		"**@coder** altere o guard.go":              "coder",
-		"O @coder já fez isso.":                     "",
-		"@coder":                                    "",
-		"@architect falo comigo mesmo":              "",
+		"Plano pronto.\n\n@coder altere o guard.go":       "coder: altere o guard.go|",
+		"@Coder faça A\nem dois passos\n@coder-2: faça É": "coder: faça A\nem dois passos|coder-2: faça É|",
+		"@coder faça A\n@coder faça B":                    "coder: faça A\n\nfaça B|",
+		"**@coder** altere o guard.go":                    "coder: altere o guard.go|",
+		"O @coder já fez isso.":                           "",
+		"@coder":                                          "",
+		"@architect falo comigo mesmo":                    "",
 	}
 	for text, want := range cases {
-		if got := slugs(handoffs(text, testTeam, testTeam[0])); got != want {
+		var got string
+		for _, task := range handoffs(text, testTeam, testTeam[0]) {
+			got += task.target.Slug + ": " + task.task + "|"
+		}
+		if got != want {
 			t.Errorf("%q: got %q, want %q", text, got, want)
 		}
 	}

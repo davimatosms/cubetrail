@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -13,7 +14,7 @@ import (
 
 const (
 	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, coalesce(parent_id, '')"
-	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state"
+	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state, linked_thread_id"
 )
 
 // CreateThread saves a new conversation. The agent must exist.
@@ -188,10 +189,10 @@ func insertMessage(ctx context.Context, tx *sql.Tx, message *domain.Message) err
 	if err := requireAffectedRow(result, err); err != nil {
 		return err
 	}
-	return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
+	return tx.QueryRowContext(ctx, "INSERT INTO messages ("+messageColumns+") VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING position",
 		message.ID, message.ThreadID, message.Role, message.AgentID, message.Content, string(toolCalls), message.ToolCallID,
 		message.Status, message.Provider, message.Model, message.Usage.TokensIn, message.Usage.TokensOut, message.Usage.CachedTokens,
-		message.CreatedAt.UnixMilli(), string(message.ProviderState)).Scan(&message.Position)
+		message.CreatedAt.UnixMilli(), string(message.ProviderState), message.LinkedThreadID).Scan(&message.Position)
 }
 
 // MessagesAfter returns, in order, every message after a position. Use 0 for the whole thread.
@@ -224,7 +225,7 @@ func (s *Store) queryMessages(ctx context.Context, threadID, clauses string, arg
 		var createdAt int64
 		err := rows.Scan(&message.Position, &message.ID, &message.ThreadID, &message.Role, &message.AgentID, &message.Content, &toolCalls,
 			&message.ToolCallID, &message.Status, &message.Provider, &message.Model, &message.Usage.TokensIn, &message.Usage.TokensOut,
-			&message.Usage.CachedTokens, &createdAt, &providerState)
+			&message.Usage.CachedTokens, &createdAt, &providerState, &message.LinkedThreadID)
 		if err != nil {
 			return nil, fmt.Errorf("read messages: %w", err)
 		}
@@ -245,6 +246,8 @@ func (s *Store) queryMessages(ctx context.Context, threadID, clauses string, arg
 type ThreadPreview struct {
 	Role domain.MessageRole
 	Text string
+	// TaskFrom is the agent that gave the latest work. Empty when it was the user.
+	TaskFrom string
 }
 
 const previewLength = 120
@@ -252,7 +255,10 @@ const previewLength = 120
 // ThreadPreviews returns the last message with text of every thread, by thread. The output
 // of tools does not count, because it means nothing out of the conversation.
 func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT m.thread_id, m.role, substr(m.content, 1, ?) FROM messages m
+	rows, err := s.db.QueryContext(ctx, `SELECT m.thread_id, m.role, substr(m.content, 1, ?),
+			coalesce((SELECT agent_id FROM messages WHERE thread_id = m.thread_id
+				AND (role = 'user' OR role = 'agent' AND linked_thread_id <> '') ORDER BY position DESC LIMIT 1), '')
+		FROM messages m
 		WHERE m.position = (SELECT max(position) FROM messages WHERE thread_id = m.thread_id AND role <> 'tool' AND content <> '')`, previewLength)
 	if err != nil {
 		return nil, fmt.Errorf("read the latest messages: %w", err)
@@ -262,10 +268,36 @@ func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, e
 	for rows.Next() {
 		var threadID string
 		var preview ThreadPreview
-		if err := rows.Scan(&threadID, &preview.Role, &preview.Text); err != nil {
+		if err := rows.Scan(&threadID, &preview.Role, &preview.Text, &preview.TaskFrom); err != nil {
 			return nil, fmt.Errorf("read the last message: %w", err)
 		}
 		previews[threadID] = preview
 	}
 	return previews, rows.Err()
+}
+
+// LinkedThread returns the latest conversation of an agent that exchanged a task with this one.
+func (s *Store) LinkedThread(ctx context.Context, threadID, agentID string) (domain.Thread, error) {
+	return s.firstLinked(ctx, `SELECT t.id FROM messages m
+		JOIN threads t ON t.id = iif(m.thread_id = ?1, m.linked_thread_id, m.thread_id)
+		WHERE m.linked_thread_id <> '' AND (m.thread_id = ?1 OR m.linked_thread_id = ?1) AND t.agent_id = ?2
+		ORDER BY m.position DESC LIMIT 1`, threadID, agentID)
+}
+
+// TaskOrigin returns the conversation that gave this one its first task.
+func (s *Store) TaskOrigin(ctx context.Context, threadID string) (domain.Thread, error) {
+	return s.firstLinked(ctx, `SELECT t.id FROM messages m JOIN threads t ON t.id = m.linked_thread_id
+		WHERE m.thread_id = ? AND m.role = 'agent' ORDER BY m.position LIMIT 1`, threadID)
+}
+
+func (s *Store) firstLinked(ctx context.Context, query string, args ...any) (domain.Thread, error) {
+	var id string
+	err := s.db.QueryRowContext(ctx, query, args...).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.Thread{}, fmt.Errorf("linked conversation: %w", domain.ErrNotFound)
+	}
+	if err != nil {
+		return domain.Thread{}, fmt.Errorf("find linked conversation: %w", err)
+	}
+	return s.Thread(ctx, id)
 }

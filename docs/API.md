@@ -68,7 +68,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/threads` | Lista, a mais recente primeiro. `busy` diz se há agentes trabalhando, e `preview` e `preview_role` trazem o começo da última mensagem |
+| `GET /api/threads` | Lista, a mais recente primeiro. `busy` diz se há agentes trabalhando, e `preview` e `preview_role` trazem o começo da última mensagem. `task_from` é o agente que passou o último trabalho, vazio quando foi a pessoa |
 | `POST /api/threads` | Cria com `{agent_id, title}`. Com `plan_mode: true`, já começa no modo plano |
 | `GET /api/threads/{id}` | Uma conversa |
 | `PATCH /api/threads/{id}` | Muda só o que for enviado: `title` e `plan_mode`. No modo plano, os agentes só leem até a pessoa aprovar um plano |
@@ -229,7 +229,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | Tipo | `payload` |
 |---|---|
 | `thread.status` | `busy`: os agentes da conversa começaram ou terminaram |
-| `message.created` | Uma mensagem já salva, de qualquer `role` |
+| `message.created` | Uma mensagem já salva, de qualquer `role`. `linked_thread_id` é a outra conversa de uma tarefa entre agentes: em `agent`, a mensagem é a tarefa e ele diz de onde veio; em `event`, onde ela é feita |
 | `message.start` | `message_id`, `agent_id`, `agent_slug` |
 | `message.delta` | `message_id`, `chunk` |
 | `message.end` | `message_id`, `status`, `tokens_in`, `tokens_out`, `cached_tokens` |

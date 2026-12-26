@@ -38,9 +38,10 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
   function renderAgent(agent: Agent) {
     const latestThread = findThreadsOfAgent(threads, agent.id)[0];
     const isUnread = hasNews(latestThread, agent.seen_at);
+    const newTaskFrom = isUnread && latestThread?.busy ? agents.find(({ id }) => id === latestThread.task_from)?.name : undefined;
     return (
       <li key={agent.id} className="group relative">
-        <AgentLink agent={agent} latestThread={latestThread} isWaitingForUser={isWaitingForUser(agent)} isUnread={isUnread} />
+        <AgentLink agent={agent} latestThread={latestThread} isWaitingForUser={isWaitingForUser(agent)} isUnread={isUnread} newTaskFrom={newTaskFrom} />
         <div className="absolute top-1.5 right-2 text-ink-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:hidden pointer-coarse:opacity-100">
           <AgentMenu agent={agent} hasThreads={latestThread !== undefined} isUnread={isUnread} onError={setError} />
         </div>

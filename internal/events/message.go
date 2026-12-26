@@ -17,6 +17,7 @@ type MessagePayload struct {
 	Attachments  []domain.Attachment  `json:"attachments,omitempty"`
 	ToolCalls    []domain.ToolCall    `json:"tool_calls,omitempty"`
 	ToolCallID   string               `json:"tool_call_id,omitempty"`
+	LinkedThread string               `json:"linked_thread_id,omitempty"`
 	Status       domain.MessageStatus `json:"status"`
 	Provider     string               `json:"provider,omitempty"`
 	Model        string               `json:"model,omitempty"`
@@ -32,6 +33,6 @@ func NewMessagePayload(message domain.Message) MessagePayload {
 		ID: message.ID, Position: message.Position, ThreadID: message.ThreadID, Role: message.Role, AgentID: message.AgentID,
 		Content: message.Content, Attachments: message.Attachments, ToolCalls: message.ToolCalls, ToolCallID: message.ToolCallID, Status: message.Status,
 		Provider: message.Provider, Model: message.Model, TokensIn: message.Usage.TokensIn, TokensOut: message.Usage.TokensOut,
-		CachedTokens: message.Usage.CachedTokens, CreatedAt: message.CreatedAt,
+		CachedTokens: message.Usage.CachedTokens, CreatedAt: message.CreatedAt, LinkedThread: message.LinkedThreadID,
 	}
 }

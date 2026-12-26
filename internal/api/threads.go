@@ -26,6 +26,8 @@ type threadResponse struct {
 	// Preview is the beginning of the last message. Only in the list.
 	Preview     string             `json:"preview,omitempty"`
 	PreviewRole domain.MessageRole `json:"preview_role,omitempty"`
+	// TaskFrom is the agent that gave the latest work. Empty when it was the user.
+	TaskFrom string `json:"task_from,omitempty"`
 }
 
 func newThreadResponse(thread domain.Thread) threadResponse {
@@ -61,7 +63,8 @@ func (s *Server) listThreads(w http.ResponseWriter, r *http.Request) error {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"threads": mapSlice(threads, func(thread domain.Thread) threadResponse {
 		response := s.describeThread(thread)
-		response.Preview, response.PreviewRole = previews[thread.ID].Text, previews[thread.ID].Role
+		preview := previews[thread.ID]
+		response.Preview, response.PreviewRole, response.TaskFrom = preview.Text, preview.Role, preview.TaskFrom
 		return response
 	})})
 	return nil

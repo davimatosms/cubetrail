@@ -92,10 +92,13 @@ type Message struct {
 	Attachments []Attachment // Only on RoleUser.
 	ToolCalls   []ToolCall
 	ToolCallID  string // On RoleTool, the call this message answers.
-	Status      MessageStatus
-	Provider    string
-	Model       string
-	Usage       Usage
+	// LinkedThreadID is the other conversation of a task passed between agents. On RoleAgent,
+	// the message is the task itself and the link is where it came from.
+	LinkedThreadID string
+	Status         MessageStatus
+	Provider       string
+	Model          string
+	Usage          Usage
 	// ProviderState is opaque data that only the same provider and model understand.
 	ProviderState json.RawMessage
 	CreatedAt     time.Time
