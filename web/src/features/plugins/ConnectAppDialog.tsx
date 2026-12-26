@@ -100,7 +100,7 @@ export function ConnectAppDialog({ app, onConnected, onClose }: ConnectAppDialog
           <input type="checkbox" checked={trustsReadOnly} onChange={(event) => setTrustsReadOnly(event.target.checked)} className="mt-1 size-4 accent-success" />
           <span>
             Read without asking for approval
-            <span className="block text-[13px] text-ink-muted">Only for what the app declares as read-only. Any change still asks.</span>
+            <span className="block text-detail text-ink-muted">Only for what the app declares as read-only. Any change still asks.</span>
           </span>
         </label>
         {error && !isShownInField && <ErrorNotice error={error} />}

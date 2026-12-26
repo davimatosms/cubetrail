@@ -7,7 +7,7 @@ import { Button } from "../../shared/ui/Button";
 import { CardRow, CardSection } from "../../shared/ui/Card";
 import { Select } from "../../shared/ui/Select";
 
-const INPUT = "h-10 min-w-0 rounded-xl border border-line bg-canvas px-4 font-mono text-[13px] outline-none placeholder:text-ink-muted focus-visible:border-ink";
+const INPUT = "h-10 min-w-0 rounded-field border border-line bg-canvas px-4 font-mono text-detail outline-none placeholder:text-ink-muted focus-visible:border-ink";
 
 export function HooksSection() {
   const { data, error } = useHooks();
@@ -18,7 +18,7 @@ export function HooksSection() {
       note="Your programs, run around the actions of the agents. Before an action, a program that ends with an error blocks it. They run with your access: use full paths, and keep them outside the project."
     >
       {data?.hooks.map((hook) => (
-        <CardRow key={hook.id} title={<code className="font-mono text-[13px]">{hook.command}</code>} description={describeHook(hook)}>
+        <CardRow key={hook.id} title={<code className="font-mono text-detail">{hook.command}</code>} description={describeHook(hook)}>
           <Button variant="secondary" aria-label={`Remove hook ${hook.command}`} disabled={deleteHook.isPending} onClick={() => deleteHook.mutate(hook.id)}>
             Remove
           </Button>
@@ -70,13 +70,13 @@ function ProjectHooksRow({ project }: { project: ProjectHooks }) {
   return (
     <div className="py-3">
       <p className="font-medium">{project.file}</p>
-      <p className={`text-[13px] ${project.status === "changed" ? "text-attention" : "text-ink-muted"}`}>{PROJECT_HOOKS_STATUS[project.status]}</p>
-      {project.error && <p className="mt-1 text-[13px] text-danger wrap-anywhere">Problem: {project.error}</p>}
+      <p className={`text-detail ${project.status === "changed" ? "text-attention" : "text-ink-muted"}`}>{PROJECT_HOOKS_STATUS[project.status]}</p>
+      {project.error && <p className="mt-1 text-detail text-danger wrap-anywhere">Problem: {project.error}</p>}
       <ul className="mt-2 flex flex-col gap-2">
         {project.hooks.map((hook) => (
-          <li key={hook.id} className="text-[13px]">
+          <li key={hook.id} className="text-detail">
             {describeHook(hook)}
-            <code className="mt-1 block rounded-lg bg-canvas px-3 py-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{revealHiddenCharacters(hook.command)}</code>
+            <code className="mt-1 block rounded-small bg-canvas px-3 py-2 font-mono text-label whitespace-pre-wrap wrap-anywhere">{revealHiddenCharacters(hook.command)}</code>
           </li>
         ))}
       </ul>

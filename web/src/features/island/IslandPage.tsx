@@ -55,8 +55,8 @@ function Island({ mac }: { mac: MacState }) {
 
   if (!first) return <Hidden />;
   const isOpen = (view: ReactNode) => (
-    <Shape left={OPEN_WIDTH / 2} width={OPEN_WIDTH} className="island-open rounded-b-[26px]">
-      <div className="px-[22px] pb-6" style={{ paddingTop: mac.height + 10 }}>
+    <Shape left={OPEN_WIDTH / 2} width={OPEN_WIDTH} className="island-open rounded-b-large">
+      <div className="px-5.5 pb-6" style={{ paddingTop: mac.height + 10 }}>
         {view}
       </div>
     </Shape>
@@ -67,7 +67,7 @@ function Island({ mac }: { mac: MacState }) {
 
   const left = 44 + (Math.min(entries.length, MAX_FACES) - 1) * FACE_STEP + mac.notch / 2;
   return (
-    <Shape left={left} width={left + mac.notch / 2 + STRIP_RIGHT} height={mac.height} className="rounded-b-xl">
+    <Shape left={left} width={left + mac.notch / 2 + STRIP_RIGHT} height={mac.height} className="rounded-b-field">
       <Strip entries={entries} maxFaces={MAX_FACES} faceStep={FACE_STEP} />
     </Shape>
   );

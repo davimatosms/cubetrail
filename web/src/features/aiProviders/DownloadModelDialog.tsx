@@ -22,9 +22,9 @@ export function DownloadModelDialog({ installed, onClose }: { installed: string[
       <ul className="flex flex-col gap-2">
         {SUGGESTIONS.filter(({ name }) => !installed.includes(name)).map(({ name, description }) => (
           <li key={name}>
-            <button type="button" disabled={download.isPending} onClick={() => start(name)} className="w-full rounded-2xl border border-line bg-card px-4 py-3 text-left hover:border-ink-muted">
-              <span className="font-mono text-[13px]">{name}</span>
-              <span className="mt-0.5 block text-[13px] text-ink-muted">{description}</span>
+            <button type="button" disabled={download.isPending} onClick={() => start(name)} className="w-full rounded-card border border-line bg-card px-4 py-3 text-left hover:border-ink-muted">
+              <span className="font-mono text-detail">{name}</span>
+              <span className="mt-0.5 block text-detail text-ink-muted">{description}</span>
             </button>
           </li>
         ))}

@@ -12,7 +12,7 @@ export function BrowserBar({ threadId }: { threadId: string }) {
   const error = show.error ?? close.error;
 
   return (
-    <section aria-label="Browser" className="mx-4 mt-2 rounded-2xl border border-line px-4 py-2 text-[13px]">
+    <section aria-label="Browser" className="mx-4 mt-2 rounded-card border border-line px-4 py-2 text-detail">
       <div className="flex items-center gap-3">
         <Globe size={14} aria-hidden="true" className="shrink-0 text-success" />
         <p className="min-w-0 flex-1 truncate" title={url}>

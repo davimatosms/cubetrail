@@ -33,8 +33,8 @@ export function NewAgentPage() {
 
   if (template === undefined) {
     return (
-      <main className="min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel px-12 py-9 max-lg:px-5">
-        <h1 className="text-[26px] leading-tight font-semibold">New agent</h1>
+      <main className="min-w-0 flex-1 overflow-y-auto rounded-panel bg-panel px-12 py-9 max-lg:px-5">
+        <h1 className="text-page font-semibold">New agent</h1>
         <p className="mt-2 mb-7 text-ink-muted">Start from a template or from scratch.</p>
         <TemplateGrid templates={templates.data} onSelect={setTemplate} />
       </main>
@@ -150,12 +150,12 @@ function useIdentityText(agentId: string, file: "soul" | "memory") {
 }
 
 function Loading() {
-  return <main className="flex-1 rounded-2xl bg-panel" aria-busy="true" />;
+  return <main className="flex-1 rounded-panel bg-panel" aria-busy="true" />;
 }
 
 function LoadFailure({ error }: { error: unknown }) {
   return (
-    <main className="flex-1 rounded-2xl bg-panel p-12">
+    <main className="flex-1 rounded-panel bg-panel p-12">
       <ErrorNotice error={error} />
     </main>
   );

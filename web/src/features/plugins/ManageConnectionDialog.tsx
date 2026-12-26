@@ -42,10 +42,10 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
 
   return (
     <Dialog title={name} onClose={onClose}>
-      <p className="font-mono text-[13px] wrap-anywhere text-ink-muted">{command || url}</p>
+      <p className="font-mono text-detail wrap-anywhere text-ink-muted">{command || url}</p>
       <section aria-label="Who can use it">
         <h3 className="font-medium">Who can use it</h3>
-        <ul className="mt-2 divide-y divide-line rounded-2xl border border-line bg-card px-4">
+        <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-card px-4">
           {agents.map((agent) => (
             <li key={agent.id} className="flex items-center gap-3 py-2.5">
               <Mascot agent={agent} size={28} />
@@ -61,12 +61,12 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
         </ul>
       </section>
       <details>
-        <summary className="cursor-pointer rounded-md font-medium">
+        <summary className="cursor-pointer rounded-small font-medium">
           {tools.length} {tools.length === 1 ? "tool" : "tools"}
         </summary>
         <ul className="mt-2 flex max-h-56 flex-col gap-2 overflow-y-auto">
           {tools.map((tool) => (
-            <li key={tool.name} className="text-[13px]">
+            <li key={tool.name} className="text-detail">
               <span className="font-mono wrap-anywhere">{tool.name}</span>
               <span className="text-ink-muted">{tool.read_only && trusts_read_only ? " · no approval" : " · asks for approval"}</span>
               {tool.description && <span className="line-clamp-2 text-ink-muted">{tool.description}</span>}

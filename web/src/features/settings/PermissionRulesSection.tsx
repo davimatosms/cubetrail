@@ -21,10 +21,10 @@ export function PermissionRulesSection() {
       {rules.map((rule) => (
         <CardRow
           key={rule.id}
-          title={<code className="font-mono text-[13px]">{rule.pattern}</code>}
+          title={<code className="font-mono text-detail">{rule.pattern}</code>}
           description={describeRule(rule, agents.find(({ id }) => id === rule.agent_id)?.name)}
         >
-          <span className={`text-[13px] font-semibold ${rule.effect === "allow" ? "text-success" : "text-danger"}`}>{rule.effect === "allow" ? "Allow" : "Never"}</span>
+          <span className={`text-detail font-semibold ${rule.effect === "allow" ? "text-success" : "text-danger"}`}>{rule.effect === "allow" ? "Allow" : "Never"}</span>
           <Button variant="secondary" aria-label={`Remove rule ${rule.pattern}`} disabled={deleteRule.isPending} onClick={() => deleteRule.mutate(rule.id)}>
             Remove
           </Button>
@@ -73,7 +73,7 @@ function NewRuleForm({ agents }: { agents: { id: string; name: string }[] }) {
           onChange={(event) => setPattern(event.target.value)}
           placeholder={kind === "site" ? "*.example.com" : "npm run *"}
           spellCheck={false}
-          className="h-10 min-w-0 flex-1 basis-24 rounded-xl border border-line bg-canvas px-4 font-mono text-[13px] outline-none placeholder:text-ink-muted focus-visible:border-ink"
+          className="h-10 min-w-0 flex-1 basis-24 rounded-field border border-line bg-canvas px-4 font-mono text-detail outline-none placeholder:text-ink-muted focus-visible:border-ink"
         />
         <Button type="submit" variant="secondary" disabled={pattern.trim() === "" || createRule.isPending}>
           Add

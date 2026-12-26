@@ -20,7 +20,7 @@ export function AppCheckField({ agentId, value, onChange }: AppCheckFieldProps) 
 
   if (readable.length === 0) {
     return (
-      <p className="text-[13px] text-ink-muted">
+      <p className="text-detail text-ink-muted">
         This agent has no app it can read without asking. Connect one in{" "}
         <Link to={ROUTES.plugins} className="underline underline-offset-2 hover:text-ink">
           Plugins

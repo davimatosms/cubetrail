@@ -36,7 +36,7 @@ export function MessageBubble({ author, text, attachments = [], authorName, agen
         {attachments.map((attachment) => (
           <SentAttachment key={attachment.id} attachment={attachment} />
         ))}
-        {text && <p className={`max-w-full rounded-[20px] px-4 py-2.5 leading-[22px] wrap-anywhere whitespace-pre-wrap text-white ${USER_BUBBLE_CLASSES[agentColor]}`}>{text}</p>}
+        {text && <p className={`max-w-full rounded-panel px-4 py-2.5 leading-reading wrap-anywhere whitespace-pre-wrap text-white ${USER_BUBBLE_CLASSES[agentColor]}`}>{text}</p>}
         {onReturn && (
           <div className="-my-1 flex gap-1 text-ink-muted opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
             <ReturnButton label="Go back to this message" Icon={Undo2} onClick={() => onReturn("rewind")} />
@@ -48,19 +48,19 @@ export function MessageBubble({ author, text, attachments = [], authorName, agen
   }
   return (
     <div className="flex max-w-[min(92%,44rem)] flex-col items-start self-start">
-      {authorName && <p className="mb-1 ml-4 text-xs text-ink-muted">{authorName}</p>}
-      <div className="max-w-full rounded-[20px] bg-bubble px-4 py-2.5 leading-[22px]">
+      {authorName && <p className="mb-1 ml-4 text-label text-ink-muted">{authorName}</p>}
+      <div className="max-w-full rounded-panel bg-bubble px-4 py-2.5 leading-reading">
         <span className="sr-only">Agent: </span>
         <MarkdownText text={text} />
       </div>
-      {isInterrupted && <p className="mt-1 ml-4 text-xs text-ink-muted">Answer interrupted</p>}
+      {isInterrupted && <p className="mt-1 ml-4 text-label text-ink-muted">Answer interrupted</p>}
     </div>
   );
 }
 
 function ReturnButton({ label, Icon, onClick }: { label: string; Icon: LucideIcon; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-7 place-items-center rounded-lg hover:bg-card hover:text-ink">
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="grid size-7 place-items-center rounded-small hover:bg-card hover:text-ink">
       <Icon size={14} aria-hidden="true" />
     </button>
   );

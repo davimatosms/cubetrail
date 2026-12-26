@@ -63,7 +63,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
 
   return (
     <>
-      <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel" onDrop={attach}>
+      <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-panel bg-panel" onDrop={attach}>
         <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
         {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onPreview={(file) => { setOpenFiles([]); setPreview(file); }} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} onSuggest={suggest} />}
         {error !== null && (

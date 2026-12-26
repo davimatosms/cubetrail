@@ -76,7 +76,7 @@ function RelayRow({ access: { relay }, onPair }: { access: PhoneAccess; onPair: 
       </CardRow>
       <div className="flex flex-wrap items-center gap-6 py-3">
         {code.data && <QRCode code={code.data} />}
-        <div className="min-w-48 flex-1 text-[13px] text-ink-muted">
+        <div className="min-w-48 flex-1 text-detail text-ink-muted">
           <p>Point the camera of your phone at the code. Nothing to install. It works once, for 5 minutes.</p>
           <p className="mt-2">Your messages travel encrypted. The server between them cannot read them.</p>
           <Button variant="secondary" className="mt-4" disabled={!relay.connected || code.isPending} onClick={() => code.mutate(undefined, { onSuccess: onPair })}>
@@ -95,7 +95,7 @@ function QRCode({ code: { rows } }: { code: PairingQR }) {
   const size = rows.length + margin * 2;
   const path = rows.flatMap((row, y) => [...row].map((module, x) => (module === "1" ? `M${x + margin} ${y + margin}h1v1h-1z` : ""))).join("");
   return (
-    <svg role="img" aria-label="QR code to pair a phone" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="size-65 rounded-2xl bg-white">
+    <svg role="img" aria-label="QR code to pair a phone" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="size-65 rounded-card bg-white">
       <path d={path} fill="#000" />
     </svg>
   );
@@ -123,9 +123,9 @@ function TailscaleRow({ host, onPair }: { host: string; onPair: () => void }) {
         <div className="py-3">
           {pairing.data && (
             <div role="status" className="mb-3">
-              <p className="text-[13px] text-ink-muted">On the phone, open this address and enter the code. It works once, for 5 minutes.</p>
-              <p className="mt-2 font-mono text-[13px] wrap-anywhere">{pairing.data.url}</p>
-              <p className="mt-1 font-mono text-2xl font-semibold tracking-widest">{pairing.data.code}</p>
+              <p className="text-detail text-ink-muted">On the phone, open this address and enter the code. It works once, for 5 minutes.</p>
+              <p className="mt-2 font-mono text-detail wrap-anywhere">{pairing.data.url}</p>
+              <p className="mt-1 font-mono text-page font-semibold tracking-widest">{pairing.data.code}</p>
             </div>
           )}
           <Button variant="secondary" disabled={pairing.isPending} onClick={() => pairing.mutate(undefined, { onSuccess: onPair })}>

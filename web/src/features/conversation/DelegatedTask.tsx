@@ -17,14 +17,14 @@ export function DelegatedTask({ author, text, originThreadId }: DelegatedTaskPro
   const name = author?.name ?? "another agent";
   return (
     <>
-      <p className="self-center text-center text-[13px] text-ink-muted">
+      <p className="self-center text-center text-detail text-ink-muted">
         New task from {name}
         <ThreadLink threadId={originThreadId}>See where it came from</ThreadLink>
       </p>
       <div className="flex max-w-[min(85%,36rem)] items-start gap-3 self-end">
         <div className="flex min-w-0 flex-col items-end">
-          <p className="mb-1 text-xs text-ink-muted">{name}</p>
-          <div className="max-w-full rounded-[20px] border border-[#4a3be0] bg-[#4a3be0]/25 px-4 py-2.5 leading-[22px]">
+          <p className="mb-1 text-label text-ink-muted">{name}</p>
+          <div className="max-w-full rounded-panel border border-[#4a3be0] bg-[#4a3be0]/25 px-4 py-2.5 leading-reading">
             <MarkdownText text={text} />
           </div>
         </div>

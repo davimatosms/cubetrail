@@ -19,7 +19,7 @@ export function TemplateGrid({ templates, selected, onSelect }: TemplateGridProp
         </TemplateCard>
       ))}
       <TemplateCard name="From scratch" role="Choose the name, the look and what it does" isSelected={selected === null} onClick={() => onSelect(null)}>
-        <span className="flex size-24 items-center justify-center rounded-[30px] border border-line bg-bubble">
+        <span className="flex size-24 items-center justify-center rounded-icon border border-line bg-bubble">
           <Plus size={32} aria-hidden="true" />
         </span>
       </TemplateCard>
@@ -29,10 +29,10 @@ export function TemplateGrid({ templates, selected, onSelect }: TemplateGridProp
 
 function TemplateCard({ name, role, isSelected, onClick, children }: { name: string; role: string; isSelected: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={isSelected} onClick={onClick} className={`flex flex-col items-center rounded-3xl border bg-card px-6 py-6 text-center hover:border-ink-muted ${isSelected ? "border-ink" : "border-line"}`}>
+    <button type="button" aria-pressed={isSelected} onClick={onClick} className={`flex flex-col items-center rounded-card border bg-card px-6 py-6 text-center hover:border-ink-muted ${isSelected ? "border-ink" : "border-line"}`}>
       {children}
-      <span className="mt-5 text-[17px] font-semibold">{name}</span>
-      <span className="mt-1.5 text-sm text-ink-muted">{role}</span>
+      <span className="mt-5 text-title font-semibold">{name}</span>
+      <span className="mt-1.5 text-body text-ink-muted">{role}</span>
     </button>
   );
 }

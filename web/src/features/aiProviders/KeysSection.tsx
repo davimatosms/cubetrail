@@ -16,10 +16,10 @@ export function KeysSection() {
   const failure = error ?? forget.error;
 
   return (
-    <details className="group rounded-[20px] border border-line bg-card px-5">
-      <summary className="cursor-pointer list-none rounded-[20px]">
+    <details className="group rounded-panel border border-line bg-card px-5">
+      <summary className="cursor-pointer list-none rounded-panel">
         <CardRow Icon={KeyRound} title="API keys" description="Optional, billed by usage by each company">
-          <span aria-hidden="true" className="text-lg text-ink-muted transition-transform group-open:rotate-90">
+          <span aria-hidden="true" className="text-section text-ink-muted transition-transform group-open:rotate-90">
             ›
           </span>
         </CardRow>

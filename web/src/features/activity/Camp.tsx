@@ -44,7 +44,7 @@ export function Camp({ agents }: { agents: Agent[] }) {
           ))}
         </ul>
       </CampFrame>
-      {leftOut > 0 && <p className="mt-2 text-[13px] text-ink-muted">{leftOut} more in the list of agents</p>}
+      {leftOut > 0 && <p className="mt-2 text-detail text-ink-muted">{leftOut} more in the list of agents</p>}
     </section>
   );
 }
@@ -71,11 +71,11 @@ function CampPlace({ agent, latestThread, waitingThread, isFlat, isSmall, spot, 
         to={waitingThread ? buildThreadPath(agent.id, waitingThread.id) : buildAgentPath(agent.id)}
         title={agent.name}
         style={isFlat ? undefined : place}
-        className={`flex flex-col items-center justify-end rounded-2xl text-center text-xs leading-4 text-white hover:bg-white/8 ${isFlat ? "w-28 gap-1 p-2" : `absolute -translate-x-1/2 ${place ? "" : "opacity-0"}`}`}
+        className={`flex flex-col items-center justify-end rounded-card text-center text-label leading-4 text-white hover:bg-white/8 ${isFlat ? "w-28 gap-1 p-2" : `absolute -translate-x-1/2 ${place ? "" : "opacity-0"}`}`}
       >
         {isFlat && <Mascot agent={agent} size={64} state={state} isCalm />}
-        <span className={`max-w-full truncate px-0.5 ${isSmall ? "text-xs" : "text-[13px]"} font-semibold text-shadow-[0_1px_4px_#0e163e]`}>{agent.name}</span>
-        <span className={`max-w-full truncate rounded-lg px-1 ${isSmall ? "text-[11px]" : ""} ${state === "waiting" ? "bg-attention font-semibold text-canvas" : "text-shadow-[0_1px_4px_#0e163e]"}`}>{work ? WORK_DESCRIPTIONS[work] : STATE_DESCRIPTIONS[state]}</span>
+        <span className={`max-w-full truncate px-0.5 ${isSmall ? "text-label" : "text-detail"} font-semibold text-shadow-scene`}>{agent.name}</span>
+        <span className={`max-w-full truncate rounded-small px-1 ${isSmall ? "text-label" : ""} ${state === "waiting" ? "bg-attention font-semibold text-canvas" : "text-shadow-scene"}`}>{work ? WORK_DESCRIPTIONS[work] : STATE_DESCRIPTIONS[state]}</span>
       </Link>
     </li>
   );

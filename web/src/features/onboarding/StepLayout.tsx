@@ -19,7 +19,7 @@ export function StepGuide({ agent, state, height = 170, isPlayful }: { agent: Pi
 export function StepHeading({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="mb-9 text-center">
-      <h1 className="text-[32px] leading-tight font-semibold">{title}</h1>
+      <h1 className="text-page font-semibold">{title}</h1>
       <p className="mt-3 text-ink-muted">{children}</p>
     </header>
   );

@@ -15,8 +15,8 @@ export function ConversationHeader({ agent, state, work }: { agent: Agent; state
           </span>
         )}
       </div>
-      <h1 className="mt-2 text-[15px] font-semibold">{agent.name}</h1>
-      <p role="status" className={`text-[13px] ${state === "waiting" ? "font-medium text-attention" : "text-ink-muted"}`}>
+      <h1 className="mt-2 text-title font-semibold">{agent.name}</h1>
+      <p role="status" className={`text-detail ${state === "waiting" ? "font-medium text-attention" : "text-ink-muted"}`}>
         {work ? WORK_DESCRIPTIONS[work] : state === "idle" ? agent.role : state === "waiting" ? "Waiting for your answer" : STATE_DESCRIPTIONS[state]}
       </p>
     </header>

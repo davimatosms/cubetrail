@@ -54,13 +54,13 @@ function ProjectStep({ onboarding, onContinue }: { onboarding: Onboarding; onCon
         <SoloCamp agent={GUIDE} state="waiting" />
       </div>
       <StepHeading title="Welcome to CubeTrail">Which project will your agents work on?</StepHeading>
-      <div className="rounded-[20px] border border-line bg-card px-5">
+      <div className="rounded-panel border border-line bg-card px-5">
         <ProjectPicker project={onboarding.project} />
       </div>
       <Button className="mt-6 h-12 w-full" disabled={!onboarding.project.valid} onClick={onContinue}>
         Continue
       </Button>
-      <p className="mt-5 text-center text-[13px] text-ink-muted">They ask for your approval before changing files or running commands.</p>
+      <p className="mt-5 text-center text-detail text-ink-muted">They ask for your approval before changing files or running commands.</p>
     </div>
   );
 }
@@ -77,7 +77,7 @@ function AIStep({ onboarding, onBack, onContinue }: { onboarding: Onboarding; on
       <StepHeading title="Connect an AI">One is enough to start. You can change it later.</StepHeading>
       <div className="flex flex-col gap-3">
         {Object.entries(PROVIDERS).map(([id, Provider]) => (
-          <div key={id} className="divide-y divide-line rounded-[20px] border border-line bg-card px-5">
+          <div key={id} className="divide-y divide-line rounded-panel border border-line bg-card px-5">
             <Provider />
           </div>
         ))}

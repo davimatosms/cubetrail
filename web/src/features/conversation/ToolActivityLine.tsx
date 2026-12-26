@@ -17,11 +17,11 @@ export function ToolActivityLine({ text, status, output }: { text: string; statu
       <span className="sr-only">, {label}</span>
     </>
   );
-  if (!output) return <p className="flex max-w-full items-center gap-2 pl-4 text-[13px] text-ink-muted">{line}</p>;
+  if (!output) return <p className="flex max-w-full items-center gap-2 pl-4 text-detail text-ink-muted">{line}</p>;
   return (
-    <details className="max-w-full pl-4 text-[13px] text-ink-muted">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md hover:text-ink">{line}</summary>
-      <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-canvas p-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{output}</pre>
+    <details className="max-w-full pl-4 text-detail text-ink-muted">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-small hover:text-ink">{line}</summary>
+      <pre className="mt-2 max-h-72 overflow-auto rounded-field bg-canvas p-3 font-mono text-label whitespace-pre-wrap wrap-anywhere">{output}</pre>
     </details>
   );
 }

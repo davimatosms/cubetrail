@@ -11,10 +11,10 @@ export function ConversationPage({ isNew = false }: { isNew?: boolean }) {
   const agent = agents.find(({ id }) => id === agentId);
 
   if (!agent) return <EmptyState title="Agent not found">Choose an agent from the list on the side.</EmptyState>;
-  if (threads.isPending) return <main className="flex-1 rounded-2xl bg-panel" aria-busy="true" />;
+  if (threads.isPending) return <main className="flex-1 rounded-panel bg-panel" aria-busy="true" />;
   if (!threads.data) {
     return (
-      <main className="flex-1 rounded-2xl bg-panel p-12">
+      <main className="flex-1 rounded-panel bg-panel p-12">
         <ErrorNotice error={threads.error} />
       </main>
     );

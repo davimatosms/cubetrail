@@ -34,10 +34,10 @@
 }
 @keyframes island-open {
   from {
-    clip-path: inset(0 -8px 70% -8px round 0 0 26px 26px);
+    clip-path: inset(0 -8px 70% -8px round 0 0 24px 24px);
   }
   to {
-    clip-path: inset(0 -8px 0 -8px round 0 0 26px 26px);
+    clip-path: inset(0 -8px 0 -8px round 0 0 24px 24px);
   }
 }
 

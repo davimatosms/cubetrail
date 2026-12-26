@@ -26,16 +26,16 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
   const threadPath = buildThreadPath(agent.id, schedule.thread_id);
 
   return (
-    <li className="rounded-[18px] border border-line bg-card px-5 py-4.5">
+    <li className="rounded-card border border-line bg-card px-5 py-4.5">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-1 basis-72 items-center gap-4">
           <Mascot agent={agent} size={44} />
           <div className="min-w-0">
             <h3 className="font-medium wrap-anywhere">{schedule.title}</h3>
-            <p className="text-[13px] text-ink-muted">
+            <p className="text-detail text-ink-muted">
               {agent.name}, {describeStart(schedule, connections)}
             </p>
-            {isMainAgent && <p className="text-[13px] text-ink-muted">Only suggests, up to {schedule.suggest_tokens?.toLocaleString("en-US")} tokens each time</p>}
+            {isMainAgent && <p className="text-detail text-ink-muted">Only suggests, up to {schedule.suggest_tokens?.toLocaleString("en-US")} tokens each time</p>}
           </div>
         </div>
         <Detail label={schedule.trigger ? "Next check" : "Next"}>{schedule.next_run_at ? formatMoment(new Date(schedule.next_run_at), new Date()) : <span className="text-ink-muted">Paused</span>}</Detail>
@@ -44,7 +44,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
         </Detail>
         <div className="flex items-center gap-4">
           <Switch label={`${schedule.title} active`} isOn={schedule.enabled} disabled={update.isPending} onChange={(enabled) => update.mutate({ ...schedule, enabled })} />
-          <Menu label={`Options for ${schedule.title}`} align="right" trigger={<Ellipsis size={20} aria-hidden="true" />} triggerClassName="rounded-lg p-2 text-ink-muted hover:text-ink">
+          <Menu label={`Options for ${schedule.title}`} align="right" trigger={<Ellipsis size={20} aria-hidden="true" />} triggerClassName="rounded-small p-2 text-ink-muted hover:text-ink">
             {!isRunning(schedule) && (
               <MenuItem onSelect={() => test.mutate(undefined)}>
                 <Play size={16} aria-hidden="true" /> Test now
@@ -62,7 +62,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
           </Menu>
         </div>
       </div>
-      {schedule.trigger_error && <p className="mt-3 text-[13px] text-attention">The last check failed: {schedule.trigger_error}</p>}
+      {schedule.trigger_error && <p className="mt-3 text-detail text-attention">The last check failed: {schedule.trigger_error}</p>}
       {error && (
         <div className="mt-3">
           <ErrorNotice error={error} />
@@ -81,7 +81,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="w-44">
-      <p className="text-[13px] text-ink-muted">{label}</p>
+      <p className="text-detail text-ink-muted">{label}</p>
       <div className="mt-0.5">{children}</div>
     </div>
   );

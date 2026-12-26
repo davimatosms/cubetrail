@@ -8,28 +8,27 @@ import { formatMoment } from "../../shared/time/formatActivityTime";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { MarkdownText } from "../conversation/MarkdownText";
 import { animatePanel } from "../../shared/motion/enterAndLeave";
-
-const ACTION = "rounded-full bg-bubble px-5 py-2.5 text-sm font-semibold hover:brightness-125";
+import { BUTTON_LINK, Button } from "../../shared/ui/Button";
 
 export function ReportPanel({ page, onClose }: { page: ReportPage; onClose: () => void }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const deletePage = useDeletePage();
   return (
-    <aside ref={animatePanel} aria-label={`Page ${page.title}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
+    <aside ref={animatePanel} aria-label={`Page ${page.title}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <header className="flex flex-wrap items-center gap-3 border-b border-line p-3 pl-6">
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{page.title}</h2>
-          <p className="text-[13px] text-ink-muted">Updated {formatMoment(new Date(page.updated_at), new Date())}</p>
+          <p className="text-detail text-ink-muted">Updated {formatMoment(new Date(page.updated_at), new Date())}</p>
         </div>
         {page.thread_id && (
-          <Link to={buildThreadPath(page.owner_id, page.thread_id)} className={ACTION}>
+          <Link to={buildThreadPath(page.owner_id, page.thread_id)} className={BUTTON_LINK}>
             Conversation
           </Link>
         )}
-        <button type="button" onClick={() => setIsDeleting(true)} className={ACTION}>
+        <Button variant="secondary" onClick={() => setIsDeleting(true)}>
           Delete
-        </button>
-        <button type="button" onClick={onClose} aria-label="Close page" className="rounded-lg p-2 text-ink-muted hover:text-ink">
+        </Button>
+        <button type="button" onClick={onClose} aria-label="Close page" className="rounded-small p-2 text-ink-muted hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </header>

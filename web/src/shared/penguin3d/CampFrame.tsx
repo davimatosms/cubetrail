@@ -13,7 +13,7 @@ interface CampFrameProps {
 
 export function CampFrame({ frameRef, hasTwoRows = false, isFlat, children }: CampFrameProps) {
   return (
-    <div className="relative w-full overflow-hidden rounded-[20px] bg-linear-to-b from-[#0b1230] to-[#3a4f92]" style={isFlat ? undefined : hasTwoRows ? TWO_ROWS : ONE_ROW}>
+    <div className="relative w-full overflow-hidden rounded-panel bg-linear-to-b from-[#0b1230] to-[#3a4f92]" style={isFlat ? undefined : hasTwoRows ? TWO_ROWS : ONE_ROW}>
       <div ref={frameRef} aria-hidden="true" className="absolute inset-0" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-[#0e163e]/80 to-transparent" />
       {children}

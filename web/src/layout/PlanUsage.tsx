@@ -37,16 +37,16 @@ function UsageCard() {
   const now = new Date();
   if (!claude?.signed_in && !chatGPT?.signed_in) return null;
   return (
-    <section aria-label="Plan usage" className="flex w-78 flex-col gap-4 rounded-[20px] border border-line bg-card p-4 text-[13px] text-ink-muted shadow-xl">
+    <section aria-label="Plan usage" className="flex w-78 flex-col gap-4 rounded-panel border border-line bg-card p-4 text-detail text-ink-muted shadow-float">
       {claude?.signed_in && (
         <>
           <p className="flex justify-between gap-2">
-            <span className="text-[15px] font-semibold text-ink">Plan usage</span>
+            <span className="text-title font-semibold text-ink">Plan usage</span>
             <span>Claude{claude.plan && <span className="capitalize"> {claude.plan}</span>}</span>
           </p>
           {usage?.five_hours && <Limit name="Last 5 hours" limit={usage.five_hours} resets={`Resets in ${formatTimeLeft(new Date(usage.five_hours.resets_at), now)}`} />}
           {usage?.week && <Limit name="This week" limit={usage.week} resets={`Resets ${formatMoment(new Date(usage.week.resets_at), now)}`} />}
-          <p className="text-xs">{usage?.updated_at ? `Updated at the last answer, ${formatActivityTime(new Date(usage.updated_at), now)}` : "Shows up after the next answer from Claude."}</p>
+          <p className="text-label">{usage?.updated_at ? `Updated at the last answer, ${formatActivityTime(new Date(usage.updated_at), now)}` : "Shows up after the next answer from Claude."}</p>
         </>
       )}
       {chatGPT?.signed_in && (
@@ -67,7 +67,7 @@ function UsageCard() {
 function Limit({ name, limit, resets }: { name: string; limit: UsageWindow; resets: string }) {
   return (
     <div>
-      <p className="flex justify-between text-sm text-ink">
+      <p className="flex justify-between text-body text-ink">
         <span className="font-semibold">{name}</span>
         <span>{limit.used_percent}% used</span>
       </p>

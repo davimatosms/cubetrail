@@ -62,12 +62,12 @@ export function AppLayout() {
   return (
     <div className="flex h-full flex-col p-2">
       {!isConnected && (
-        <p role="status" className="mb-2 rounded-xl bg-card px-4 py-2 text-center text-[13px] text-ink-muted">
+        <p role="status" className="mb-2 rounded-field bg-card px-4 py-2 text-center text-detail text-ink-muted">
           No connection to CubeTrail. Trying again.
         </p>
       )}
       {commandError && (
-        <div role="alert" className="mb-2 flex items-center justify-center gap-4 rounded-xl bg-card px-4 py-2 text-[13px] text-danger">
+        <div role="alert" className="mb-2 flex items-center justify-center gap-4 rounded-field bg-card px-4 py-2 text-detail text-danger">
           {commandError}
           <button type="button" onClick={dismissCommandError} className="text-ink-muted underline underline-offset-2 hover:text-ink">
             Close

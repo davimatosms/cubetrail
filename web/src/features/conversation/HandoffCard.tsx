@@ -23,14 +23,14 @@ export function HandoffCard({ handoff, agents, fallback }: HandoffCardProps) {
   const { state } = useAgentState(thread, isWaitingForUser);
   const author = agents.find(({ id }) => id === handoff.authorId);
   const colleague = agents.find(({ id }) => id === handoff.colleagueId);
-  if (!thread || !colleague) return <p className="self-center text-center text-[13px] text-ink-muted wrap-anywhere">{fallback}</p>;
+  if (!thread || !colleague) return <p className="self-center text-center text-detail text-ink-muted wrap-anywhere">{fallback}</p>;
 
   const title = describeHandoff(handoff, colleague.name, thread, isWaitingForUser);
   const isRunning = handoff.status === "running";
   // Depois do fim, o colega pode estar em outro trabalho, que não é o deste cartão.
   const colleagueState = isRunning ? state : handoff.status === "failed" ? "error" : state === "done" ? "done" : "idle";
   return (
-    <section aria-label={title} className="w-full max-w-[560px] self-center rounded-[20px] border border-line bg-card px-5 py-4">
+    <section aria-label={title} className="w-full max-w-[560px] self-center rounded-panel border border-line bg-card px-5 py-4">
       <div className="flex items-center gap-3.5">
         {author && (
           <>
@@ -41,10 +41,10 @@ export function HandoffCard({ handoff, agents, fallback }: HandoffCardProps) {
         <Mascot agent={colleague} size={48} state={colleagueState} isCalm />
         <div className="min-w-0 flex-1">
           <h2 className={`font-semibold wrap-anywhere ${isRunning && isWaitingForUser ? "text-attention" : ""}`}>{title}</h2>
-          {!handoff.isFollowUp && <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-muted wrap-anywhere">{thread.title}</p>}
+          {!handoff.isFollowUp && <p className="mt-0.5 line-clamp-2 text-detail text-ink-muted wrap-anywhere">{thread.title}</p>}
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-detail">
         <ol aria-label="Progress" className="flex flex-wrap gap-x-5 gap-y-2">
           {findHandoffSteps(handoff, thread).map(({ label, step }) => (
             <li key={label} className={`flex items-center gap-1.5 ${step === "ahead" ? "text-ink-muted" : ""}`}>

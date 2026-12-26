@@ -96,17 +96,17 @@ interface LibraryCardProps {
 
 function LibraryCard({ file, agent, isOpen, onOpen }: LibraryCardProps) {
   return (
-    <li className={`rounded-[18px] border bg-card p-4 ${isOpen ? "border-ink-muted" : "border-line"}`}>
-      <button type="button" onClick={onOpen} aria-label={`Open ${file.name}`} className="flex w-full items-center gap-4 rounded-xl text-left hover:brightness-125">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-bubble">
+    <li className={`rounded-card border bg-card p-4 ${isOpen ? "border-ink-muted" : "border-line"}`}>
+      <button type="button" onClick={onOpen} aria-label={`Open ${file.name}`} className="flex w-full items-center gap-4 rounded-field text-left hover:brightness-125">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-field bg-bubble">
           {isImage(file.media_type) ? <img src={buildAttachmentUrl(file.id)} alt="" loading="lazy" className="size-full object-cover" /> : <FileText size={22} aria-hidden="true" />}
         </span>
         <span className="min-w-0">
           <span className="block truncate font-medium">{file.name}</span>
-          <span className="block text-[13px] text-ink-muted">{describeAttachment(file)}</span>
+          <span className="block text-detail text-ink-muted">{describeAttachment(file)}</span>
         </span>
       </button>
-      <p className="mt-3 flex items-center gap-2 text-[13px] text-ink-muted">
+      <p className="mt-3 flex items-center gap-2 text-detail text-ink-muted">
         {agent && <Mascot agent={agent} size={22} />}
         <span className="min-w-0 flex-1 truncate">{[agent?.name, formatMoment(new Date(file.created_at), new Date())].filter(Boolean).join(", ")}</span>
         <Link to={buildThreadPath(file.owner_id, file.thread_id)} className="shrink-0 underline underline-offset-2 hover:text-ink">

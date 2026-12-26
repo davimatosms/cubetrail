@@ -48,7 +48,7 @@ export function Strip({ entries, maxFaces, faceStep }: { entries: IslandEntry[];
       {entries.slice(0, maxFaces).map((entry, i) => (
         <StripFace key={entry.agent.id} entry={entry} left={10 + i * faceStep} order={maxFaces - i} />
       ))}
-      <div role="status" className="absolute inset-y-0 right-3 flex items-center gap-[7px] text-xs font-semibold whitespace-nowrap">
+      <div role="status" className="absolute inset-y-0 right-3 flex items-center gap-2 text-label font-semibold whitespace-nowrap">
         {first && (entries.length === 1 || first.approval || working === 0) ? (
           <StripSign entry={first} />
         ) : (
@@ -99,11 +99,11 @@ export function ListView({ entries }: { entries: IslandEntry[] }) {
 function ListRow({ entry }: { entry: IslandEntry }) {
   const { state, work, text } = useEntryState(entry);
   return (
-    <button type="button" onClick={() => openConversation(entry)} className="flex w-full items-center gap-3 rounded-xl py-[7px] text-left hover:brightness-125">
+    <button type="button" onClick={() => openConversation(entry)} className="flex w-full items-center gap-3 rounded-field py-2 text-left hover:brightness-125">
       <Mascot agent={entry.agent} size={34} state={state} isCalm />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm leading-[18px] font-semibold">{entry.agent.name}</span>
-        <span className={`block truncate text-[13px] leading-[17px] ${state === "waiting" ? "text-attention" : "text-ink-muted"}`}>{(entry.hasFinished && findAnswer(entry)) || text}</span>
+        <span className="block truncate text-body font-semibold">{entry.agent.name}</span>
+        <span className={`block truncate text-detail ${state === "waiting" ? "text-attention" : "text-ink-muted"}`}>{(entry.hasFinished && findAnswer(entry)) || text}</span>
       </span>
       <Sign state={state} work={work} size={26} />
     </button>
@@ -118,11 +118,11 @@ function findAnswer({ thread }: IslandEntry): string | undefined {
 export function AnswerView({ entry }: { entry: IslandEntry }) {
   return (
     <WithFace agent={entry.agent} state="done">
-      <h1 className="flex gap-1 text-[13px] font-semibold text-success">
+      <h1 className="flex gap-1 text-detail font-semibold text-success">
         <span className="truncate">{entry.agent.name}</span> finished
       </h1>
-      <p className="mt-[3px] line-clamp-2 text-sm leading-5 wrap-anywhere">{findAnswer(entry)}</p>
-      <button type="button" onClick={() => openConversation(entry)} className="mt-2 text-[13px] font-semibold text-news hover:underline">
+      <p className="mt-1 line-clamp-2 text-body leading-5 wrap-anywhere">{findAnswer(entry)}</p>
+      <button type="button" onClick={() => openConversation(entry)} className="mt-2 text-detail font-semibold text-news hover:underline">
         Open conversation
       </button>
     </WithFace>
@@ -144,21 +144,21 @@ export function RequestView({ entry, approval }: { entry: IslandEntry; approval:
   return (
     <>
       <WithFace agent={entry.agent} state="waiting">
-        <h1 className="flex gap-1 text-[13px] font-semibold whitespace-nowrap text-attention">
+        <h1 className="flex gap-1 text-detail font-semibold whitespace-nowrap text-attention">
           <span className="truncate">{entry.agent.name}</span> needs you
         </h1>
-        <p className={`mt-[3px] text-base leading-[21px] font-semibold wrap-anywhere ${canAnswer ? "" : "line-clamp-2"}`}>{description.question}</p>
+        <p className={`mt-1 text-title font-semibold wrap-anywhere ${canAnswer ? "" : "line-clamp-2"}`}>{description.question}</p>
         {canAnswer ? (
           <>
-            {description.files.length > 0 && <p className="mt-[3px] text-[13px] text-ink-muted">{describeFileChanges(description.files)}</p>}
+            {description.files.length > 0 && <p className="mt-1 text-detail text-ink-muted">{describeFileChanges(description.files)}</p>}
             {description.facts.map(({ label, value, isCode }) => (
-              <p key={label} className="mt-[3px] text-[13px] whitespace-pre-wrap text-ink-muted wrap-anywhere">
-                {label}: <span className={isCode ? "font-mono text-xs text-ink" : "text-ink"}>{revealHiddenCharacters(value)}</span>
+              <p key={label} className="mt-1 text-detail whitespace-pre-wrap text-ink-muted wrap-anywhere">
+                {label}: <span className={isCode ? "font-mono text-label text-ink" : "text-ink"}>{revealHiddenCharacters(value)}</span>
               </p>
             ))}
           </>
         ) : (
-          <p className="mt-[3px] text-[13px] text-ink-muted">Open it to see everything before you answer.</p>
+          <p className="mt-1 text-detail text-ink-muted">Open it to see everything before you answer.</p>
         )}
       </WithFace>
       <div className="mt-3.5 flex gap-2.5 *:flex-1">
@@ -189,7 +189,7 @@ function WithFace({ agent, state, children }: { agent: Agent; state: AgentState;
   const { light, dark } = MASCOT_COLORS[agent.color];
   return (
     <div className="flex items-center gap-4">
-      <div aria-hidden="true" className="relative size-19 shrink-0 overflow-hidden rounded-[20px]" style={{ background: `linear-gradient(160deg, ${light}, ${dark})` }}>
+      <div aria-hidden="true" className="relative size-19 shrink-0 overflow-hidden rounded-panel" style={{ background: `linear-gradient(160deg, ${light}, ${dark})` }}>
         <div className="absolute -top-7 left-1/2 -translate-x-1/2">
           <Penguin3D agent={agent} state={state} height={150} />
         </div>

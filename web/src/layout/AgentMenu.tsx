@@ -19,7 +19,7 @@ export function AgentMenu({ agent, hasThreads, isUnread, onError }: AgentMenuPro
   const change = (listing: { pinned?: boolean; hidden?: boolean; unread?: boolean }) => arrange.mutate({ agentId: agent.id, ...listing }, { onError });
 
   return (
-    <Menu label={`Options of ${agent.name}`} trigger={<Ellipsis size={18} aria-hidden="true" />} triggerClassName="block rounded-md p-1 hover:text-ink" align="right" listClassName="w-52">
+    <Menu label={`Options of ${agent.name}`} trigger={<Ellipsis size={18} aria-hidden="true" />} triggerClassName="block rounded-small p-1 hover:text-ink" align="right" listClassName="w-52">
       <MenuItem onSelect={() => change({ pinned: !agent.pinned })}>
         {agent.pinned ? <PinOff size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}
         {agent.pinned ? "Unpin" : "Pin"}

@@ -26,7 +26,7 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
       {agentThreads.length > 0 ? (
         <Menu
           label="Conversations"
-          triggerClassName="flex max-w-full items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] text-ink-muted hover:bg-card hover:text-ink"
+          triggerClassName="flex max-w-full items-center gap-1.5 rounded-field px-3 py-2 text-detail text-ink-muted hover:bg-card hover:text-ink"
           trigger={
             <>
               <span className="truncate">{thread?.title ?? "New conversation"}</span>
@@ -37,7 +37,7 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
           {agentThreads.map((option) => (
             <MenuItem key={option.id} isCurrent={option.id === thread?.id} onSelect={() => void navigate(buildThreadPath(agent.id, option.id))}>
               <span className="min-w-0 flex-1 truncate">{option.title}</span>
-              <span className="shrink-0 text-xs text-ink-muted">{formatActivityTime(new Date(option.updated_at), new Date())}</span>
+              <span className="shrink-0 text-label text-ink-muted">{formatActivityTime(new Date(option.updated_at), new Date())}</span>
             </MenuItem>
           ))}
           {thread && !isPhone() && (
@@ -66,7 +66,7 @@ export function ThreadBar({ agent, thread, agentThreads }: ThreadBarProps) {
 
 function IconAction({ label, Icon, onClick }: { label: string; Icon: typeof SquarePen; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="rounded-xl p-2.5 hover:bg-card hover:text-ink">
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="rounded-field p-2.5 hover:bg-card hover:text-ink">
       <Icon size={18} aria-hidden="true" />
     </button>
   );

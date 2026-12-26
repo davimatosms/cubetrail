@@ -31,7 +31,7 @@ export function ProjectPicker({ project }: { project: Project }) {
     <div>
       <CardRow
         Icon={Folder}
-        title={project.dir ? <span className="font-mono text-[13px]">{project.dir}</span> : "No folder chosen"}
+        title={project.dir ? <span className="font-mono text-detail">{project.dir}</span> : "No folder chosen"}
         description={describeProject(project)}
         isConnected={project.valid && project.git}
       >
@@ -43,7 +43,7 @@ export function ProjectPicker({ project }: { project: Project }) {
         </Button>
       </CardRow>
       {project.valid && (
-        <p className="pb-4 text-[13px] wrap-anywhere text-ink-muted">
+        <p className="pb-4 text-detail wrap-anywhere text-ink-muted">
           {project.rules_files?.length ? `Agents follow ${project.rules_files.join(", ")}` : "Add an AGENTS.md or CLAUDE.md to tell agents how to work here."}
         </p>
       )}

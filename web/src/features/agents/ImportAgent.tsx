@@ -44,7 +44,7 @@ export function ImportAgent({ skills, onImported }: ImportAgentProps) {
         Import from a file
       </Button>
       {isInvalid && (
-        <p role="alert" className="text-[13px] text-danger">
+        <p role="alert" className="text-detail text-danger">
           This is not a CubeTrail agent file.
         </p>
       )}
@@ -73,8 +73,8 @@ export function ImportAgent({ skills, onImported }: ImportAgentProps) {
 function FileText({ title, text }: { title: string; text: string }) {
   return (
     <section className="mt-4">
-      <h3 className="text-[13px] font-semibold text-ink wrap-anywhere">{title}</h3>
-      <pre tabIndex={0} aria-label={title} className="mt-1 max-h-48 overflow-y-auto rounded-xl bg-canvas px-4 py-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
+      <h3 className="text-detail font-semibold text-ink wrap-anywhere">{title}</h3>
+      <pre tabIndex={0} aria-label={title} className="mt-1 max-h-48 overflow-y-auto rounded-field bg-canvas px-4 py-3 font-mono text-label whitespace-pre-wrap wrap-anywhere">
         {revealHiddenCharacters(text)}
       </pre>
     </section>

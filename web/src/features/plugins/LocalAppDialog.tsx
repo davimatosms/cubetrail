@@ -30,8 +30,8 @@ export function LocalAppDialog({ onConnected, onClose }: LocalAppDialogProps) {
     return (
       <Dialog title={`Run ${name.trim()} on this computer?`} onClose={onClose}>
         <p className="text-ink-muted">CubeTrail runs this command now, and again whenever an agent uses the app:</p>
-        <pre className="overflow-x-auto rounded-xl bg-canvas px-4 py-3 font-mono text-[13px] whitespace-pre-wrap wrap-anywhere">{revealHiddenCharacters(command.trim())}</pre>
-        <p className="text-[13px] text-attention">It is not isolated: it can read and change any file you can. Continue only if you trust who made it.</p>
+        <pre className="overflow-x-auto rounded-field bg-canvas px-4 py-3 font-mono text-detail whitespace-pre-wrap wrap-anywhere">{revealHiddenCharacters(command.trim())}</pre>
+        <p className="text-detail text-attention">It is not isolated: it can read and change any file you can. Continue only if you trust who made it.</p>
         <div className="flex flex-wrap justify-end gap-3">
           <Button variant="secondary" disabled={connect.isPending} onClick={() => setIsReviewing(false)}>
             Back
@@ -68,7 +68,7 @@ export function LocalAppDialog({ onConnected, onClose }: LocalAppDialogProps) {
           <input type="checkbox" checked={trustsReadOnly} onChange={(event) => setTrustsReadOnly(event.target.checked)} className="mt-1 size-4 accent-success" />
           <span>
             Read without asking for approval
-            <span className="block text-[13px] text-ink-muted">Only for what the app declares as read-only. Any change still asks.</span>
+            <span className="block text-detail text-ink-muted">Only for what the app declares as read-only. Any change still asks.</span>
           </span>
         </label>
         {error && !["name", "command"].includes(field ?? "") && <ErrorNotice error={error} />}

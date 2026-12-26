@@ -38,10 +38,10 @@ export function SchedulesPage() {
         )}
         <ScheduleList title="Active" schedules={schedules?.filter(({ enabled }) => enabled)} />
         {schedules && !schedules.some(({ suggest_tokens }) => suggest_tokens) && (
-          <section aria-label="Main agent" className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-line bg-card px-5 py-4.5">
+          <section aria-label="Main agent" className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-card px-5 py-4.5">
             <div className="min-w-0 flex-1 basis-72">
               <h2 className="font-medium">Main agent</h2>
-              <p className="text-[13px] text-ink-muted">One agent looks at the project, warns you about problems and suggests what to do. It never changes your project or your apps. Off for now.</p>
+              <p className="text-detail text-ink-muted">One agent looks at the project, warns you about problems and suggests what to do. It never changes your project or your apps. Off for now.</p>
             </div>
             <Button variant="secondary" disabled={agents.length === 0} onClick={() => setCreating("mainAgent")}>
               Choose an agent
@@ -60,7 +60,7 @@ function ScheduleList({ title, schedules = [] }: { title: string; schedules?: Sc
   if (schedules.length === 0) return null;
   return (
     <section aria-label={title}>
-      <h2 className="mb-4 text-[15px] font-semibold">{title}</h2>
+      <h2 className="mb-4 text-title font-semibold">{title}</h2>
       <ul className="flex flex-col gap-3">
         {schedules.map((schedule) => {
           const agent = agents.find(({ id }) => id === schedule.agent_id);

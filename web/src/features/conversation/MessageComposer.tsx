@@ -76,11 +76,11 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
         </ul>
       )}
       {notice && (
-        <p role="status" className="flex items-center gap-2 pb-3 text-[13px]">
+        <p role="status" className="flex items-center gap-2 pb-3 text-detail">
           <span className="size-2 shrink-0 rounded-full bg-attention" aria-hidden="true" /> {notice}
         </p>
       )}
-      <div className="flex items-end gap-2 rounded-[26px] border border-line bg-card p-2 focus-within:border-ink-muted">
+      <div className="flex items-end gap-2 rounded-large border border-line bg-card p-2 focus-within:border-ink-muted">
         <input
           ref={fileInput}
           type="file"
@@ -102,7 +102,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
               aria-pressed={isPlanMode}
               onClick={() => onPlanModeChange(!isPlanMode)}
               title="The agent only reads until you approve its plan"
-              className={`h-9 shrink-0 rounded-full px-3 text-[13px] ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
+              className={`h-9 shrink-0 rounded-full px-3 text-detail ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
             >
               Plan
             </button>
@@ -125,7 +125,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
           </button>
         )}
         {(!isBusy || hasContent) && (
-          <button type="submit" disabled={!canSend} aria-label={isBusy ? "Add to queue" : "Send message"} className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas disabled:opacity-40">
+          <button type="submit" disabled={!canSend} aria-label={isBusy ? "Add to queue" : "Send message"} className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
             <ArrowUp size={18} aria-hidden="true" />
           </button>
         )}

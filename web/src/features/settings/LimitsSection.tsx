@@ -47,7 +47,7 @@ function LimitRow({ name, title, description, settings }: { name: LimitName; tit
         onKeyDown={(event) => {
           if (event.key === "Enter") save();
         }}
-        className="h-10 w-28 rounded-xl border border-line bg-panel px-3 text-center"
+        className="h-10 w-28 rounded-field border border-line bg-panel px-3 text-center"
       />
     </CardRow>
   );

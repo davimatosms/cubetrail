@@ -16,7 +16,7 @@ export function TextArea({ label, hint, isCompact = false, ...props }: TextAreaP
           {label}
         </label>
         {hint && (
-          <span id={`${id}-hint`} className="text-[13px] text-ink-muted">
+          <span id={`${id}-hint`} className="text-detail text-ink-muted">
             {hint}
           </span>
         )}
@@ -24,7 +24,7 @@ export function TextArea({ label, hint, isCompact = false, ...props }: TextAreaP
       <textarea
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className={`mt-2 field-sizing-content max-h-96 ${isCompact ? "" : "min-h-28"} w-full resize-y rounded-xl border border-line bg-card px-4 py-3 leading-6 outline-none placeholder:text-ink-muted focus-visible:border-ink`}
+        className={`mt-2 field-sizing-content max-h-96 ${isCompact ? "" : "min-h-28"} w-full resize-y rounded-field border border-line bg-card px-4 py-3 leading-6 outline-none placeholder:text-ink-muted focus-visible:border-ink`}
         {...props}
       />
     </div>

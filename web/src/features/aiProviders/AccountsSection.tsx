@@ -73,7 +73,7 @@ export function ChatGPTRow() {
         )}
       </CardRow>
       {status?.signed_in && (
-        <p className="pb-3 pl-13 text-[13px]">
+        <p className="pb-3 pl-13 text-detail">
           <a href={status.usage_page} target="_blank" rel="noreferrer" className="text-ink-muted underline underline-offset-2 hover:text-ink">
             View and limit plan usage
           </a>

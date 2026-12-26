@@ -24,13 +24,13 @@ export function UsagePanel() {
   const { data: usage, error } = useUsage(period);
 
   return (
-    <aside aria-label="Usage" className="w-100 shrink-0 overflow-y-auto rounded-2xl bg-panel px-8 py-9 max-xl:w-full max-xl:overflow-visible max-lg:px-5">
-      <h2 className="text-xl font-semibold">Usage</h2>
+    <aside aria-label="Usage" className="w-100 shrink-0 overflow-y-auto rounded-panel bg-panel px-8 py-9 max-xl:w-full max-xl:overflow-visible max-lg:px-5">
+      <h2 className="text-section font-semibold">Usage</h2>
       <fieldset className="mt-4">
         <legend className="sr-only">Period</legend>
-        <div className="flex rounded-xl bg-card p-1">
+        <div className="flex rounded-field bg-card p-1">
           {PERIODS.map(({ days, label }) => (
-            <label key={days} className="flex-1 cursor-pointer rounded-lg py-1.5 text-center text-[13px] text-ink-muted has-checked:bg-line has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
+            <label key={days} className="flex-1 cursor-pointer rounded-small py-1.5 text-center text-detail text-ink-muted has-checked:bg-line has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus">
               <input type="radio" name="period" checked={period === days} onChange={() => setPeriod(days)} className="sr-only" />
               {label}
             </label>
@@ -57,9 +57,9 @@ function UsageDetails({ usage: { total, agents: spentByAgent, models, origins } 
   return (
     <div className="mt-8 divide-y divide-line">
       <section aria-label="Tokens used" className="pb-6">
-        <h3 className="text-[13px] text-ink-muted">Tokens used</h3>
-        <p className="text-[40px] leading-tight font-semibold">{formatTokens(total.total)}</p>
-        <p className="text-[13px] text-ink-muted">
+        <h3 className="text-detail text-ink-muted">Tokens used</h3>
+        <p className="text-figure font-semibold">{formatTokens(total.total)}</p>
+        <p className="text-detail text-ink-muted">
           {formatTokens(total.tokens_in)} read and {formatTokens(total.tokens_out)} written
           {total.cached_tokens > 0 && `. ${cachedShare}% of what was read came from the cache`}
         </p>
@@ -101,7 +101,7 @@ function UsageDetails({ usage: { total, agents: spentByAgent, models, origins } 
                 <dt className="font-medium">{label}</dt>
                 <dd>{formatTokens(origins[origin].total)}</dd>
               </div>
-              <dd className="text-[13px] wrap-anywhere text-ink-muted">
+              <dd className="text-detail wrap-anywhere text-ink-muted">
                 {models
                   .filter((spent) => spent.origin === origin)
                   .map(({ model, provider }) => model || provider)

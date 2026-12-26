@@ -61,8 +61,8 @@ export function AgentForm({ title, submitLabel, initial, template = null, connec
 
   return (
     <div className="flex min-w-0 flex-1 gap-1 max-xl:flex-col max-xl:overflow-y-auto">
-      <main className="min-w-0 flex-1 overflow-y-auto rounded-2xl bg-panel px-12 py-9 max-xl:overflow-visible max-lg:px-5">
-        <h1 className="text-[26px] leading-tight font-semibold">{title}</h1>
+      <main className="min-w-0 flex-1 overflow-y-auto rounded-panel bg-panel px-12 py-9 max-xl:overflow-visible max-lg:px-5">
+        <h1 className="text-page font-semibold">{title}</h1>
         <form
           noValidate
           className="mt-7 flex flex-col gap-6"
@@ -91,20 +91,20 @@ export function AgentForm({ title, submitLabel, initial, template = null, connec
               onChange={({ provider, model }) => change({ provider, model })}
               className="mt-2 w-full"
             />
-            {errorOf("model") && <p className="mt-1.5 text-[13px] text-danger">{errorOf("model")}</p>}
+            {errorOf("model") && <p className="mt-1.5 text-detail text-danger">{errorOf("model")}</p>}
           </div>
           <fieldset>
             <legend className="font-medium">Apps it can use</legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {connections.map(({ id, name }) => (
-                <label key={id} className="flex h-12 cursor-pointer items-center gap-2.5 rounded-2xl border border-line bg-card px-4 has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
+                <label key={id} className="flex h-12 cursor-pointer items-center gap-2.5 rounded-card border border-line bg-card px-4 has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-focus">
                   <input type="checkbox" checked={draft.connectionIds.includes(id)} onChange={() => toggleConnection(id)} className="peer sr-only" />
                   <AppIcon name={name} size={28} />
                   {name}
                   <Check size={16} aria-hidden="true" className="hidden peer-checked:block" />
                 </label>
               ))}
-              <Link to={ROUTES.plugins} className="flex h-12 items-center gap-2.5 rounded-2xl border border-dashed border-line px-4 text-ink-muted hover:text-ink">
+              <Link to={ROUTES.plugins} className="flex h-12 items-center gap-2.5 rounded-card border border-dashed border-line px-4 text-ink-muted hover:text-ink">
                 <Puzzle size={16} aria-hidden="true" />
                 {connections.length > 0 ? "Connect another" : "Connect an app"}
               </Link>
@@ -115,7 +115,7 @@ export function AgentForm({ title, submitLabel, initial, template = null, connec
               <legend className="font-medium">Skills it can use</legend>
               <div className="mt-2 flex flex-wrap gap-3">
                 {skills.map(({ name, description }) => (
-                  <label key={name} title={description} className="flex h-11 max-w-full cursor-pointer items-center gap-2.5 rounded-2xl border border-line bg-card px-4 text-ink-muted has-checked:border-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
+                  <label key={name} title={description} className="flex h-11 max-w-full cursor-pointer items-center gap-2.5 rounded-card border border-line bg-card px-4 text-ink-muted has-checked:border-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus">
                     <input type="checkbox" checked={draft.skillNames.includes(name)} onChange={() => toggleSkill(name)} className="peer sr-only" />
                     <span className="truncate">{name}</span>
                     <Check size={16} aria-hidden="true" className="hidden shrink-0 peer-checked:block" />
@@ -127,7 +127,7 @@ export function AgentForm({ title, submitLabel, initial, template = null, connec
           {agentId && <TextArea label="Memory" hint="What the agent saved to remember later" value={draft.memory} onChange={(event) => change({ memory: event.target.value })} />}
           <PermissionsField permissions={draft.permissions} onChange={(permissions) => change({ permissions })} />
           <details>
-            <summary className="cursor-pointer rounded-md font-medium">Advanced</summary>
+            <summary className="cursor-pointer rounded-small font-medium">Advanced</summary>
             <div className="mt-4 flex flex-col gap-5">
               <TextField label="Steps per turn" type="number" min={1} max={100} value={draft.max_steps || ""} onChange={(event) => change({ max_steps: Number(event.target.value) })} error={errorOf("max_steps")} className="max-w-52" />
               <label className="flex flex-col gap-2 font-medium">

@@ -12,12 +12,12 @@ interface DialogProps {
 export function Dialog({ title, onClose, children }: DialogProps) {
   const titleId = useId();
   return (
-    <DialogFrame aria-labelledby={titleId} onClose={onClose} className="m-auto w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl p-6">
+    <DialogFrame aria-labelledby={titleId} onClose={onClose} className="m-auto w-[min(32rem,calc(100vw-2rem))] overflow-y-auto rounded-large p-6">
       <div className="flex items-start justify-between gap-4">
-        <h2 id={titleId} className="text-lg font-semibold wrap-anywhere">
+        <h2 id={titleId} className="text-section font-semibold wrap-anywhere">
           {title}
         </h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 rounded-lg p-2 text-ink-muted hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-2 rounded-small p-2 text-ink-muted hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </div>

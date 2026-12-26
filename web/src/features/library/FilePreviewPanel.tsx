@@ -5,20 +5,21 @@ import { describeAttachment, getFileKind, type Attachment } from "../../domain/a
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { MarkdownText } from "../conversation/MarkdownText";
 import { animatePanel } from "../../shared/motion/enterAndLeave";
+import { BUTTON_LINK } from "../../shared/ui/Button";
 
 export function FilePreviewPanel({ file, onClose }: { file: Attachment; onClose: () => void }) {
   const url = useAttachmentUrl(file.id);
   return (
-    <aside ref={animatePanel} aria-label={`Preview of ${file.name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
+    <aside ref={animatePanel} aria-label={`Preview of ${file.name}`} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-panel max-lg:fixed max-lg:inset-2 max-lg:z-10">
       <header className="flex items-center gap-3 border-b border-line p-3 pl-6">
         <p className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{file.name}</span>
-          <span className="block text-[13px] text-ink-muted">{describeAttachment(file)}</span>
+          <span className="block text-detail text-ink-muted">{describeAttachment(file)}</span>
         </p>
-        <a href={url} download={file.name} className="rounded-full bg-bubble px-5 py-2.5 text-sm font-semibold hover:brightness-125">
+        <a href={url} download={file.name} className={BUTTON_LINK}>
           Download
         </a>
-        <button type="button" onClick={onClose} aria-label="Close preview" className="rounded-lg p-2 text-ink-muted hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close preview" className="rounded-small p-2 text-ink-muted hover:text-ink">
           <X size={18} aria-hidden="true" />
         </button>
       </header>
@@ -54,13 +55,13 @@ function FileContent({ file }: { file: Attachment }) {
       <>
         {/* sandbox vazio: sem scripts, formulários nem acesso ao CubeTrail. A política da página, que o srcdoc herda, corta a rede. */}
         <iframe srcDoc={text} sandbox="" title={file.name} className="min-h-0 flex-1 bg-white" />
-        <p className="border-t border-line px-6 py-3 text-[13px] text-ink-muted">Shown isolated: no scripts and no internet.</p>
+        <p className="border-t border-line px-6 py-3 text-detail text-ink-muted">Shown isolated: no scripts and no internet.</p>
       </>
     );
   }
   return (
     <div tabIndex={0} role="region" aria-label="Content" className="min-h-0 flex-1 overflow-auto px-8 py-6">
-      {kind === "markdown" ? <MarkdownText text={text} /> : <pre className="font-mono text-[13px] whitespace-pre-wrap wrap-anywhere">{text}</pre>}
+      {kind === "markdown" ? <MarkdownText text={text} /> : <pre className="font-mono text-detail whitespace-pre-wrap wrap-anywhere">{text}</pre>}
     </div>
   );
 }

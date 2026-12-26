@@ -15,10 +15,10 @@ import { DownloadModelDialog } from "./DownloadModelDialog";
 /** Opção secundária, recolhida: a prioridade é a conta que a pessoa já tem. */
 export function OllamaSection() {
   return (
-    <details className="group rounded-[20px] border border-line bg-card px-5">
-      <summary className="cursor-pointer list-none rounded-[20px]">
+    <details className="group rounded-panel border border-line bg-card px-5">
+      <summary className="cursor-pointer list-none rounded-panel">
         <CardRow Icon={HardDrive} title="Local models" description="Optional, runs on your own computer with Ollama">
-          <span aria-hidden="true" className="text-lg text-ink-muted transition-transform group-open:rotate-90">
+          <span aria-hidden="true" className="text-section text-ink-muted transition-transform group-open:rotate-90">
             ›
           </span>
         </CardRow>
@@ -69,9 +69,9 @@ function OllamaRows() {
     <>
       <CardRow Icon={Bot} title="Ollama" isConnected description={`Running, ${installed.length} ${installed.length === 1 ? "model installed" : "models installed"}`} />
       {installed.map(({ name, size_bytes }) => (
-        <CardRow key={name} title={<span className="font-mono text-[13px]">{name}</span>} description={describeUse(name, agents, [settings?.simple_model, settings?.complex_model])}>
-          <span className="text-[13px] text-ink-muted">{formatBytes(size_bytes)}</span>
-          <button type="button" aria-label={`Delete ${name}`} title="Delete model" onClick={() => setRemoving(name)} className="rounded-lg p-2 text-ink-muted hover:text-danger">
+        <CardRow key={name} title={<span className="font-mono text-detail">{name}</span>} description={describeUse(name, agents, [settings?.simple_model, settings?.complex_model])}>
+          <span className="text-detail text-ink-muted">{formatBytes(size_bytes)}</span>
+          <button type="button" aria-label={`Delete ${name}`} title="Delete model" onClick={() => setRemoving(name)} className="rounded-small p-2 text-ink-muted hover:text-danger">
             <Trash2 size={16} aria-hidden="true" />
           </button>
         </CardRow>
@@ -112,7 +112,7 @@ function DownloadRow({ download }: { download: OllamaDownload }) {
 
   if (download.status === "failed") {
     return (
-      <CardRow title={<span className="font-mono text-[13px]">{download.model}</span>} description={<span className="text-danger">{download.error || "The download failed"}</span>}>
+      <CardRow title={<span className="font-mono text-detail">{download.model}</span>} description={<span className="text-danger">{download.error || "The download failed"}</span>}>
         <Button variant="secondary" onClick={() => retry.mutate()}>
           Try again
         </Button>
@@ -121,7 +121,7 @@ function DownloadRow({ download }: { download: OllamaDownload }) {
   }
   return (
     <CardRow
-      title={<span className="font-mono text-[13px]">{download.model}</span>}
+      title={<span className="font-mono text-detail">{download.model}</span>}
       description={
         <>
           {hasSize ? `Downloading, ${formatBytes(download.completed_bytes)} of ${formatBytes(download.total_bytes)}` : "Preparing the download"}

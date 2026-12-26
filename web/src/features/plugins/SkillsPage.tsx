@@ -26,7 +26,7 @@ export function SkillsPage() {
           <>
             <SkillList title="Yours" skills={own} onOpen={setOpen} empty="No skills yet. Create one, or tell an agent to save what it just did as a skill." />
             <SkillList title="From this project" skills={shared} onOpen={setOpen} empty="CubeTrail reads the ones in .claude/skills and .agents/skills." />
-            <p className="-mt-4 text-[13px] text-ink-muted">Every agent can use a skill, unless you turn it off when you edit the agent.</p>
+            <p className="-mt-4 text-detail text-ink-muted">Every agent can use a skill, unless you turn it off when you edit the agent.</p>
           </>
         )}
       </div>
@@ -35,8 +35,8 @@ export function SkillsPage() {
       ) : open?.origin ? (
         <Dialog title={open.name} onClose={close}>
           <p>{open.description}</p>
-          <pre className="max-h-96 overflow-y-auto rounded-xl bg-canvas p-4 font-mono text-[13px] whitespace-pre-wrap wrap-anywhere">{open.steps}</pre>
-          <p className="text-[13px] text-ink-muted">
+          <pre className="max-h-96 overflow-y-auto rounded-field bg-canvas p-4 font-mono text-detail whitespace-pre-wrap wrap-anywhere">{open.steps}</pre>
+          <p className="text-detail text-ink-muted">
             To change it, edit {open.origin}/{open.name}/SKILL.md in the project.
           </p>
         </Dialog>
@@ -58,22 +58,22 @@ function SkillList({ title, skills, empty, onOpen }: SkillListProps) {
   const { data: agents = [] } = useAgents();
   return (
     <section aria-label={title}>
-      <h2 className="mb-4 text-[15px] font-semibold">{title}</h2>
+      <h2 className="mb-4 text-title font-semibold">{title}</h2>
       {skills.length === 0 && <p className="text-ink-muted">{empty}</p>}
       {skills.length > 0 && (
-        <ul className="divide-y divide-line rounded-[18px] border border-line bg-card px-5">
+        <ul className="divide-y divide-line rounded-card border border-line bg-card px-5">
           {skills.map((skill) => {
             const users = agents.filter(({ id }) => skill.agent_ids.includes(id));
             return (
               <li key={skill.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
                 <div className="min-w-48 flex-1">
-                  <button type="button" onClick={() => onOpen(skill)} className="rounded font-medium wrap-anywhere hover:underline">
+                  <button type="button" onClick={() => onOpen(skill)} className="rounded-small font-medium wrap-anywhere hover:underline">
                     {skill.name}
                   </button>
-                  <p className="text-[13px] wrap-anywhere text-ink-muted">{skill.description || "Without a description, agents don’t know when to use it."}</p>
+                  <p className="text-detail wrap-anywhere text-ink-muted">{skill.description || "Without a description, agents don’t know when to use it."}</p>
                 </div>
-                {skill.origin && <span className="text-xs text-ink-muted">{skill.origin}</span>}
-                <span className="flex gap-1.5 text-[13px] text-ink-muted">
+                {skill.origin && <span className="text-label text-ink-muted">{skill.origin}</span>}
+                <span className="flex gap-1.5 text-detail text-ink-muted">
                   {users.length === 0 && "Off for everyone"}
                   {users.map((agent) => (
                     <span key={agent.id} role="img" aria-label={agent.name} title={agent.name}>

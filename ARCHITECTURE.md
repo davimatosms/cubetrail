@@ -348,3 +348,5 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 - Responder por ali usa a mesma rota de aprovação do app. Só dá para responder ao pedido que cabe inteiro na ilha (`canAnswerOnIsland`): planos, perguntas, textos longos e pedidos com aviso do revisor só têm o botão de abrir.
 - Os botões ficam travados por meio segundo, porque a ilha pode abrir embaixo do mouse.
 - `settings.updated` avisa as duas janelas quando um ajuste muda.
+
+**Base visual.** Textos, cantos, sombras, cores e estados de botão saem de uma escala única, no `@theme` de `web/src/styles.css`. Os valores do Tailwind para texto, canto e sombra foram apagados: `text-sm` e `rounded-xl` não existem mais. Os espaços usam os passos de 4 px do Tailwind. `visualBase.test.ts` falha se aparecer um valor solto. Um link com cara de botão usa `BUTTON_LINK`. O contorno do foco pelo teclado é azul.

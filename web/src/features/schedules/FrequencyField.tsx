@@ -37,7 +37,7 @@ export function FrequencyField({ value, onChange }: { value: Frequency; onChange
           <legend className="font-medium">Days</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {WEEKDAY_NAMES.map((name, day) => (
-              <label key={name} className="cursor-pointer rounded-full border border-line bg-card px-3.5 py-1.5 text-[13px] text-ink-muted has-checked:border-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink">
+              <label key={name} className="cursor-pointer rounded-full border border-line bg-card px-3.5 py-1.5 text-detail text-ink-muted has-checked:border-ink has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-focus">
                 <input type="checkbox" aria-label={name} checked={value.days.includes(day)} onChange={() => toggleDay(day)} className="sr-only" />
                 {name.slice(0, 3)}
               </label>

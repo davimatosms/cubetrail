@@ -20,9 +20,9 @@ export function NewConversation({ agent, onSuggest }: NewConversationProps) {
         <ul aria-label="Suggestions" className="mt-7 grid w-full max-w-[732px] gap-3 sm:grid-cols-3">
           {findSuggestions(agent).map(({ title, hint, prompt }) => (
             <li key={title}>
-              <button type="button" onClick={() => onSuggest(prompt)} className="flex h-full w-full flex-col rounded-[18px] border border-line bg-card p-4 text-left hover:bg-selected">
+              <button type="button" onClick={() => onSuggest(prompt)} className="flex h-full w-full flex-col rounded-card border border-line bg-card p-4 text-left hover:bg-selected">
                 <span className="font-semibold">{title}</span>
-                <span className="mt-1 text-[13px] text-ink-muted">{hint}</span>
+                <span className="mt-1 text-detail text-ink-muted">{hint}</span>
               </button>
             </li>
           ))}
@@ -36,7 +36,7 @@ function Greeting({ agent }: { agent: Agent }) {
   return (
     <>
       <Penguin3D agent={agent} state="waiting" height={260} />
-      <h1 className="mt-1 text-2xl font-semibold wrap-anywhere">Hi, I'm {agent.name}</h1>
+      <h1 className="mt-1 text-page font-semibold wrap-anywhere">Hi, I'm {agent.name}</h1>
       {agent.role && <p className="mt-1 text-ink-muted wrap-anywhere">{agent.role}</p>}
       <p className="mt-1 text-ink-muted">What are we going to do?</p>
     </>
@@ -50,7 +50,7 @@ function Arrival({ agent }: { agent: Agent }) {
       <div className="w-full max-w-[720px]">
         <SoloCamp agent={agent} state="done" isArriving />
       </div>
-      <h1 className="mt-6 text-[26px] leading-tight font-semibold wrap-anywhere">{agent.name} is here</h1>
+      <h1 className="mt-6 text-page font-semibold wrap-anywhere">{agent.name} is here</h1>
       <p className="mt-1 text-ink-muted">Your first agent is ready. Try one of these, or ask anything.</p>
     </>
   );

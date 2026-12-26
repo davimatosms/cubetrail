@@ -14,7 +14,7 @@ export function Switch({ label, isOn, disabled, onChange }: SwitchProps) {
       aria-checked={isOn}
       disabled={disabled}
       onClick={() => onChange(!isOn)}
-      className={`relative h-6.5 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${isOn ? "bg-success" : "bg-line"}`}
+      className={`relative h-6.5 w-11 shrink-0 rounded-full transition-colors ${isOn ? "bg-success" : "bg-line"}`}
     >
       <span aria-hidden="true" className={`absolute top-0.75 size-5 rounded-full transition-[left] ${isOn ? "left-5.25 bg-ink-inverse" : "left-0.75 bg-ink-muted"}`} />
     </button>

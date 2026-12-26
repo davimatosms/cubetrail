@@ -89,7 +89,7 @@ export function Timeline({ label, items, isHistoryLoaded, requestedId, requestKe
   return (
     <div ref={scrollAreaRef} onScroll={handleScroll} tabIndex={0} role="region" aria-label={label} className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
       {hasOlder && (
-        <button type="button" onClick={loadOlder} disabled={isLoadingOlder} className="mx-auto mb-4 block text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
+        <button type="button" onClick={loadOlder} disabled={isLoadingOlder} className="mx-auto mb-4 block text-detail text-ink-muted underline underline-offset-2 hover:text-ink">
           {isLoadingOlder ? "Loading" : "Show earlier messages"}
         </button>
       )}

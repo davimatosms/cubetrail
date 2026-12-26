@@ -15,8 +15,8 @@ export function TaskSteps({ todos }: { todos: Todo[] }) {
   if (done === todos.length) return null;
 
   return (
-    <section aria-label="Steps" className="mx-4 mt-2 max-h-56 overflow-y-auto rounded-2xl border border-line px-2 py-1.5 text-[13px]">
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-ink-muted hover:text-ink">
+    <section aria-label="Steps" className="mx-4 mt-2 max-h-56 overflow-y-auto rounded-card border border-line px-2 py-1.5 text-detail">
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex w-full items-center gap-1.5 rounded-small px-2 py-1 text-label text-ink-muted hover:text-ink">
         <ChevronRight size={14} aria-hidden="true" className={isOpen ? "rotate-90" : ""} />
         {done} of {todos.length} steps done
       </button>

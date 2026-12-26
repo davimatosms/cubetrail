@@ -9,8 +9,8 @@ export function Subtasks({ threadId }: { threadId: string }) {
   if (subtasks.length === 0) return null;
 
   return (
-    <section aria-label="Parts in progress" className="mx-4 mt-2 rounded-2xl border border-line px-2 py-1.5 text-[13px]">
-      <p className="px-2 py-1 text-xs text-ink-muted">Working on {subtasks.length} {subtasks.length === 1 ? "part" : "parts at the same time"}</p>
+    <section aria-label="Parts in progress" className="mx-4 mt-2 rounded-card border border-line px-2 py-1.5 text-detail">
+      <p className="px-2 py-1 text-label text-ink-muted">Working on {subtasks.length} {subtasks.length === 1 ? "part" : "parts at the same time"}</p>
       <ul>
         {subtasks.map(({ id, title, status }) => (
           <li key={id} className="py-1">

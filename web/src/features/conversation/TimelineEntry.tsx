@@ -29,7 +29,7 @@ interface TimelineEntryProps {
 export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onReturn, nextApprovalId }: TimelineEntryProps) {
   switch (item.type) {
     case "day":
-      return <p className="self-center text-xs text-ink-muted">{formatDay(item.date, new Date())}</p>;
+      return <p className="self-center text-label text-ink-muted">{formatDay(item.date, new Date())}</p>;
     case "message": {
       const isGuest = item.author === "agent" && item.agentId !== owner.id;
       const authorName = isGuest ? (agents.find(({ id }) => id === item.agentId)?.name ?? "Another agent") : undefined;
@@ -37,7 +37,7 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
     }
     case "event":
       return (
-        <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>
+        <p className={`self-center text-center text-detail wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>
           {item.text}
           {item.linkedThreadId && <ThreadLink threadId={item.linkedThreadId}>Open conversation</ThreadLink>}
         </p>

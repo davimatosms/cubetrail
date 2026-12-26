@@ -96,7 +96,7 @@ export function ScheduleDialog({ agents, schedule, isMainAgent = Boolean(schedul
                 ))}
               </Select>
             </label>
-            <p className="text-[13px] text-ink-muted">Checking uses no AI. The task starts only when something changed, up to 3 times an hour.</p>
+            <p className="text-detail text-ink-muted">Checking uses no AI. The task starts only when something changed, up to 3 times an hour.</p>
           </>
         )}
         {isMainAgent && (
@@ -111,7 +111,7 @@ export function ScheduleDialog({ agents, schedule, isMainAgent = Boolean(schedul
             error={isTokenError ? error.message : undefined}
           />
         )}
-        <p className="text-[13px] text-ink-muted">
+        <p className="text-detail text-ink-muted">
           {isMainAgent ? "It only reads. To act on a suggestion, answer it in its conversation." : "If the task needs your approval, it stops and waits for you."}
         </p>
         {error && !isTitleError && !isTokenError && <ErrorNotice error={error} />}

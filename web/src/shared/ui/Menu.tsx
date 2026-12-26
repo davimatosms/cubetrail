@@ -69,7 +69,7 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
           aria-label={label}
           onKeyDown={handleKeyDown}
           onClick={() => setIsOpen(false)}
-          className={`absolute top-full z-20 mt-1 max-h-96 ${listClassName} max-w-[80vw] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute top-full z-20 mt-1 max-h-96 ${listClassName} max-w-[80vw] overflow-y-auto rounded-card border border-line bg-card p-1.5 shadow-float ${align === "right" ? "right-0" : "left-0"}`}
         >
           {children}
         </div>
@@ -93,7 +93,7 @@ export function MenuItem({ onSelect, isCurrent, isDanger, children }: MenuItemPr
       tabIndex={-1}
       aria-current={isCurrent || undefined}
       onClick={onSelect}
-      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-selected focus-visible:bg-selected focus-visible:outline-none ${isCurrent ? "bg-selected" : ""} ${isDanger ? "text-danger" : ""}`}
+      className={`flex w-full items-center gap-2.5 rounded-field px-3 py-2 text-left hover:bg-selected focus-visible:bg-selected focus-visible:outline-none ${isCurrent ? "bg-selected" : ""} ${isDanger ? "text-danger" : ""}`}
     >
       {children}
     </button>

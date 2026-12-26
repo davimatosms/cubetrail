@@ -51,13 +51,13 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
 
   return (
     <nav aria-label="Main" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
-      <div className="flex h-12 items-center justify-center px-3 text-[13px] font-medium text-ink-muted md:justify-between">
+      <div className="flex h-12 items-center justify-center px-3 text-detail font-medium text-ink-muted md:justify-between">
         <h2 className="max-md:sr-only">Agents</h2>
         {!isPhone() && <span className="flex items-center md:gap-1">
-          <button type="button" onClick={onSearch} aria-label="Search" title={`Search (${SHORTCUTS.search})`} className="rounded-md p-1 hover:text-ink">
+          <button type="button" onClick={onSearch} aria-label="Search" title={`Search (${SHORTCUTS.search})`} className="rounded-small p-1 hover:text-ink">
             <Search size={17} aria-hidden="true" />
           </button>
-          <NavLink to={ROUTES.newAgent} aria-label="New agent" className="rounded-md p-1 hover:text-ink">
+          <NavLink to={ROUTES.newAgent} aria-label="New agent" className="rounded-small p-1 hover:text-ink">
             <Plus size={18} aria-hidden="true" />
           </NavLink>
         </span>}
@@ -66,7 +66,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
       <ul className="flex flex-col gap-1">{listed.map(renderAgent)}</ul>
       {hidden.length > 0 && (
         <>
-          <button type="button" aria-expanded={showsHidden} onClick={() => setShowsHidden(!showsHidden)} className="mt-1 flex h-9 shrink-0 items-center gap-2 px-3 text-[13px] font-medium text-ink-muted hover:text-ink max-md:justify-center">
+          <button type="button" aria-expanded={showsHidden} onClick={() => setShowsHidden(!showsHidden)} className="mt-1 flex h-9 shrink-0 items-center gap-2 px-3 text-detail font-medium text-ink-muted hover:text-ink max-md:justify-center">
             <ChevronRight size={15} aria-hidden="true" className={`shrink-0 ${showsHidden ? "rotate-90" : ""}`} />
             <span className="max-md:sr-only">Hidden ({hidden.length})</span>
           </button>
@@ -74,7 +74,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
         </>
       )}
       {error && (
-        <p role="alert" className="px-3 py-2 text-xs text-danger">
+        <p role="alert" className="px-3 py-2 text-label text-danger">
           {error.message}
         </p>
       )}
@@ -82,7 +82,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
       {!isPhone() && <ul className="mt-auto flex flex-col gap-0.5 pt-4">
         {newer && (
           <li>
-            <a href={newer.url} target="_blank" rel="noreferrer" className="flex h-10 items-center gap-3.5 rounded-xl px-3 font-medium text-ink hover:bg-selected max-md:justify-center">
+            <a href={newer.url} target="_blank" rel="noreferrer" className="flex h-10 items-center gap-3.5 rounded-field px-3 font-medium text-ink hover:bg-selected max-md:justify-center">
               <Download size={20} aria-hidden="true" className="shrink-0" />
               <span className="max-md:sr-only">Get version {newer.version}</span>
             </a>
@@ -93,7 +93,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
             <NavLink
               to={path}
               className={({ isActive }) =>
-                `flex h-10 items-center gap-3.5 rounded-xl px-3 max-md:justify-center ${isActive ? "bg-selected font-medium text-ink" : "text-ink-muted hover:text-ink"}`
+                `flex h-10 items-center gap-3.5 rounded-field px-3 max-md:justify-center ${isActive ? "bg-selected font-medium text-ink" : "text-ink-muted hover:text-ink"}`
               }
             >
               <Icon size={20} aria-hidden="true" className="shrink-0" />

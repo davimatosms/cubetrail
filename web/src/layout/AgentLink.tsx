@@ -22,7 +22,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, new
   return (
     <NavLink
       to={buildAgentPath(agent.id)}
-      className={({ isActive }) => `flex h-15 items-center gap-3 rounded-2xl px-2.5 max-md:justify-center max-md:px-0 ${agent.hidden && !isWaitingForUser ? "opacity-60" : ""} ${isActive ? "bg-selected" : "hover:bg-panel"}`}
+      className={({ isActive }) => `flex h-15 items-center gap-3 rounded-card px-2.5 max-md:justify-center max-md:px-0 ${agent.hidden && !isWaitingForUser ? "opacity-60" : ""} ${isActive ? "bg-selected" : "hover:bg-panel"}`}
     >
       <span className="relative">
         <Mascot agent={agent} size={38} state={state} isCalm />
@@ -36,9 +36,9 @@ export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, new
             <span className="truncate font-semibold">{agent.name}</span>
             {agent.pinned && <Pin size={12} role="img" aria-label="Pinned" className="shrink-0 text-ink-muted" />}
           </span>
-          {latestThread && <span className="shrink-0 text-xs text-ink-muted group-focus-within:invisible group-hover:invisible pointer-coarse:invisible">{formatActivityTime(new Date(latestThread.updated_at), new Date())}</span>}
+          {latestThread && <span className="shrink-0 text-label text-ink-muted group-focus-within:invisible group-hover:invisible pointer-coarse:invisible">{formatActivityTime(new Date(latestThread.updated_at), new Date())}</span>}
         </span>
-        <span className={`flex items-center gap-2 text-xs ${isWaitingForUser ? "font-semibold text-attention" : isUnread ? "font-semibold text-ink" : "text-ink-muted"}`}>
+        <span className={`flex items-center gap-2 text-label ${isWaitingForUser ? "font-semibold text-attention" : isUnread ? "font-semibold text-ink" : "text-ink-muted"}`}>
           <span className="min-w-0 flex-1 truncate">
             {isWaitingForUser ? "Needs you" : newTaskFrom ? `New task from ${newTaskFrom}` : work ? WORK_DESCRIPTIONS[work] : state === "thinking" ? "Thinking…" : state === "working" ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
           </span>

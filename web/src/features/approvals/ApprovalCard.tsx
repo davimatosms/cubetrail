@@ -46,28 +46,28 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
   useDecisionShortcuts(cardRef, showsShortcuts && !decide.isPending, (decision) => (decision === "approved" ? approve() : reject()));
 
   return (
-    <section ref={cardRef} aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-[20px] border bg-card p-4">
-      <h2 className="flex items-baseline gap-2.5 text-[15px] font-semibold wrap-anywhere">
+    <section ref={cardRef} aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-panel border bg-card p-4">
+      <h2 className="flex items-baseline gap-2.5 text-title font-semibold wrap-anywhere">
         {isPending && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention" />}
         {question}
       </h2>
-      {approval.concern && <p className="mt-2 text-[13px] text-attention wrap-anywhere">{revealHiddenCharacters(approval.concern)}</p>}
+      {approval.concern && <p className="mt-2 text-detail text-attention wrap-anywhere">{revealHiddenCharacters(approval.concern)}</p>}
       {files.length > 0 && (
-        <button type="button" onClick={() => onOpenFiles(files)} className="mt-1 text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
+        <button type="button" onClick={() => onOpenFiles(files)} className="mt-1 text-detail text-ink-muted underline underline-offset-2 hover:text-ink">
           View change: {describeFileChanges(files)}
         </button>
       )}
       {draft !== undefined && (
-        <div className="mt-3 max-h-[28rem] overflow-auto rounded-lg bg-canvas px-4 py-3 text-[13px]">
+        <div className="mt-3 max-h-[28rem] overflow-auto rounded-small bg-canvas px-4 py-3 text-detail">
           <MarkdownText text={draft} />
         </div>
       )}
       {facts.length > 0 && !(canEdit && isEditing) && (
-        <dl className="mt-3 flex flex-col gap-2.5 text-[13px]">
+        <dl className="mt-3 flex flex-col gap-2.5 text-detail">
           {facts.map(({ label, value, isCode }) => (
             <div key={label}>
               <dt className="text-ink-muted">{label}</dt>
-              <dd className={`mt-0.5 max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere ${isCode ? "rounded-lg bg-canvas px-3 py-2 font-mono text-xs" : ""}`}>{value}</dd>
+              <dd className={`mt-0.5 max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere ${isCode ? "rounded-small bg-canvas px-3 py-2 font-mono text-label" : ""}`}>{value}</dd>
             </div>
           ))}
         </dl>
@@ -84,7 +84,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
       ) : approval.status === "pending" ? (
         <>
           {canAlwaysAllow && (
-            <p className="mt-3 text-[13px] text-ink-muted">Always allow covers only {approval.tool_name === "web_search" ? "web searches" : `this ${approval.tool_name === "web_read" || approval.tool_name === "browser_open" ? "site" : isCommand ? "command" : "action"}`}, for this agent. You can undo it in Settings.</p>
+            <p className="mt-3 text-detail text-ink-muted">Always allow covers only {approval.tool_name === "web_search" ? "web searches" : `this ${approval.tool_name === "web_read" || approval.tool_name === "browser_open" ? "site" : isCommand ? "command" : "action"}`}, for this agent. You can undo it in Settings.</p>
           )}
           {draft !== undefined && (
             <textarea
@@ -94,7 +94,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
               rows={2}
               aria-label="What should change?"
               placeholder="What should change? (optional)"
-              className="mt-3 field-sizing-content max-h-40 w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] outline-none placeholder:text-ink-muted focus:border-ink-muted"
+              className="mt-3 field-sizing-content max-h-40 w-full resize-none rounded-small border border-line bg-canvas px-3 py-2 text-detail outline-none placeholder:text-ink-muted focus:border-ink-muted"
             />
           )}
           <div className="mt-4 flex flex-wrap gap-3 *:flex-1">
@@ -119,7 +119,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
           </div>
         </>
       ) : (
-        <p className={`mt-3 text-[13px] font-medium wrap-anywhere ${OUTCOMES[approval.status].className}`}>{options ? QUESTION_OUTCOMES[approval.status] : OUTCOMES[approval.status].text}{approval.comment ? `: ${approval.comment}` : ""}</p>
+        <p className={`mt-3 text-detail font-medium wrap-anywhere ${OUTCOMES[approval.status].className}`}>{options ? QUESTION_OUTCOMES[approval.status] : OUTCOMES[approval.status].text}{approval.comment ? `: ${approval.comment}` : ""}</p>
       )}
       {scheduleId && approval.status === "approved" && <TestScheduleButton scheduleId={scheduleId} />}
       {decide.error && (
@@ -133,7 +133,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
 
 function KeyHint({ keys }: { keys: string }) {
   return (
-    <span aria-hidden="true" className="ml-2.5 text-xs font-medium opacity-70">
+    <span aria-hidden="true" className="ml-2.5 text-label font-medium opacity-70">
       {keys}
     </span>
   );
@@ -151,7 +151,7 @@ function TestScheduleButton({ scheduleId }: { scheduleId: string }) {
         <Button variant="secondary" disabled={test.isPending || isRunning(schedule)} onClick={() => test.mutate(undefined)}>
           {isRunning(schedule) ? "Running" : "Test now"}
         </Button>
-        <Link to={buildThreadPath(schedule.agent_id, schedule.thread_id)} className="text-[13px] text-ink-muted underline underline-offset-2 hover:text-ink">
+        <Link to={buildThreadPath(schedule.agent_id, schedule.thread_id)} className="text-detail text-ink-muted underline underline-offset-2 hover:text-ink">
           Open its conversation
         </Link>
       </div>
@@ -173,7 +173,7 @@ function EditForm({ texts, isWorking, onApprove, onCancel }: EditFormProps) {
   const changes = Object.entries(edited).filter(([name, text]) => text !== texts[name]);
   return (
     <form
-      className="mt-3 flex flex-col gap-4 text-[13px]"
+      className="mt-3 flex flex-col gap-4 text-detail"
       onSubmit={(event) => {
         event.preventDefault();
         onApprove(changes.length > 0 ? Object.fromEntries(changes) : undefined);
@@ -224,7 +224,7 @@ function QuestionForm({ options, isWorking, onAnswer }: QuestionFormProps) {
           maxLength={4000}
           aria-label="Another answer"
           placeholder="Another answer"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] outline-none placeholder:text-ink-muted focus:border-ink-muted"
+          className="min-w-0 flex-1 rounded-small border border-line bg-canvas px-3 py-2 text-detail outline-none placeholder:text-ink-muted focus:border-ink-muted"
         />
         {answer ? (
           <Button type="submit" disabled={isWorking}>

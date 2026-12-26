@@ -1,8 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
-/* Cores do design. O laranja é reservado para o que espera pelo usuário. */
+/*
+ * A base visual do app. O `initial` apaga os valores do Tailwind: só existe o que está aqui.
+ * Espaços usam a escala do Tailwind, em passos de 4 px (`p-1`, `gap-2`), sem valores soltos.
+ */
 @theme {
+  /* Cores. O laranja é reservado para o que espera pelo usuário. */
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, Menlo, monospace;
   --color-canvas: #000000;
@@ -19,6 +23,39 @@
   --color-news: #4c8dff;
   --color-success: #5fe0b0;
   --color-danger: #ff8fa0;
+  --color-focus: #4c8dff;
+  --color-ink-hover: #ffffff;
+  --color-ink-pressed: #d8d8d8;
+
+  --text-*: initial;
+  --text-label: 12px; /* horas e etiquetas */
+  --text-label--line-height: 16px;
+  --text-detail: 13px;
+  --text-detail--line-height: 1.5;
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-title: 15px; /* título de cartão e de grupo */
+  --text-title--line-height: 1.5;
+  --text-section: 18px;
+  --text-section--line-height: 1.4;
+  --text-page: 26px;
+  --text-page--line-height: 1.25;
+  --text-figure: 40px; /* o número em destaque de Activity */
+  --text-figure--line-height: 1.25;
+  --leading-reading: 22px; /* mensagens da conversa */
+
+  --radius-*: initial;
+  --radius-small: 8px; /* botão de ícone, etiqueta e código */
+  --radius-field: 12px;
+  --radius-card: 18px;
+  --radius-panel: 20px; /* área da tela, grupo de cartões e mensagem */
+  --radius-large: 24px; /* diálogo e campo da conversa */
+  --radius-icon: 27%;
+
+  --shadow-*: initial;
+  --shadow-float: 0 16px 40px rgb(0 0 0 / 60%); /* menus */
+  --text-shadow-*: initial;
+  --text-shadow-scene: 0 1px 4px #0e163e; /* nomes no acampamento */
 }
 
 @layer base {
@@ -31,7 +68,7 @@
     background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: var(--text-body);
     color-scheme: dark;
   }
   /* Sem isto, os textos .sr-only de uma área com rolagem saem dela e esticam a página inteira. */
@@ -41,8 +78,24 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  button,
+  a {
+    transition:
+      color 120ms,
+      background-color 120ms,
+      border-color 120ms,
+      filter 120ms,
+      scale 80ms;
+  }
+  button:active:not(:disabled),
+  a.button:active {
+    scale: 0.98;
+  }
+  :is(button, select):disabled {
+    opacity: 0.5;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
@@ -66,15 +119,15 @@
     list-style: decimal;
   }
   .markdown code {
-    border-radius: 0.375rem;
+    border-radius: var(--radius-small);
     background: var(--color-canvas);
     padding: 0.125rem 0.375rem;
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: var(--text-detail);
   }
   .markdown pre {
     overflow-x: auto;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-field);
     background: var(--color-canvas);
     padding: 0.75rem;
   }
@@ -101,7 +154,7 @@
 
 /* Mostra qual mensagem a busca abriu. */
 .found-message {
-  border-radius: 20px;
+  border-radius: var(--radius-panel);
   animation: found-message 2.5s ease-out;
 }
 
@@ -148,6 +201,7 @@
 [data-animations="off"] *::backdrop {
   animation: none !important;
   transition: none !important;
+  scale: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -157,5 +211,6 @@
   *::backdrop {
     animation: none !important;
     transition: none !important;
+    scale: none !important;
   }
 }

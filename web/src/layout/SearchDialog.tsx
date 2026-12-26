@@ -55,7 +55,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
       aria-label="Search"
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="mx-auto mt-[min(7.5rem,10dvh)] w-[min(40rem,calc(100vw-1rem))] overflow-hidden rounded-[20px]"
+      className="mx-auto mt-[min(7.5rem,10dvh)] w-[min(40rem,calc(100vw-1rem))] overflow-hidden rounded-panel"
     >
       <div className="flex max-h-[min(38rem,80dvh)] flex-col">
         <label className="flex shrink-0 items-center gap-3.5 border-b border-line px-6 py-5">
@@ -74,7 +74,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
               setActiveIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-muted"
+            className="min-w-0 flex-1 bg-transparent text-title outline-none placeholder:text-ink-muted"
           />
         </label>
         {error && (
@@ -86,7 +86,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
           {results.map((result, index) => (
             <Fragment key={result.id}>
               {results[index - 1]?.kind !== result.kind && (
-                <p role="presentation" className="px-4 pt-3 pb-2 text-xs font-medium text-ink-muted">
+                <p role="presentation" className="px-4 pt-3 pb-2 text-label font-medium text-ink-muted">
                   {GROUP_TITLES[result.kind]}
                 </p>
               )}
@@ -97,7 +97,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
                 aria-selected={result === active}
                 onMouseMove={() => setActiveIndex(index)}
                 onClick={() => open(result)}
-                className={`flex cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 ${result === active ? "bg-selected" : ""}`}
+                className={`flex cursor-pointer items-center gap-3.5 rounded-field px-3 py-2.5 ${result === active ? "bg-selected" : ""}`}
               >
                 <Mascot agent={result.agent} size={36} />
                 <ResultText result={result} />
@@ -114,7 +114,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
             results.length > 0 && `${results.length} results`
           )}
         </div>
-        <div aria-hidden="true" className="flex shrink-0 flex-wrap gap-x-5 gap-y-2 border-t border-line px-6 py-3.5 text-xs text-ink-muted max-md:hidden">
+        <div aria-hidden="true" className="flex shrink-0 flex-wrap gap-x-5 gap-y-2 border-t border-line px-6 py-3.5 text-label text-ink-muted max-md:hidden">
           <Hint keys="↵" label="Open" />
           <Hint keys={SHORTCUTS.search} label="Search" />
           <Hint keys={SHORTCUTS.newThread} label="New conversation" />
@@ -130,10 +130,10 @@ function ResultText({ result }: { result: SearchResult }) {
   return (
     <span className="min-w-0 flex-1">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="truncate text-sm font-medium">{title}</span>
-        {result.kind === "message" && <span className="shrink-0 text-xs text-ink-muted">{formatDay(new Date(result.message.created_at), new Date())}</span>}
+        <span className="truncate text-body font-medium">{title}</span>
+        {result.kind === "message" && <span className="shrink-0 text-label text-ink-muted">{formatDay(new Date(result.message.created_at), new Date())}</span>}
       </span>
-      <span className="block truncate text-[13px] text-ink-muted">
+      <span className="block truncate text-detail text-ink-muted">
         {result.kind === "message"
           ? result.message.snippet.map((part, index) =>
               part.is_match ? (
@@ -153,7 +153,7 @@ function ResultText({ result }: { result: SearchResult }) {
 function Hint({ keys, label }: { keys: string; label: string }) {
   return (
     <span className="flex items-center gap-2">
-      <kbd className="rounded-md bg-selected px-2 py-1 font-sans font-medium">{keys}</kbd> {label}
+      <kbd className="rounded-small bg-selected px-2 py-1 font-sans font-medium">{keys}</kbd> {label}
     </span>
   );
 }

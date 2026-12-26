@@ -25,7 +25,7 @@ function PairByQR() {
   if (!identity) {
     return (
       <main className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6 text-center">
-        <h1 className="text-2xl font-semibold">Pair this phone</h1>
+        <h1 className="text-page font-semibold">Pair this phone</h1>
         <p className="mt-2 text-ink-muted">On your computer, open Settings in CubeTrail, go to Phone and point the camera of this phone at the QR code.</p>
       </main>
     );
@@ -33,7 +33,7 @@ function PairByQR() {
   return (
     <main className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
       <img src="/icon.svg" alt="" className="mx-auto size-22" />
-      <h1 className="mt-6 text-center text-2xl font-semibold">Pair this phone?</h1>
+      <h1 className="mt-6 text-center text-page font-semibold">Pair this phone?</h1>
       <p className="mt-2 text-center text-ink-muted">It can chat and answer requests. It cannot change settings.</p>
       <form
         onSubmit={(event) => {
@@ -74,7 +74,7 @@ function PairByCode() {
 
   return (
     <main className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
-      <h1 className="text-2xl font-semibold">Pair this phone</h1>
+      <h1 className="text-page font-semibold">Pair this phone</h1>
       <p className="mt-2 text-ink-muted">On your computer, open Settings in CubeTrail and choose Pair a phone.</p>
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
         <TextField label="Code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} />

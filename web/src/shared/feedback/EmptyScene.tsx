@@ -17,7 +17,7 @@ export function EmptyScene({ penguin, title, children, action }: EmptySceneProps
   return (
     <section aria-label={title} className="flex flex-col items-center px-4 py-6 text-center">
       {penguin && <Penguin3D agent={penguin.look} state={penguin.state} height={penguin.height ?? 230} />}
-      <h2 className="mt-2 text-lg font-semibold wrap-anywhere">{title}</h2>
+      <h2 className="mt-2 text-section font-semibold wrap-anywhere">{title}</h2>
       <p className="mt-1.5 max-w-md text-ink-muted">{children}</p>
       {action && <div className="mt-5">{action}</div>}
     </section>
