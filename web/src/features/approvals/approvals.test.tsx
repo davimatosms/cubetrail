@@ -175,3 +175,13 @@ it("o atalho não responde sem querer", async () => {
   await user.keyboard("{Control>}{Backspace}{/Control}");
   expect(server.requests).toEqual([]);
 });
+
+it("o atalho não responde a um pedido que saiu da vista", async () => {
+  const server = serverWithApproval();
+  const user = renderApp(server, "/agents/coder");
+  const card = await screen.findByRole("region", { name: /^Can I/ });
+  vi.spyOn(card, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 900, 300, 200));
+  await waitUntilRead();
+  await user.keyboard("{Control>}{Enter}{/Control}");
+  expect(server.requests).toEqual([]);
+});

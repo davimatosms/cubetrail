@@ -298,8 +298,12 @@ Cada palavra digitada vai entre aspas para o FTS5, então nada do que a pessoa e
 | `Cmd+K` | Buscar |
 | `Shift+Cmd+O` | Nova conversa com o agente aberto |
 | `Cmd+,` | Configurações |
+| `Cmd+Enter` | Aprovar o pedido mais antigo da conversa aberta |
+| `Cmd+Backspace` | Recusar esse pedido |
 
 Fora do Mac, `Ctrl` no lugar de `Cmd`. Os atalhos param enquanto uma janela está aberta.
+
+Os dois de aprovação só respondem quando o cartão está inteiro na parte visível da conversa há meio segundo, sem texto no campo em uso e sem a tecla presa. Em Activity eles não existem, porque pode haver vários pedidos juntos.
 
 ## 20. Resumo por modelo (V2-07)
 
@@ -317,3 +321,21 @@ O histórico mais antigo vira resumo antes de cada chamada que não caberia no m
 Os valores da nuvem são mínimos seguros, não o máximo de cada modelo. O Ollama usa 4.096 em computadores com menos de 24 GB de memória de vídeo e corta em silêncio o que passar disso. O endereço compatível com a OpenAI não permite mudar esse valor por pedido: a pessoa aumenta nos ajustes do Ollama.
 
 Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nele. A conversa mostra o aviso no ponto em que o resumo aconteceu, e as mensagens originais continuam lá.
+
+## 21. Pinguim, 3D e movimento (V3)
+
+**Estado do agente.** `web/src/domain/agentState.ts` decide um de seis estados: esperando, com problema, trabalhando, pensando, terminou ou descansando. Todas as telas usam o mesmo, então a lista, a conversa e o acampamento não se contradizem.
+
+**Dois desenhos.** O `Mascot` é plano, em SVG, e serve para tamanhos pequenos. O 3D fica em `web/src/shared/penguin3d/` e aparece só onde o pinguim é visto de corpo inteiro: conversa nova, primeiro uso, criar e editar agente e o acampamento de Activity.
+
+- Usa `three`, baixado do próprio app só quando uma dessas telas abre.
+- Desenha até 30 quadros por segundo e para quando sai da tela.
+- Sem WebGL, o `Mascot` entra no lugar.
+- É decorativo e fica escondido do leitor de tela. O nome e o estado estão sempre em texto.
+- O acampamento mostra até 12 agentes. Quem espera a pessoa tem prioridade.
+
+**Movimento.** O ajuste "Animations" e o "Reduzir movimento" do sistema desligam tudo: o CSS em `styles.css`, e o JavaScript por `useHasMotion` e `enterAndLeave`. O 3D vira uma imagem parada. Movimento novo precisa respeitar os dois.
+
+**Entrada e saída.** `enterAndLeave.ts` anima mensagens, painéis de arquivo, menus e diálogos. Na saída, uma cópia inerte faz o movimento, porque o React já tirou o original. O histórico de uma conversa abre parado.
+
+**Entrega entre agentes.** O cartão é montado na interface, a partir dos avisos com `linked_thread_id`. O servidor não guarda nada a mais.

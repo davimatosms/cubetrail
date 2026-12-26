@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { useSchedules, useTestSchedule } from "../../api/schedules";
 import { useDecideApproval } from "../../api/useDecideApproval";
@@ -42,10 +42,11 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
   const approve = () => decide.mutate({ approvalId: approval.id, decision: "approved" });
   const reject = () => decide.mutate({ approvalId: approval.id, decision: "rejected", comment: comment.trim() || undefined });
   const showsShortcuts = hasShortcuts && isPending && !options && !isEditing;
-  useDecisionShortcuts(showsShortcuts && !decide.isPending, (decision) => (decision === "approved" ? approve() : reject()));
+  const cardRef = useRef<HTMLElement>(null);
+  useDecisionShortcuts(cardRef, showsShortcuts && !decide.isPending, (decision) => (decision === "approved" ? approve() : reject()));
 
   return (
-    <section aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-[20px] border bg-card p-4">
+    <section ref={cardRef} aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-[20px] border bg-card p-4">
       <h2 className="flex items-baseline gap-2.5 text-[15px] font-semibold wrap-anywhere">
         {isPending && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention" />}
         {question}
