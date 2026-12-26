@@ -33,6 +33,7 @@ type Settings struct {
 	TurnTokenBudget int                  `json:"turn_token_budget"` // Shared by the agents of one turn.
 	ToolOutputLimit int                  `json:"tool_output_limit"` // In characters.
 	Notifications   NotificationSettings `json:"notifications"`
+	Animations      bool                 `json:"animations"`
 	OnboardingDone  bool                 `json:"onboarding_done"`
 }
 
@@ -43,6 +44,7 @@ func DefaultSettings() Settings {
 		TurnTokenBudget: 200_000,
 		ToolOutputLimit: 4_000,
 		Notifications:   NotificationSettings{NeedsApproval: true, Failure: true, ScheduleDone: true},
+		Animations:      true,
 	}
 }
 

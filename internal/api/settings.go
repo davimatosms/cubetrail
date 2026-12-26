@@ -17,6 +17,7 @@ type settingsRequest struct {
 	TurnTokenBudget *int                         `json:"turn_token_budget"`
 	ToolOutputLimit *int                         `json:"tool_output_limit"`
 	Notifications   *domain.NotificationSettings `json:"notifications"`
+	Animations      *bool                        `json:"animations"`
 }
 
 func (s *Server) registerSettingsRoutes() {
@@ -54,6 +55,7 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request) error {
 		setIfPresent(&settings.TurnTokenBudget, request.TurnTokenBudget)
 		setIfPresent(&settings.ToolOutputLimit, request.ToolOutputLimit)
 		setIfPresent(&settings.Notifications, request.Notifications)
+		setIfPresent(&settings.Animations, request.Animations)
 		return settings.Validate()
 	})
 	if err != nil {

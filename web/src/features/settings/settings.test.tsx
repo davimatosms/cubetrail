@@ -158,3 +158,14 @@ it("mostra os hooks do projeto e confia só no conteúdo visto", async () => {
   await user.click(screen.getByRole("button", { name: "Trust these hooks" }));
   expect(server.requests).toEqual([{ route: "PUT /api/project-hooks/trust", body: { digest: "abc" } }]);
 });
+
+it("desliga as animações do app inteiro e guarda a escolha", async () => {
+  const server = new FakeServer();
+  const user = renderApp(server, "/settings");
+  const animations = await screen.findByRole("switch", { name: "Animations" });
+  expect(animations).toBeChecked();
+  expect(document.documentElement).toHaveAttribute("data-animations", "on");
+  await user.click(animations);
+  await waitFor(() => expect(document.documentElement).toHaveAttribute("data-animations", "off"));
+  expect(server.requests).toEqual([{ route: "PATCH /api/settings", body: { animations: false } }]);
+});

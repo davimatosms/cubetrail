@@ -209,7 +209,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `DELETE /api/phones/{id}` | Tira o acesso do celular e encerra o que ele tem aberto |
 | `POST /api/pair` | Só na porta dos celulares: `{code, name}`. Pelo QR code, só `{name}`, dentro do canal cifrado |
 | `GET /api/settings` | Lê |
-| `PATCH /api/settings` | Muda `project_dir`, `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit` e `notifications` (`needs_approval`, `failure` e `schedule_done`) |
+| `PATCH /api/settings` | Muda `project_dir`, `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit`, `notifications` (`needs_approval`, `failure` e `schedule_done`) e `animations` |
 | `GET /api/health` | Diz se o servidor está no ar |
 
 ## WebSocket

@@ -137,3 +137,25 @@
     opacity: 1;
   }
 }
+
+/*
+ * Sem movimento, pelo ajuste do app ou pelo do Mac, tudo muda na hora.
+ * O destaque da mensagem encontrada fica: é só cor, e sem ele não se sabe qual é.
+ */
+[data-animations="off"] *:not(.found-message),
+[data-animations="off"] *::before,
+[data-animations="off"] *::after,
+[data-animations="off"] *::backdrop {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.found-message),
+  *::before,
+  *::after,
+  *::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

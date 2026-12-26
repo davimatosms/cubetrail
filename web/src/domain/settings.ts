@@ -16,5 +16,6 @@ export interface Settings {
   turn_token_budget: number;
   tool_output_limit: number;
   notifications: NotificationSettings;
+  animations: boolean;
   onboarding_done: boolean;
 }

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router";
 import { hasErrorCode } from "../api/client";
 import { useAgents } from "../api/conversations";
 import { useLive } from "../api/liveContext";
 import { useOnboarding } from "../api/onboarding";
+import { useSettings } from "../api/settings";
 import { ROUTES } from "../routes";
 import { Button } from "../shared/ui/Button";
 import { EmptyState } from "../shared/feedback/Notice";
@@ -16,6 +17,10 @@ export function AppLayout() {
   const onboarding = useOnboarding();
   const { isConnected, commandError, dismissCommandError } = useLive();
   const [isSearching, setIsSearching] = useState(false);
+  const hasAnimations = useSettings().data?.animations ?? true;
+  useEffect(() => {
+    document.documentElement.dataset.animations = hasAnimations ? "on" : "off";
+  }, [hasAnimations]);
   useShortcuts(agents.data ?? [], () => setIsSearching(true));
 
   if (hasErrorCode(agents.error, "unauthenticated")) {

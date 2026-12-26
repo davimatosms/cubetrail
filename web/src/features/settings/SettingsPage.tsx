@@ -1,6 +1,7 @@
 import { useVersion } from "../../api/version";
 import { Page } from "../../shared/ui/Page";
 import { AccountsSection } from "../aiProviders/AccountsSection";
+import { AppearanceSection } from "./AppearanceSection";
 import { DefaultModelsSection } from "./DefaultModelsSection";
 import { KeysSection } from "../aiProviders/KeysSection";
 import { LimitsSection } from "./LimitsSection";
@@ -31,6 +32,7 @@ export function SettingsPage() {
           <HooksSection />
           <LimitsSection />
           <NotificationsSection />
+          <AppearanceSection />
         </div>
       </div>
       {version && <p className="mt-8 text-[13px] text-ink-muted">CubeTrail {version}. Once a day, it asks GitHub if there is a newer version. Nothing about you is sent.</p>}
