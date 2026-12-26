@@ -1,5 +1,7 @@
 # Como contribuir
 
+Antes de tudo, leia o [REGRAS.md](REGRAS.md): ele explica o processo, do plano ao Done.
+
 ## Organização da interface
 
 | Pasta em `web/src` | Responsabilidade | Pode depender de |
@@ -15,7 +17,7 @@ Uma tela não importa arquivos de outra. O que as duas precisam vai para uma pas
 
 ## Código
 
-- Nomes em inglês que digam o que a função faz: `decideApproval`, e não `handleData`. Textos da interface em português.
+- Nomes em inglês que digam o que a função faz: `decideApproval`, e não `handleData`. Textos da interface em inglês.
 - Regras do produto ficam em funções puras no `domain/`, com teste.
 - Comentários explicam o motivo, não repetem o código.
 - O servidor é a fonte dos dados. A tela não guarda cópia: lê pelos hooks de `api/`, e os eventos ao vivo atualizam o cache em `api/liveEvents.ts`.
