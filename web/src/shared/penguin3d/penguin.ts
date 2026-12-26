@@ -51,6 +51,13 @@ export interface Penguin {
   animate: (time: number, elapsed: number) => void;
   /** A pose muda aos poucos nos próximos instantes desenhados. */
   setState: (state: AgentState) => void;
+  /** De -1 a 1 em cada eixo. Sem valor, volta a olhar para onde a pose manda. */
+  lookAt: (gaze: Gaze | undefined) => void;
+}
+
+export interface Gaze {
+  x: number;
+  y: number;
 }
 
 export function createPenguin({ color, accessory }: Pick<Agent, "color" | "accessory">, initialState: AgentState): Penguin {
@@ -81,7 +88,8 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
   let state = initialState;
   // Sem valor, o estado acabou de mudar e o próximo instante desenhado é o primeiro dele.
   let changedAt: number | undefined = 0;
-  const now = { lookX: 0, lookY: 0, beakOpen: 0, tilt: 0, lean: 0, joy: 0, sadness: 0, thought: 0, laptop: 0, mug: 0 };
+  const now = { lookX: 0, lookY: 0, beakOpen: 0, tilt: 0, lean: 0, joy: 0, sadness: 0, thought: 0, laptop: 0, mug: 0, turn: 0 };
+  let gaze: Gaze | undefined;
   // Dois pinguins juntos não podem piscar ao mesmo tempo.
   const phase = Math.random() * 6;
 
@@ -91,7 +99,7 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
     changedAt ??= time;
     const age = time - changedAt;
     const step = 1 - Math.exp(-elapsed * 9);
-    const target = { ...pose, lookX: findLookX(state, pose.lookX ?? 0, t) };
+    const target: Partial<typeof now> = gaze ? { ...pose, lookX: gaze.x * 1.2, lookY: gaze.y * 1.2, turn: gaze.x * 0.4 } : { ...pose, lookX: findLookX(state, pose.lookX ?? 0, t) };
     for (const key of Object.keys(now) as (keyof typeof now)[]) now[key] += ((target[key] ?? 0) - now[key]) * step;
 
     const hop = state === "done" && age < 1.5 ? Math.abs(sin((age / 0.5) * PI)) * 0.55 * (1 - age / 1.7) : 0;
@@ -101,7 +109,7 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
     const sway = state === "waiting" ? sin(t * 1.6) * 0.035 : state === "working" ? sin(t * 2.6) * 0.012 : 0;
     body.position.y = BODY_Y + hop - now.sadness * 0.06;
     body.scale.set(1 - breath * 0.5 - stretch, 1 + breath + stretch, 1 - breath * 0.5 - stretch);
-    body.rotation.set(now.lean, headShake, now.tilt + sway);
+    body.rotation.set(now.lean, headShake + now.turn, now.tilt + sway);
     for (const foot of feet) foot.position.y = FOOT_Y + hop * 0.92;
 
     // Uma imagem parada não pode sair de olhos fechados.
@@ -139,6 +147,9 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
       if (next === state) return;
       state = next;
       changedAt = undefined;
+    },
+    lookAt(next) {
+      gaze = next;
     },
   };
 }

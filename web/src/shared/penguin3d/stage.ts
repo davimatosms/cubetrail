@@ -71,8 +71,8 @@ export function disposeStage(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   renderer.forceContextLoss();
 }
 
-function disposeObjects(scene: THREE.Scene) {
-  scene.traverse((object) => {
+export function disposeObjects(root: THREE.Object3D) {
+  root.traverse((object) => {
     if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return;
     const { geometry, material } = object as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
     geometry.dispose();

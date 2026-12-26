@@ -78,7 +78,7 @@ function Steps({ isCustomizing, onBack, onContinue, blank, skills, templates }: 
         finish();
       }}
     >
-      <StepGuide agent={draft} state="waiting" height={130} />
+      <StepGuide agent={draft} state="waiting" height={130} isPlayful />
       <StepHeading title="Make it yours">Everything here can change later.</StepHeading>
       <fieldset className="mb-6 flex flex-wrap justify-center gap-2">
         <legend className="sr-only">Color</legend>

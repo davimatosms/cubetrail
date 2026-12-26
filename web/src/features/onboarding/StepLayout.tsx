@@ -8,10 +8,10 @@ import { Button } from "../../shared/ui/Button";
 export const GUIDE = { color: "blue", accessory: "none" } as const;
 
 /** `height` menor nas etapas longas, para o botão de continuar caber na janela. */
-export function StepGuide({ agent, state, height = 170 }: { agent: Pick<Agent, "color" | "accessory">; state: AgentState; height?: number }) {
+export function StepGuide({ agent, state, height = 170, isPlayful }: { agent: Pick<Agent, "color" | "accessory">; state: AgentState; height?: number; isPlayful?: boolean }) {
   return (
     <div className="mb-3 flex justify-center">
-      <Penguin3D agent={agent} state={state} height={height} />
+      <Penguin3D agent={agent} state={state} height={height} isPlayful={isPlayful} />
     </div>
   );
 }

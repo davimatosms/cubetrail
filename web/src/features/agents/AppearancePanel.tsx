@@ -1,6 +1,7 @@
 import { AGENT_ACCESSORIES, AGENT_COLORS, type AgentAccessory, type AgentColor } from "../../domain/agent";
 import { Mascot } from "../../shared/mascot/Mascot";
 import { MASCOT_COLORS } from "../../shared/mascot/mascotArtwork";
+import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
 import type { AgentDraft } from "./agentDraft";
 
 const COLOR_NAMES: Record<AgentColor, string> = { lime: "Lime", violet: "Violet", blue: "Blue", teal: "Teal", pink: "Pink", red: "Red", ice: "Ice" };
@@ -14,9 +15,9 @@ interface AppearancePanelProps {
 export function AppearancePanel({ draft, onChange }: AppearancePanelProps) {
   return (
     <aside aria-label="Appearance" className="w-100 shrink-0 overflow-y-auto rounded-2xl bg-panel p-8 max-xl:w-full max-xl:overflow-visible">
-      <div className="flex flex-col items-center pt-8 text-center">
-        <Mascot agent={draft} size={180} />
-        <p className="mt-5 max-w-full text-xl font-semibold wrap-anywhere">{draft.name || "No name"}</p>
+      <div className="flex flex-col items-center text-center">
+        <Penguin3D agent={draft} state="idle" height={300} isPlayful />
+        <p className="mt-3 max-w-full text-xl font-semibold wrap-anywhere">{draft.name || "No name"}</p>
         <p className="mt-1 max-w-full wrap-anywhere text-ink-muted">{draft.role || "No role"}</p>
       </div>
       <fieldset className="mt-10">
