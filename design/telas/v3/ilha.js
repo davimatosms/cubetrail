@@ -7,14 +7,15 @@ const linhaDaIlha = (a, texto, cor = "#a1a1a1", fim = "") => `<div style="displa
 
 const ILHA = {
   thinking: { agentes: ["coder"], direita: [pontos, "Thinking"] },
-  working: { agentes: ["coder"], direita: [trabalho("run", 20), "Testing"] },
+  working: { agentes: ["coder"], direita: [trabalho("run", 20), "Running"] },
   done: { agentes: ["coder"], direita: [visto, "Done"] },
+  kept: { agentes: ["coder"], direita: [`<span style="width:8px;height:8px;border-radius:4px;background:#ff9a4a"></span>`, `<span style="color:#ff9a4a">Needs you</span>`] },
   team: { agentes: ["coder", "architect", "devops"], direita: [pontos, "3 working"] },
 };
 /** Fechada: o rosto à esquerda da câmera e o que ele faz à direita. */
 function ilhaFechada(tipo) {
   const { agentes, direita } = ILHA[tipo], esq = 44 + (agentes.length - 1) * 18, dir = 106, l = esq + RECORTE + dir;
-  const rostos = agentes.map((id, i) => `<span style="position:absolute;left:${10 + i * 18}px;top:4px">${pinguim(EQUIPE[id], tipo === "team" ? ["working", "thinking", "working"][i] : tipo, 24)}</span>`).reverse().join("");
+  const rostos = agentes.map((id, i) => `<span style="position:absolute;left:${10 + i * 18}px;top:4px">${pinguim(EQUIPE[id], tipo === "team" ? ["working", "thinking", "working"][i] : tipo === "kept" ? "waiting" : tipo, 24)}</span>`).reverse().join("");
   return `<div class="ilha" style="position:absolute;left:calc(50% - ${esq + RECORTE / 2}px);top:0;width:${l}px;height:32px">${formaDaIlha(l, 32, 12)}${rostos}<span style="position:absolute;right:12px;top:0;height:32px;display:flex;align-items:center;gap:7px;color:#fff;font-size:12px;font-weight:600">${direita[0]}<span>${direita[1]}</span></span></div>`;
 }
 const botao = (t, claro, tecla) => `<div style="flex:1;border-radius:18px;padding:8px 0;text-align:center;font-size:14px;font-weight:600;background:${claro ? "#f2f2f2" : "#2b2b2b"};color:${claro ? "#111" : "#f2f2f2"}">${t}${tecla ? `<span style="margin-left:9px;font-size:12px;font-weight:500;color:${claro ? "#555" : "#a1a1a1"}">${tecla}</span>` : ""}</div>`;
@@ -23,7 +24,8 @@ function ilhaAberta(tipo, rosto = "") {
   const larg = 440;
   const [alt, dentro] = {
     waiting: [196, `<div style="display:flex;gap:16px;align-items:center">${rosto}<div style="flex:1;min-width:0"><p style="margin:0;color:#ff9a4a;font-size:13px;font-weight:600">Coder needs you</p><p style="margin:3px 0 0;color:#fff;font-size:16px;line-height:21px;font-weight:600">Can I change guard.go?</p><p style="margin:3px 0 0;color:#a1a1a1;font-size:13px">8 lines added, 1 removed</p></div></div><div style="display:flex;gap:10px;margin-top:14px">${botao("Approve", true)}${botao("Reject")}${botao("Open")}</div>`],
-    list: [224, linhaDaIlha({ ...EQUIPE.coder, state: "working" }, "Running the tests, 2 min", "#a1a1a1", trabalho("run", 26)) + linhaDaIlha({ ...EQUIPE.architect, state: "thinking" }, "Thinking", "#a1a1a1", pontos) + linhaDaIlha({ ...EQUIPE.devops, state: "done" }, "All 12 tests passed", "#a1a1a1", visto)],
+    long: [196, `<div style="display:flex;gap:16px;align-items:center">${rosto}<div style="flex:1;min-width:0"><p style="margin:0;color:#ff9a4a;font-size:13px;font-weight:600">Architect needs you</p><p style="margin:3px 0 0;color:#fff;font-size:16px;line-height:21px;font-weight:600">Can I run a command?</p><p style="margin:3px 0 0;color:#a1a1a1;font-size:13px">Open it to see everything before you answer.</p></div></div><div style="display:flex;gap:10px;margin-top:14px">${botao("Open", true)}</div>`],
+    list: [224, linhaDaIlha({ ...EQUIPE.coder, state: "working" }, "Running a command", "#a1a1a1", trabalho("run", 26)) + linhaDaIlha({ ...EQUIPE.architect, state: "thinking" }, "Thinking", "#a1a1a1", pontos) + linhaDaIlha({ ...EQUIPE.devops, state: "done" }, "All 12 tests passed", "#a1a1a1", visto)],
     answer: [170, `<div style="display:flex;gap:16px;align-items:center">${rosto}<div style="flex:1;min-width:0"><p style="margin:0;color:#5fe0b0;font-size:13px;font-weight:600">Coder finished</p><p style="margin:3px 0 0;color:#fff;font-size:14px;line-height:20px">The limit is in place and all 148 tests passed.</p><p style="margin:8px 0 0;color:#4c8dff;font-size:13px;font-weight:600">Open conversation</p></div></div>`],
   }[tipo];
   return `<div class="ilha aberta" style="position:absolute;left:calc(50% - ${larg / 2}px);top:0;width:${larg}px;height:${alt}px">${formaDaIlha(larg, alt, 26)}<div style="position:absolute;left:22px;right:22px;top:42px">${dentro}</div></div>`;

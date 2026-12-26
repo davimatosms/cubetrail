@@ -26,7 +26,7 @@ const servidor = createServer((pedido, resposta) => {
 await new Promise((pronto) => servidor.listen(0, "127.0.0.1", pronto));
 const endereco = `http://127.0.0.1:${servidor.address().port}`;
 
-const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=0", "--hide-scrollbars", "--force-prefers-reduced-motion", `--user-data-dir=${mkdtempSync(tmpdir() + "/telas-")}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--remote-debugging-port=0", "--hide-scrollbars", "--force-prefers-reduced-motion", `--user-data-dir=${mkdtempSync(tmpdir() + "/telas-")}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const porta = await new Promise((pronto) => {
   let texto = "";
   chrome.stderr.on("data", (parte) => {
@@ -81,6 +81,8 @@ function prepara(agora, dados) {
     readyState = 1;
     constructor() {
       setTimeout(() => this.onopen?.());
+      // O que acontece ao vivo, depois que a tela leu os dados.
+      setTimeout(() => (dados.eventos ?? []).forEach((evento) => this.onmessage?.({ data: JSON.stringify(evento) })), 500);
     }
     send() {}
     close() {}
@@ -194,7 +196,7 @@ async function desenha() {
     if (elemento.parentElement?.matches("details:not([open])") && elemento.tagName !== "SUMMARY") return;
     if (!solto && (elemento.tagName === "DIALOG" || s.position === "fixed" || (s.position === "absolute" && +s.zIndex >= 10))) return void porCima.push(elemento);
     const limite = visivel(elemento.parentElement ?? elemento);
-    if (s.display !== "contents" && !solto && b.width && (b.top >= limite.y1 || b.bottom <= limite.y0 || b.left >= limite.x1)) return;
+    if (s.display !== "contents" && !solto && b.width && b.height && (b.top >= limite.y1 || b.bottom <= limite.y0 || b.left >= limite.x1)) return;
     if (s.overflow !== "visible" && (b.width < 2 || b.height < 2)) return;
     const dentro = [], raio = (parseFloat(s.borderTopLeftRadius) || 0) * (s.borderTopLeftRadius.endsWith("%") ? b.width / 100 : 1);
     if (elemento.tagName === "DIALOG") {
@@ -252,6 +254,22 @@ const ACOES = {
   menu: (agente) => `(() => { const alvo = [...document.querySelectorAll("nav button, nav summary")].find((e) => (e.getAttribute("aria-label") ?? "").includes(${JSON.stringify(agente)})); if (!alvo) throw Error("sem menu"); alvo.focus(); alvo.click(); })()`,
 };
 
+/** Troca cada desenho 3D por uma foto dele, com o fundo e as sombras que o CSS põe em volta. */
+async function copia3d(manda, js) {
+  const total = await js(`(() => { window.quadros = [...document.querySelectorAll("canvas")].map((c) => c.closest(".overflow-hidden.bg-linear-to-b") ?? c); return quadros.length; })()`);
+  for (let i = 0; i < total; i++) {
+    const clip = await js(`(() => { const q = quadros[${i}], b = q.getBoundingClientRect(); q.querySelectorAll("ul").forEach((e) => (e.style.visibility = "hidden")); return { x: b.left, y: b.top, width: b.width, height: b.height, scale: 2 }; })()`);
+    const { data } = await manda("Page.captureScreenshot", { format: "png", clip });
+    await js(`(async () => {
+      const q = quadros[${i}], foto = new Image();
+      foto.alt = "penguin"; foto.src = "data:image/png;base64,${data}"; await foto.decode();
+      if (q.tagName === "CANVAS") { foto.style.cssText = "display:block;width:${clip.width}px;height:${clip.height}px"; q.replaceWith(foto); return; }
+      foto.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+      q.prepend(foto); q.querySelectorAll("ul").forEach((e) => (e.style.visibility = ""));
+    })()`);
+  }
+}
+
 async function gera([arquivo, caminho, mudancas = {}, acoes = []]) {
   const { manda, js, fecha } = await abreAba();
   const tamanho = (height) => manda("Emulation.setDeviceMetricsOverride", { width: LARGURA, height, deviceScaleFactor: 1, mobile: false });
@@ -259,7 +277,7 @@ async function gera([arquivo, caminho, mudancas = {}, acoes = []]) {
   await manda("Page.enable");
   await manda("Page.addScriptToEvaluateOnNewDocument", { source: `(${prepara})(${AGORA}, ${JSON.stringify({ ...BASE, ...mudancas })});\n${SCRIPT}` });
   await manda("Page.navigate", { url: endereco + caminho });
-  await espera(1100);
+  await espera(2200);
   for (const [acao, ...valores] of acoes) {
     if (acao === "escreve") {
       await js(`(() => { const campo = document.querySelector(${JSON.stringify(valores[0])}); campo.focus(); campo.select(); })()`);
@@ -269,11 +287,13 @@ async function gera([arquivo, caminho, mudancas = {}, acoes = []]) {
       await manda("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     } else if (acao === "inteira") {
       await tamanho(ALTURA + (await js(`Math.max(0, ...[...document.querySelectorAll("*")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== "TEXTAREA").map((e) => e.scrollHeight - e.clientHeight))`)));
-    } else if (acao === "monta") await js(`(${valores[0]})()`);
+    } else if (acao === "espera") await espera(valores[0]);
+    else if (acao === "monta") await js(`(${valores[0]})()`);
     else await js(ACOES[acao](...valores));
     await espera(700);
   }
   const foto = await manda("Page.captureScreenshot", { format: "png" });
+  await copia3d(manda, js);
   const semResposta = await js("window.semResposta");
   const { conteudo, fundo, altura } = await js(`(${desenha})()`);
   const total = altura + BARRA;
