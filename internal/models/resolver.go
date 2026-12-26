@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	errNoModel = errors.New("no model installed in Ollama")
+	errNoModel = errors.New("no model available: install one in Ollama or connect an account in Settings")
 )
 
 // Selection is a model ready to be called.
@@ -53,11 +53,18 @@ type Resolver struct {
 	settings     SettingsReader
 	vault        Vault
 	ollamaURL    string
-	claudeCode   llm.Provider
-	chatGPT      llm.Provider
+	claudeCode   Account
+	chatGPT      Account
 	ollama       *ollama.Client
 	client       *http.Client
 	keyProviders []keyProvider
+}
+
+// Account is a plan of the user that answers for agents.
+type Account interface {
+	llm.Provider
+	// DefaultModel returns an empty name when the account is not connected.
+	DefaultModel(ctx context.Context) (string, error)
 }
 
 // SettingsReader gives the current preferences.
@@ -66,12 +73,13 @@ type SettingsReader interface {
 }
 
 // NewResolver expects the root address of Ollama, such as "http://127.0.0.1:11434".
-func NewResolver(settings SettingsReader, vault Vault, claudeCode, chatGPT llm.Provider, ollamaURL string) *Resolver {
+func NewResolver(settings SettingsReader, vault Vault, claudeCode, chatGPT Account, ollamaURL string) *Resolver {
 	return &Resolver{settings: settings, vault: vault, claudeCode: claudeCode, chatGPT: chatGPT, ollamaURL: ollamaURL, ollama: ollama.NewClient(ollamaURL), client: llm.NewHTTPClient(), keyProviders: keyProviders()}
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the settings
-// for that complexity, or the first model installed in Ollama when there is no default.
+// for that complexity. Without a default, it takes the first model installed in Ollama, and then
+// the connected accounts.
 func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity Complexity) (Selection, error) {
 	provider, model := agent.Provider, agent.Model
 	if provider == "" {
@@ -89,11 +97,10 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity C
 		provider, model = preferred.Provider, preferred.Model
 	}
 	if provider == "" {
-		installed, err := r.firstInstalledModel(ctx)
-		if err != nil {
+		var err error
+		if provider, model, err = r.automaticModel(ctx); err != nil {
 			return Selection{}, err
 		}
-		provider, model = ProviderOllama, installed
 	}
 	if provider == ProviderOllama {
 		// Without an answer, the files stay out: the call that follows explains the failure.
@@ -138,6 +145,29 @@ func (r *Resolver) ResolveWeakestVision(ctx context.Context, agent domain.Agent)
 		return simple, nil
 	}
 	return complex, nil
+}
+
+// automaticModel prefers this computer, which spends no plan.
+func (r *Resolver) automaticModel(ctx context.Context) (provider, model string, err error) {
+	model, err = r.firstInstalledModel(ctx)
+	if err == nil {
+		return ProviderOllama, model, nil
+	}
+	for _, option := range []struct {
+		provider string
+		account  Account
+	}{{ProviderClaudeCode, r.claudeCode}, {ProviderChatGPT, r.chatGPT}} {
+		if option.account == nil {
+			continue
+		}
+		model, failure := option.account.DefaultModel(ctx)
+		if failure != nil {
+			err = errors.Join(err, failure)
+		} else if model != "" {
+			return option.provider, model, nil
+		}
+	}
+	return "", "", err
 }
 
 func (r *Resolver) firstInstalledModel(ctx context.Context) (string, error) {

@@ -154,6 +154,19 @@ func (c *Client) Status() (Status, error) {
 	}, nil
 }
 
+// DefaultModel returns the first model of the plan, or an empty name when it cannot be used.
+func (c *Client) DefaultModel(ctx context.Context) (string, error) {
+	status, err := c.Status()
+	if err != nil || !status.PlanAllowed {
+		return "", err
+	}
+	models, err := c.Models(ctx)
+	if err != nil || len(models) == 0 {
+		return "", err
+	}
+	return models[0].Name, nil
+}
+
 // StartLogin opens the browser and returns. The result shows up in Status.
 func (c *Client) StartLogin(otherAccount bool) error {
 	return c.signIn.Start(func(ctx context.Context) error { return c.login(ctx, otherAccount) })

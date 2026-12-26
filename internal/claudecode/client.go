@@ -100,6 +100,15 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 	return Status{Installed: true, SignedIn: reply.LoggedIn, Plan: reply.SubscriptionType}, nil
 }
 
+// DefaultModel returns the model that the plan prefers, or an empty name when signed out.
+func (c *Client) DefaultModel(ctx context.Context) (string, error) {
+	status, err := c.Status(ctx)
+	if err != nil || !status.SignedIn {
+		return "", err
+	}
+	return "default", nil
+}
+
 // StartLogin opens the official login, which happens entirely between the browser and
 // Claude Code. The result shows up in Status.
 func (c *Client) StartLogin() error {

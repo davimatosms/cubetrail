@@ -113,3 +113,35 @@ func TestGeminiListsOnlyConversationModels(t *testing.T) {
 		t.Fatalf("got %v, %v", models, err)
 	}
 }
+
+type fakeAccount struct {
+	llm.Provider
+	model string
+	err   error
+}
+
+func (a fakeAccount) DefaultModel(context.Context) (string, error) { return a.model, a.err }
+
+func TestAutomaticModelFallsBackToTheConnectedAccounts(t *testing.T) {
+	installed := `{"models":[]}`
+	ollama := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, installed) }))
+	defer ollama.Close()
+	resolve := func(claude, chatGPT Account) (string, error) {
+		selection, err := NewResolver(fixedSettings{}, mapVault{}, claude, chatGPT, ollama.URL).Resolve(t.Context(), domain.Agent{}, Complex)
+		return selection.ProviderName + "/" + selection.Model, err
+	}
+	signedOut, claude, chatGPT := fakeAccount{}, fakeAccount{model: "default"}, fakeAccount{model: "gpt"}
+	if got, err := resolve(claude, chatGPT); err != nil || got != "claude-code/default" {
+		t.Fatalf("got %s, %v", got, err)
+	}
+	if got, err := resolve(fakeAccount{err: errors.New("broken")}, chatGPT); err != nil || got != "chatgpt/gpt" {
+		t.Fatalf("got %s, %v", got, err)
+	}
+	if _, err := resolve(signedOut, signedOut); !errors.Is(err, errNoModel) {
+		t.Fatalf("got %v", err)
+	}
+	installed = `{"models":[{"name":"local"}]}`
+	if got, err := resolve(claude, chatGPT); err != nil || got != "ollama/local" {
+		t.Fatalf("got %s, %v", got, err)
+	}
+}
