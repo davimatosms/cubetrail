@@ -1,0 +1,210 @@
+/* Os estados do pinguim. As medidas estão na área de 1024 x 1024 do desenho. */
+.mascot-head,
+.mascot-pose,
+.mascot-gaze,
+.mascot-thought {
+  transform-origin: 512px 620px;
+}
+
+.mascot-wing {
+  transform-origin: 800px 900px;
+}
+
+/* Poses. Valem também sem movimento. */
+.mascot[data-state="waiting"] .mascot-pose {
+  transform: rotate(6deg);
+}
+
+.mascot[data-state="thinking"] .mascot-pose {
+  transform: rotate(-6deg);
+}
+
+.mascot[data-state="working"] .mascot-pose {
+  transform: translateY(14px);
+}
+
+.mascot[data-state="done"] .mascot-pose {
+  transform: translateY(-22px);
+}
+
+.mascot[data-state="error"] .mascot-pose {
+  transform: translateY(26px);
+}
+
+.mascot[data-state="thinking"] .mascot-eyes {
+  transform: translate(24px, -42px);
+}
+
+.mascot:is([data-state="working"], [data-state="error"]) .mascot-eyes {
+  transform: translateY(34px);
+}
+
+.mascot[data-state="error"] .mascot-eye {
+  transform: scaleY(0.66);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot[data-state] :is(.mascot-pose, .mascot-eyes) {
+    transition: transform 200ms ease-out;
+  }
+
+  .mascot:is([data-state="idle"], [data-state="working"], [data-state="thinking"], [data-state="waiting"]) .mascot-eye {
+    animation: mascot-blink 5s infinite;
+  }
+
+  .mascot[data-state="waiting"] .mascot-head {
+    animation: mascot-lean 4s ease-in-out infinite;
+  }
+
+  .mascot[data-state="waiting"] .mascot-wing {
+    animation: mascot-wave 4s ease-in-out infinite;
+  }
+
+  .mascot[data-state="thinking"] .mascot-gaze {
+    animation: mascot-look-around 4.5s ease-in-out infinite;
+  }
+
+  .mascot[data-state="thinking"] .mascot-thought {
+    animation: mascot-float 3s ease-in-out infinite;
+  }
+
+  .mascot[data-state="working"] .mascot-head {
+    animation: mascot-sway 3s ease-in-out infinite;
+  }
+
+  .mascot[data-state="working"] .mascot-gaze {
+    animation: mascot-follow 3s ease-in-out infinite;
+  }
+
+  .mascot[data-state="error"] .mascot-head {
+    animation: mascot-shake 700ms ease-in-out;
+  }
+
+  .mascot[data-state="done"] .mascot-head {
+    animation: mascot-hop 620ms cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  .mascot[data-state="done"] .mascot-sparkle {
+    animation: mascot-sparkle 900ms ease-out;
+  }
+}
+
+@keyframes mascot-blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes mascot-lean {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+
+  12%,
+  38% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes mascot-wave {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+
+  8%,
+  24%,
+  40% {
+    transform: rotate(16deg);
+  }
+
+  16%,
+  32% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes mascot-look-around {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+
+  50%,
+  90% {
+    transform: translateX(-54px);
+  }
+}
+
+@keyframes mascot-float {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes mascot-sway {
+  25% {
+    transform: rotate(-1.6deg);
+  }
+
+  75% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes mascot-follow {
+  0%,
+  100% {
+    transform: translateX(-20px);
+  }
+
+  50% {
+    transform: translateX(20px);
+  }
+}
+
+@keyframes mascot-shake {
+  20%,
+  60% {
+    transform: translateX(-26px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes mascot-hop {
+  30% {
+    transform: translateY(-96px);
+  }
+
+  60% {
+    transform: none;
+  }
+
+  78% {
+    transform: translateY(-26px);
+  }
+}
+
+@keyframes mascot-sparkle {
+  from {
+    transform: scale(0);
+  }
+
+  60% {
+    transform: scale(1.25);
+  }
+}

@@ -6,6 +6,13 @@ export const FACE_PATH = "M512 436C462 334 330 312 236 390C130 480 120 690 190 8
 export const EYE_PATH = "M0 -88C30 -88 48 -46 48 0C48 48 30 88 0 88C-26 88 -46 64 -46 42C-46 24 -12 20 -12 4C-12 -10 -48 -14 -48 -34C-48 -64 -28 -88 0 -88Z";
 export const BEAK_PATH = "M-66 -8C-52 -46 52 -46 66 -8C72 16 22 54 0 54C-22 54 -72 16 -66 -8Z";
 
+/** Peças dos estados. Origem: design/telas/v3/pinguim.js. */
+export const HAPPY_EYE_PATH = "M-58 30C-40 -46 40 -46 58 30";
+export const SAD_BROWS_PATH = "M346 420L436 384M600 384L690 420";
+export const MOUTH_PATH = "M-46 10C-34 96 34 96 46 10Z";
+export const WING_PATH = "M716 930C742 850 760 730 812 660C856 600 940 622 940 706C940 800 900 880 846 950C806 984 716 990 716 930Z";
+export const SPARKLE_PATH = "M0 -100C15 -15 15 -15 100 0C15 15 15 15 0 100C-15 15 -15 15 -100 0C-15 -15 -15 -15 0 -100Z";
+
 export const MASCOT_COLORS: Record<AgentColor, { light: string; dark: string; hood: string }> = {
   violet: { light: "#8B7BFF", dark: "#4A3BE0", hood: "#2A1F8F" },
   blue: { light: "#4DB5FF", dark: "#1C66EE", hood: "#0C2F86" },
