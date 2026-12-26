@@ -70,6 +70,7 @@ export function createCamp(team: CampMember[], findState: (id: string) => AgentS
   const snowfall = createSnowfall(viewWidth * 1.3);
   scene.add(tent, fire.root, snowfall.root);
 
+  const states = new Map(team.map(({ id }) => [id, findState(id)]));
   const members = team.map((member, i) => {
     const isBack = hasTwoRows && i < perRow;
     const column = hasTwoRows && !isBack ? i - perRow : i;
@@ -113,7 +114,11 @@ export function createCamp(team: CampMember[], findState: (id: string) => AgentS
   return {
     canvas: renderer.domElement,
     resize,
-    setState: (id, state) => members.find((member) => member.id === id)?.penguin.setState(state),
+    isResting: () => [...states.values()].every((state) => state === "idle"),
+    setState(id, state) {
+      states.set(id, state);
+      members.find((member) => member.id === id)?.penguin.setState(state);
+    },
     draw(time, elapsed) {
       const now = time + TIME_BEFORE_OPENING;
       fire.animate(now);

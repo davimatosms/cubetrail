@@ -6,6 +6,8 @@ export interface Scene3D {
   canvas: HTMLCanvasElement;
   /** `elapsed` infinito vai direto para a pose final. */
   draw: (time: number, elapsed: number) => void;
+  /** Sem ninguém em ação, a cena é desenhada na metade das vezes, para poupar a bateria. */
+  isResting?: () => boolean;
   dispose: () => void;
 }
 

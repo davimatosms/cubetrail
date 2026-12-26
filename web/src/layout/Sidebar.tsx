@@ -50,8 +50,8 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
   }
 
   return (
-    <nav aria-label="Main" className="flex w-16 shrink-0 flex-col overflow-y-auto pr-1 md:w-60">
-      <div className="flex h-12 items-center justify-center px-3 text-detail font-medium text-ink-muted md:justify-between">
+    <nav aria-label="Main" className="flex w-16 shrink-0 flex-col pr-1 md:w-60">
+      <div className="flex h-12 shrink-0 items-center justify-center px-3 text-detail font-medium text-ink-muted md:justify-between">
         <h2 className="max-md:sr-only">Agents</h2>
         {!isPhone() && <span className="flex items-center md:gap-1">
           <button type="button" onClick={onSearch} aria-label="Search" title={`Search (${SHORTCUTS.search})`} className="rounded-small p-1 hover:text-ink">
@@ -63,23 +63,27 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
         </span>}
       </div>
 
-      <ul className="flex flex-col gap-1">{listed.map(renderAgent)}</ul>
-      {hidden.length > 0 && (
-        <>
-          <button type="button" aria-expanded={showsHidden} onClick={() => setShowsHidden(!showsHidden)} className="mt-1 flex h-9 shrink-0 items-center gap-2 px-3 text-detail font-medium text-ink-muted hover:text-ink max-md:justify-center">
-            <ChevronRight size={15} aria-hidden="true" className={`shrink-0 ${showsHidden ? "rotate-90" : ""}`} />
-            <span className="max-md:sr-only">Hidden ({hidden.length})</span>
-          </button>
-          {showsHidden && <ul className="flex flex-col gap-1">{hidden.map(renderAgent)}</ul>}
-        </>
-      )}
-      {error && (
-        <p role="alert" className="px-3 py-2 text-label text-danger">
-          {error.message}
-        </p>
-      )}
+      {/* Só os agentes rolam: com um time grande, o menu de baixo continua à vista. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="flex flex-col gap-1">{listed.map(renderAgent)}</ul>
+        {hidden.length > 0 && (
+          <>
+            <button type="button" aria-expanded={showsHidden} onClick={() => setShowsHidden(!showsHidden)} className="mt-1 flex h-9 shrink-0 items-center gap-2 px-3 text-detail font-medium text-ink-muted hover:text-ink max-md:justify-center">
+              <ChevronRight size={15} aria-hidden="true" className={`shrink-0 ${showsHidden ? "rotate-90" : ""}`} />
+              <span className="max-md:sr-only">Hidden ({hidden.length})</span>
+            </button>
+            {showsHidden && <ul className="flex flex-col gap-1">{hidden.map(renderAgent)}</ul>}
+          </>
+        )}
+        {error && (
+          <p role="alert" className="px-3 py-2 text-label text-danger">
+            {error.message}
+          </p>
+        )}
 
-      {!isPhone() && <ul className="mt-auto flex flex-col gap-0.5 pt-4">
+      </div>
+
+      {!isPhone() && <ul className="flex shrink-0 flex-col gap-0.5 pt-4">
         {newer && (
           <li>
             <a href={newer.url} target="_blank" rel="noreferrer" className="flex h-10 items-center gap-3.5 rounded-field px-3 font-medium text-ink hover:bg-selected max-md:justify-center">

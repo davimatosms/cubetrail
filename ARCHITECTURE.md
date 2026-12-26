@@ -329,7 +329,7 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 **Dois desenhos.** O `Mascot` é plano, em SVG, e serve para tamanhos pequenos. O 3D fica em `web/src/shared/penguin3d/` e aparece só onde o pinguim é visto de corpo inteiro: conversa nova, primeiro uso, criar e editar agente, telas vazias e o acampamento de Activity.
 
 - Usa `three`, baixado do próprio app só quando uma dessas telas abre.
-- Desenha até 30 quadros por segundo e para quando sai da tela.
+- Desenha até 30 quadros por segundo e para quando sai da tela. O acampamento cai para 15 quando todos descansam.
 - Sem WebGL, o `Mascot` entra no lugar.
 - É decorativo e fica escondido do leitor de tela. O nome e o estado estão sempre em texto.
 - O acampamento mostra até 12 agentes. Quem espera a pessoa tem prioridade.

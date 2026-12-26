@@ -76,7 +76,7 @@ function UsageDetails({ usage: { total, agents: spentByAgent, models, origins } 
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-3">
                     <span className="truncate font-medium">{agent.name}</span>
-                    {tokens > 0 ? formatTokens(tokens) : <span className="text-ink-muted">No usage</span>}
+                    {tokens > 0 ? formatTokens(tokens) : <span className="shrink-0 text-ink-muted">No usage</span>}
                   </p>
                   <div aria-hidden="true" className="mt-1.5 h-2 rounded-full bg-bubble">
                     <div className="h-2 rounded-full bg-ink" style={{ width: `${(tokens / highest) * 100}%` }} />
