@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useWatchOnboarding, type Onboarding } from "../../api/onboarding";
 import { useSettings, useUpdateSettings } from "../../api/settings";
 import { ErrorNotice } from "../../shared/feedback/Notice";
+import { SoloCamp } from "../../shared/penguin3d/SoloCamp";
 import { Button } from "../../shared/ui/Button";
 import { ModelSelect } from "../../shared/ui/ModelSelect";
 import { FirstAgentSteps } from "./FirstAgentSteps";
-import { StepActions, StepHeading } from "./StepLayout";
+import { GUIDE, StepActions, StepGuide, StepHeading } from "./StepLayout";
 import { ProjectPicker } from "../project/ProjectPicker";
 import { ChatGPTRow, ClaudeCodeRow } from "../aiProviders/AccountsSection";
 import { KeysSection } from "../aiProviders/KeysSection";
@@ -49,7 +50,9 @@ export function OnboardingPage() {
 function ProjectStep({ onboarding, onContinue }: { onboarding: Onboarding; onContinue: () => void }) {
   return (
     <div className="mx-auto max-w-xl">
-      <img src="/icon.svg" alt="" width={152} height={152} className="mx-auto mb-8" />
+      <div className="mb-6">
+        <SoloCamp agent={GUIDE} state="waiting" />
+      </div>
       <StepHeading title="Welcome to CubeTrail">Which project will your agents work on?</StepHeading>
       <div className="rounded-[20px] border border-line bg-card px-5">
         <ProjectPicker project={onboarding.project} />
@@ -70,6 +73,7 @@ function AIStep({ onboarding, onBack, onContinue }: { onboarding: Onboarding; on
 
   return (
     <div className="mx-auto max-w-xl">
+      <StepGuide agent={GUIDE} state={isReady ? "done" : "thinking"} />
       <StepHeading title="Connect an AI">One is enough to start. You can change it later.</StepHeading>
       <div className="flex flex-col gap-3">
         {Object.entries(PROVIDERS).map(([id, Provider]) => (

@@ -4,8 +4,12 @@ import type { AgentState } from "../../domain/agentState";
 import { createPenguin } from "./penguin";
 import { createRenderer, createStudio, createSun, disposeStage, type Scene3D } from "./stage";
 
+export interface PortraitScene extends Scene3D {
+  setState: (state: AgentState) => void;
+}
+
 /** Um pinguim de corpo inteiro sobre fundo transparente. */
-export function createPortrait(agent: Pick<Agent, "color" | "accessory">, state: AgentState, width: number, height: number): Scene3D {
+export function createPortrait(agent: Pick<Agent, "color" | "accessory">, state: AgentState, width: number, height: number): PortraitScene {
   const renderer = createRenderer(width, height);
   const scene = new THREE.Scene();
   const studio = createStudio(renderer, 1);
@@ -24,6 +28,7 @@ export function createPortrait(agent: Pick<Agent, "color" | "accessory">, state:
 
   return {
     canvas: renderer.domElement,
+    setState: penguin.setState,
     draw(time, elapsed) {
       penguin.animate(time, elapsed);
       renderer.render(scene, camera);

@@ -1,5 +1,20 @@
 import type { ReactNode } from "react";
+import type { Agent } from "../../domain/agent";
+import type { AgentState } from "../../domain/agentState";
+import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
 import { Button } from "../../shared/ui/Button";
+
+/** O pinguim da marca, que acompanha a pessoa até ela criar o próprio. */
+export const GUIDE = { color: "blue", accessory: "none" } as const;
+
+/** `height` menor nas etapas longas, para o botão de continuar caber na janela. */
+export function StepGuide({ agent, state, height = 170 }: { agent: Pick<Agent, "color" | "accessory">; state: AgentState; height?: number }) {
+  return (
+    <div className="mb-3 flex justify-center">
+      <Penguin3D agent={agent} state={state} height={height} />
+    </div>
+  );
+}
 
 export function StepHeading({ title, children }: { title: string; children: ReactNode }) {
   return (

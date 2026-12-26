@@ -8,7 +8,6 @@ import { useSkills } from "../../api/skills";
 import type { Skill } from "../../domain/skill";
 import { buildAgentPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
 import { Button } from "../../shared/ui/Button";
 import { TextArea } from "../../shared/ui/TextArea";
 import { TextField } from "../../shared/ui/TextField";
@@ -16,7 +15,7 @@ import { applyTemplate, createBlankDraft, type AgentDraft } from "../agents/agen
 import { ColorOptions } from "../agents/AppearancePanel";
 import { TemplateGrid } from "../agents/TemplateGrid";
 import { useSaveAgent } from "../agents/useSaveAgent";
-import { StepActions, StepHeading } from "./StepLayout";
+import { GUIDE, StepActions, StepGuide, StepHeading } from "./StepLayout";
 
 interface FirstAgentStepsProps {
   isCustomizing: boolean;
@@ -51,12 +50,13 @@ function Steps({ isCustomizing, onBack, onContinue, blank, skills, templates }: 
   }
 
   function finish() {
-    save.mutate(draft, { onSuccess: ({ id }) => complete.mutate(undefined, { onSuccess: () => void navigate(buildAgentPath(id), { replace: true }) }) });
+    save.mutate(draft, { onSuccess: ({ id }) => complete.mutate(undefined, { onSuccess: () => void navigate(buildAgentPath(id), { replace: true, state: { isFirstAgent: true } }) }) });
   }
 
   if (!isCustomizing) {
     return (
       <div className="mx-auto max-w-4xl">
+        <StepGuide agent={GUIDE} state="waiting" height={100} />
         <StepHeading title="Create your first agent">Start from a template or from scratch. You can create others later.</StepHeading>
         <TemplateGrid templates={templates} selected={template} onSelect={select} />
         <div className="mx-auto max-w-xl">
@@ -78,11 +78,9 @@ function Steps({ isCustomizing, onBack, onContinue, blank, skills, templates }: 
         finish();
       }}
     >
+      <StepGuide agent={draft} state="waiting" height={130} />
       <StepHeading title="Make it yours">Everything here can change later.</StepHeading>
-      <div className="flex justify-center">
-        <Mascot agent={draft} size={96} />
-      </div>
-      <fieldset className="mt-5 mb-6 flex flex-wrap justify-center gap-2">
+      <fieldset className="mb-6 flex flex-wrap justify-center gap-2">
         <legend className="sr-only">Color</legend>
         <ColorOptions color={draft.color} onChange={(color) => change({ color })} />
       </fieldset>

@@ -26,6 +26,7 @@ it("leva quem é novo a criar o primeiro agente e abre a conversa dele", async (
   await user.type(screen.getByLabelText("Name"), "Nico");
   await user.click(screen.getByRole("button", { name: "Create Nico" }));
   expect(await screen.findByLabelText("Message Coder")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Coder is here" })).toBeInTheDocument();
   expect(server.requests.map(({ route }) => route)).toEqual(["POST /api/agents", "PUT /api/agents/coder/soul", "POST /api/onboarding/complete"]);
   expect(server.requests[0]?.body).toMatchObject({ name: "Nico", color: "ice", accessory: "bowtie", permissions: { write_files: "ask" } });
 });
