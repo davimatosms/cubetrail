@@ -66,6 +66,12 @@ it("abre uma página, leva à conversa e apaga depois de confirmar", async () =>
   expect(within(panel).getByRole("link", { name: "Conversation" })).toHaveAttribute("href", "/agents/coder/conversations/t1");
   await user.click(within(panel).getByRole("button", { name: "Delete" }));
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
-  expect(await screen.findByText(/Nothing here yet/)).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Your shelf is empty" })).toBeInTheDocument();
   expect(screen.queryByRole("complementary", { name: "Page Weekly status" })).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByRole("combobox", { name: "Filter by agent" }), "Coder");
+  expect(screen.getByRole("heading", { name: "Nothing from Coder yet" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Ask for a report" }));
+  const composer = await screen.findByRole("textbox", { name: "Message Coder" });
+  expect(composer).toHaveValue("Write a report about ");
+  expect(composer).toHaveFocus();
 });

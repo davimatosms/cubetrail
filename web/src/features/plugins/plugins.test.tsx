@@ -92,3 +92,13 @@ it("só roda um app deste computador depois que a pessoa revisa o comando", asyn
   expect(await screen.findByRole("dialog", { name: "Files" })).toHaveTextContent("npx -y files-server");
   expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument();
 });
+
+it("sem apps conectados, leva à lista de apps e some ao pesquisar", async () => {
+  Element.prototype.scrollIntoView ??= () => {};
+  const server = new FakeServer().on("GET /api/connections/catalog", catalog).on("GET /api/connections", { connections: [] });
+  const user = renderApp(server, "/plugins");
+  await user.click(await screen.findByRole("button", { name: "Connect an app" }));
+  expect(screen.getByRole("heading", { name: "Available" })).toHaveFocus();
+  await user.type(screen.getByRole("searchbox", { name: "Search apps" }), "git");
+  expect(screen.queryByRole("heading", { name: "No apps connected" })).not.toBeInTheDocument();
+});

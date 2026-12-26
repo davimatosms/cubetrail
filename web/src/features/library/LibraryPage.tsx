@@ -1,12 +1,13 @@
 import { FileText } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { buildAttachmentUrl, useCreatedFiles } from "../../api/attachments";
 import { usePages } from "../../api/pages";
 import { useAgents } from "../../api/conversations";
 import type { Agent } from "../../domain/agent";
 import { describeAttachment, isImage, type CreatedFile } from "../../domain/attachment";
-import { buildThreadPath } from "../../routes";
+import { buildNewThreadPath, buildThreadPath } from "../../routes";
+import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
 import { formatMoment } from "../../shared/time/formatActivityTime";
@@ -18,6 +19,7 @@ import { PagesSection } from "./PagesSection";
 import { ReportPanel } from "./ReportPanel";
 
 export function LibraryPage() {
+  const navigate = useNavigate();
   const { data: agents = [] } = useAgents();
   const [agentId, setAgentId] = useState("");
   const [opened, setOpened] = useState<CreatedFile | null>(null);
@@ -26,6 +28,8 @@ export function LibraryPage() {
   const { data: allReports = [], error: reportsError } = usePages();
   const [reportId, setReportId] = useState<string>();
   const reports = allReports.filter((report) => !agentId || report.agent_id === agentId);
+  const filteredAgent = agents.find(({ id }) => id === agentId);
+  const author = filteredAgent ?? agents.find(({ hidden }) => !hidden);
   const report = allReports.find(({ id }) => id === reportId);
 
   return (
@@ -58,7 +62,13 @@ export function LibraryPage() {
         )}
         {reports.length > 0 && files.length > 0 && <h2 className="mb-3 font-semibold">Files</h2>}
         {data && files.length === 0 && reports.length === 0 && (
-          <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nothing here yet. Ask an agent for a report, a page or an image.</p>
+          <EmptyScene
+            penguin={{ look: { color: "violet", accessory: "beret" }, state: "thinking" }}
+            title={filteredAgent ? `Nothing from ${filteredAgent.name} yet` : "Your shelf is empty"}
+            action={author && <Button onClick={() => void navigate(buildNewThreadPath(author.id), { state: { draft: "Write a report about " } })}>Ask for a report</Button>}
+          >
+            Reports and files that your agents make are kept here.
+          </EmptyScene>
         )}
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4">
           {files.map((file) => (

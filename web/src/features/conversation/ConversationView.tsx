@@ -79,7 +79,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         <MessageComposer
           key={draft.version}
           inputRef={composerRef}
-          startsFocused={draft.version > 0}
+          startsFocused={draft.text !== ""}
           initialDraft={draft.text}
           agent={agent}
           files={chosen.files}

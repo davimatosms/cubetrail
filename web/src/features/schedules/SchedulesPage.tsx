@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAgents } from "../../api/conversations";
 import { useSchedules } from "../../api/schedules";
 import type { Schedule } from "../../domain/schedule";
+import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
@@ -14,19 +15,27 @@ export function SchedulesPage() {
   const { data: agents = [] } = useAgents();
   const [creating, setCreating] = useState<"task" | "mainAgent" | null>(null);
 
+  const isEmpty = schedules?.length === 0;
+  const newTask = (
+    <Button className="flex items-center gap-2" disabled={agents.length === 0} onClick={() => setCreating("task")}>
+      <Plus size={18} aria-hidden="true" /> New task
+    </Button>
+  );
+
   return (
     <Page
       title="Scheduled"
       description="Tasks your agents do on their own while CubeTrail is open."
-      action={
-        <Button className="flex items-center gap-2" disabled={agents.length === 0} onClick={() => setCreating("task")}>
-          <Plus size={18} aria-hidden="true" /> New task
-        </Button>
-      }
+      // Só depois da carga, para o botão não mudar de lugar na hora do clique.
+      action={(schedules || error) && !isEmpty && newTask}
     >
       <div className="flex flex-col gap-8">
         {error && <ErrorNotice error={error} />}
-        {schedules?.length === 0 && <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">No tasks yet. For example, ask for a review of new code every morning.</p>}
+        {isEmpty && (
+          <EmptyScene penguin={{ look: { color: "pink", accessory: "hardhat" }, state: "idle" }} title="Nothing scheduled yet" action={newTask}>
+            Ask an agent to run the tests every evening, or to sum up the week.
+          </EmptyScene>
+        )}
         <ScheduleList title="Active" schedules={schedules?.filter(({ enabled }) => enabled)} />
         {schedules && !schedules.some(({ suggest_tokens }) => suggest_tokens) && (
           <section aria-label="Main agent" className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-line bg-card px-5 py-4.5">

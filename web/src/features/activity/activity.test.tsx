@@ -60,3 +60,11 @@ it("pesquisa o registro de ações e exporta a mesma pesquisa", async () => {
   expect(await screen.findByText("Nothing found.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Export CSV" })).toHaveAttribute("href", "/api/actions/export?agent_id=&q=rm");
 });
+
+it("sem histórico, convida a começar uma conversa", async () => {
+  const server = new FakeServer().on("GET /api/usage", usage).on("GET /api/activity", { activity: [], next_cursor: "" });
+  const user = renderApp(server, "/activity");
+  expect(await screen.findByRole("heading", { name: "The trail starts here" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Start a conversation" }));
+  expect(await screen.findByRole("textbox", { name: /^Message / })).toBeInTheDocument();
+});

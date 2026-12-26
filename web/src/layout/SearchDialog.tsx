@@ -6,6 +6,7 @@ import { useFoundMessages } from "../api/search";
 import type { Agent } from "../domain/agent";
 import { buildResults, type SearchResult } from "../domain/search";
 import { buildAgentPath, buildMessagePath, buildThreadPath } from "../routes";
+import { EmptyScene } from "../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../shared/feedback/Notice";
 import { Mascot } from "../shared/mascot/Mascot";
 import { formatDay } from "../shared/time/formatActivityTime";
@@ -22,6 +23,10 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
   const { data: threads = [] } = useThreads();
   const { data: messages = [], error, isFetching } = useFoundMessages(text.trim());
   const results = buildResults(text, agents, threads, messages);
+  // Continua vazia enquanto a próxima letra é buscada, para o pinguim não piscar.
+  const [isEmpty, setIsEmpty] = useState(false);
+  const isNowEmpty = results.length === 0 && !error && (isEmpty || !isFetching);
+  if (isNowEmpty !== isEmpty) setIsEmpty(isNowEmpty);
   const active = results[Math.min(activeIndex, results.length - 1)];
 
   // Com chaves: o Chrome devolve uma promessa aqui, e o React a chamaria como limpeza.
@@ -77,7 +82,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
             <ErrorNotice error={error} />
           </div>
         )}
-        <div id="search-results" role="listbox" aria-label="Results" className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div id="search-results" role="listbox" aria-label="Results" className={isEmpty ? "" : "min-h-0 flex-1 overflow-y-auto p-2"}>
           {results.map((result, index) => (
             <Fragment key={result.id}>
               {results[index - 1]?.kind !== result.kind && (
@@ -100,9 +105,15 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
             </Fragment>
           ))}
         </div>
-        <p role="status" className={results.length === 0 && !isFetching && !error ? "px-6 pb-6 text-center text-ink-muted" : "sr-only"}>
-          {results.length === 0 ? !isFetching && !error && "Nothing found" : `${results.length} results`}
-        </p>
+        <div role="status" className={isEmpty ? "min-h-0 overflow-y-auto" : "sr-only"}>
+          {isEmpty ? (
+            <EmptyScene penguin={{ look: { color: "teal", accessory: "glasses" }, state: "error", height: 170 }} title="Nothing found">
+              Try fewer words, or the name of an agent.
+            </EmptyScene>
+          ) : (
+            results.length > 0 && `${results.length} results`
+          )}
+        </div>
         <div aria-hidden="true" className="flex shrink-0 flex-wrap gap-x-5 gap-y-2 border-t border-line px-6 py-3.5 text-xs text-ink-muted max-md:hidden">
           <Hint keys="↵" label="Open" />
           <Hint keys={SHORTCUTS.search} label="Search" />

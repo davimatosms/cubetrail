@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useActivity } from "../../api/activity";
 import { useAgents, usePendingApprovals } from "../../api/conversations";
 import { describeActivity, type Activity } from "../../domain/activity";
 import type { Agent } from "../../domain/agent";
 import type { FileChange } from "../../domain/fileChange";
-import { buildThreadPath, ROUTES } from "../../routes";
+import { buildNewThreadPath, buildThreadPath, ROUTES } from "../../routes";
+import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
 import { describeDay, timeFormatter } from "../../shared/time/formatActivityTime";
@@ -85,11 +86,21 @@ function PendingSection({ agents, agentId, onOpenFiles }: SectionProps & { onOpe
 }
 
 function HistorySection({ agents, agentId }: SectionProps) {
+  const navigate = useNavigate();
   const { data, error, isFetchingNextPage, hasNextPage, fetchNextPage } = useActivity(agentId);
   if (error) return <ErrorNotice error={error} />;
   if (!data) return null;
   const activities = data.pages.flatMap(({ activity }) => activity);
-  if (activities.length === 0) return <p className="rounded-[18px] border border-dashed border-line p-8 text-center text-ink-muted">Nothing here yet. What your agents do will show up in this list.</p>;
+  if (activities.length === 0) {
+    const filteredAgent = agents.find(({ id }) => id === agentId);
+    const starter = filteredAgent ?? agents.find(({ hidden }) => !hidden);
+    // Sem pinguim: a equipe já está no acampamento, logo acima.
+    return (
+      <EmptyScene title={filteredAgent ? `Nothing from ${filteredAgent.name} yet` : "The trail starts here"} action={starter && <Button onClick={() => void navigate(buildNewThreadPath(starter.id))}>Start a conversation</Button>}>
+        What your agents do shows up here, step by step.
+      </EmptyScene>
+    );
+  }
 
   return (
     <>

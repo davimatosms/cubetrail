@@ -1,10 +1,11 @@
 import { Laptop, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAppCatalog, useAppLogin, useCancelAppLogin, useConnections } from "../../api/connections";
 import { useAgents } from "../../api/conversations";
 import type { CatalogApp, Connection } from "../../domain/connection";
 import { APP_ARTWORK } from "../../shared/apps/appArtwork";
 import { AppIcon } from "../../shared/apps/AppIcon";
+import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Mascot } from "../../shared/mascot/Mascot";
 import { Button } from "../../shared/ui/Button";
@@ -29,6 +30,7 @@ export function PluginsPage() {
   if (login.data?.in_progress && !isFollowingLogin) setIsFollowingLogin(true);
   const loginResult = isFollowingLogin && !login.data?.in_progress ? login.data : undefined;
 
+  const availableRef = useRef<HTMLHeadingElement>(null);
   const connected = connections.data ?? [];
   const managed = connected.find(({ id }) => id === (managingId ?? loginResult?.connection_id));
   const matches = (name: string) => name.toLocaleLowerCase("en-US").includes(search.trim().toLocaleLowerCase("en-US"));
@@ -78,6 +80,24 @@ export function PluginsPage() {
             </Button>
           </div>
         )}
+        {connections.data?.length === 0 && !search.trim() && !login.data?.in_progress && (
+          <EmptyScene
+            penguin={{ look: { color: "ice", accessory: "none" }, state: "waiting" }}
+            title="No apps connected"
+            action={
+              <Button
+                onClick={() => {
+                  availableRef.current?.focus({ preventScroll: true });
+                  availableRef.current?.scrollIntoView();
+                }}
+              >
+                Connect an app
+              </Button>
+            }
+          >
+            Connect GitHub, Notion, Slack and others, and choose who can use each one.
+          </EmptyScene>
+        )}
         {visibleConnected.length > 0 && (
           <section aria-label="Connected">
             <h2 className="mb-4 text-[15px] font-semibold">Connected</h2>
@@ -89,7 +109,9 @@ export function PluginsPage() {
           </section>
         )}
         <section aria-label="Available">
-          <h2 className="mb-4 text-[15px] font-semibold">Available</h2>
+          <h2 ref={availableRef} tabIndex={-1} className="mb-4 text-[15px] font-semibold outline-none">
+            Available
+          </h2>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {available.map((app) => (
               <li key={app.name} className="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-4.5">

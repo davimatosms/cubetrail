@@ -326,13 +326,15 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 
 **Estado do agente.** `web/src/domain/agentState.ts` decide um de seis estados: esperando, com problema, trabalhando, pensando, terminou ou descansando. Todas as telas usam o mesmo, então a lista, a conversa e o acampamento não se contradizem.
 
-**Dois desenhos.** O `Mascot` é plano, em SVG, e serve para tamanhos pequenos. O 3D fica em `web/src/shared/penguin3d/` e aparece só onde o pinguim é visto de corpo inteiro: conversa nova, primeiro uso, criar e editar agente e o acampamento de Activity.
+**Dois desenhos.** O `Mascot` é plano, em SVG, e serve para tamanhos pequenos. O 3D fica em `web/src/shared/penguin3d/` e aparece só onde o pinguim é visto de corpo inteiro: conversa nova, primeiro uso, criar e editar agente, telas vazias e o acampamento de Activity.
 
 - Usa `three`, baixado do próprio app só quando uma dessas telas abre.
 - Desenha até 30 quadros por segundo e para quando sai da tela.
 - Sem WebGL, o `Mascot` entra no lugar.
 - É decorativo e fica escondido do leitor de tela. O nome e o estado estão sempre em texto.
 - O acampamento mostra até 12 agentes. Quem espera a pessoa tem prioridade.
+
+**Telas vazias.** `EmptyScene` diz o que aparece ali e como começar. Em Activity ele não tem pinguim, porque o acampamento já está logo acima.
 
 **Movimento.** O ajuste "Animations" e o "Reduzir movimento" do sistema desligam tudo: o CSS em `styles.css`, e o JavaScript por `useHasMotion` e `enterAndLeave`. O 3D vira uma imagem parada. Movimento novo precisa respeitar os dois.
 
