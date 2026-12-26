@@ -8,7 +8,7 @@ export const queryKeys = {
   subtasks: (threadId: string) => ["subtasks", threadId],
   queue: (threadId: string) => ["queue", threadId],
   draft: (threadId: string) => ["draft", threadId],
-  isUsingTool: (threadId: string) => ["is-using-tool", threadId],
+  toolInUse: (threadId: string) => ["tool-in-use", threadId],
   hasAnswered: (threadId: string) => ["has-answered", threadId],
   justFinished: (threadId: string) => ["just-finished", threadId],
   pendingApprovals: ["approvals", "pending"],

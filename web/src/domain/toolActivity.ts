@@ -38,6 +38,41 @@ const DESCRIPTIONS: Record<string, (target: string) => string> = {
   memory_forget: () => "Removed a note from memory",
 };
 
+export type WorkKind = "read" | "write" | "run" | "web";
+
+const WORK_KINDS: Record<string, WorkKind> = {
+  fs_read: "read",
+  fs_list: "read",
+  fs_search: "read",
+  page_read: "read",
+  skill_use: "read",
+  git_status: "read",
+  git_diff: "read",
+  fs_write: "write",
+  fs_edit: "write",
+  page_save: "write",
+  skill_save: "write",
+  memory_save: "write",
+  memory_forget: "write",
+  shell_exec: "run",
+  shell_output: "run",
+  shell_stop: "run",
+  git_commit: "run",
+  git_push: "run",
+};
+
+/** O tipo de trabalho que o pinguim mostra. As outras ferramentas não têm um objeto próprio. */
+export function findWorkKind(tool: string): WorkKind | undefined {
+  return /^(web|browser)_/.test(tool) ? "web" : WORK_KINDS[tool];
+}
+
+export const WORK_DESCRIPTIONS: Record<WorkKind, string> = {
+  read: "Reading…",
+  write: "Writing…",
+  run: "Running a command…",
+  web: "Browsing…",
+};
+
 /** Detalhes internos: carregar uma ferramenta e atualizar os passos, que têm lugar próprio na tela. */
 const HIDDEN_TOOLS = new Set(["load_tool", "todo_write"]);
 

@@ -18,6 +18,15 @@ interface LiveEvent {
 /** Por quanto tempo o agente comemora a resposta que acabou de chegar. */
 export const JUST_FINISHED_MS = 6000;
 
+/** Ler um arquivo leva milissegundos. Sem um tempo mínimo, ninguém veria o que o agente fez. */
+const MIN_TOOL_DISPLAY_MS = 800;
+
+export interface ToolInUse {
+  callId: string;
+  name: string;
+  startedAt: number;
+}
+
 /** Leva um evento do servidor para os dados que as telas já estão mostrando. */
 export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId = "", payload }: LiveEvent): void {
   switch (type) {
@@ -27,7 +36,7 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       const hasFinished = !busy && client.getQueryData(queryKeys.hasAnswered(threadId)) === true;
       client.setQueryData(queryKeys.justFinished(threadId), hasFinished);
       client.setQueryData(queryKeys.hasAnswered(threadId), false);
-      client.setQueryData(queryKeys.isUsingTool(threadId), false);
+      client.setQueryData(queryKeys.toolInUse(threadId), null);
       if (hasFinished) setTimeout(() => client.setQueryData(queryKeys.justFinished(threadId), false), JUST_FINISHED_MS);
       if (!busy) {
         client.setQueryData(queryKeys.draft(threadId), null);
@@ -81,10 +90,19 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       return;
     }
     // O servidor usa uma ferramenta por vez em cada conversa.
-    case "tool.call":
-    case "tool.result":
-      client.setQueryData(queryKeys.isUsingTool(threadId), type === "tool.call");
+    case "tool.call": {
+      const { tool_call_id, tool_name } = payload as { tool_call_id: string; tool_name: string };
+      client.setQueryData<ToolInUse>(queryKeys.toolInUse(threadId), { callId: tool_call_id, name: tool_name, startedAt: Date.now() });
       return;
+    }
+    case "tool.result": {
+      const { tool_call_id } = payload as { tool_call_id: string };
+      const startedAt = client.getQueryData<ToolInUse | null>(queryKeys.toolInUse(threadId))?.startedAt ?? 0;
+      // Outra ferramenta pode ter começado nesse meio-tempo.
+      const clear = () => client.setQueryData<ToolInUse | null>(queryKeys.toolInUse(threadId), (tool) => (tool?.callId === tool_call_id ? null : tool));
+      setTimeout(clear, Math.max(0, startedAt + MIN_TOOL_DISPLAY_MS - Date.now()));
+      return;
+    }
     case "message.start": {
       const { message_id, agent_id } = payload as { message_id: string; agent_id: string };
       client.setQueryData<Draft>(queryKeys.draft(threadId), { messageId: message_id, agentId: agent_id, text: "" });

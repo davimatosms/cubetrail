@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 import { useAgentState } from "../api/useAgentState";
 import type { Agent } from "../domain/agent";
 import { describePreview, type Thread } from "../domain/conversation";
+import { WORK_DESCRIPTIONS } from "../domain/toolActivity";
 import { buildAgentPath } from "../routes";
 import { Mascot } from "../shared/mascot/Mascot";
 import { formatActivityTime } from "../shared/time/formatActivityTime";
@@ -17,7 +18,7 @@ interface AgentLinkProps {
 }
 
 export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, newTaskFrom }: AgentLinkProps) {
-  const state = useAgentState(latestThread, isWaitingForUser);
+  const { state, work } = useAgentState(latestThread, isWaitingForUser);
   return (
     <NavLink
       to={buildAgentPath(agent.id)}
@@ -39,7 +40,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, new
         </span>
         <span className={`flex items-center gap-2 text-xs ${isWaitingForUser ? "font-semibold text-attention" : isUnread ? "font-semibold text-ink" : "text-ink-muted"}`}>
           <span className="min-w-0 flex-1 truncate">
-            {isWaitingForUser ? "Needs you" : newTaskFrom ? `New task from ${newTaskFrom}` : state === "thinking" ? "Thinking…" : state === "working" ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
+            {isWaitingForUser ? "Needs you" : newTaskFrom ? `New task from ${newTaskFrom}` : work ? WORK_DESCRIPTIONS[work] : state === "thinking" ? "Thinking…" : state === "working" ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
           </span>
           {isUnread && <span role="img" aria-label="New" className="size-2.5 shrink-0 rounded-full bg-news" />}
         </span>

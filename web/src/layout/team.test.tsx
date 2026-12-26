@@ -67,9 +67,14 @@ it("mostra na lista e na conversa o que o agente faz, do pedido ao fim", async (
   server.emit("message.created", "t1", buildMessage({ content: "", tool_calls: [call] }));
   server.emit("tool.call", "t1", { tool_call_id: "c1", agent_id: "coder", tool_name: "shell_exec", args: call.arguments });
   await waitFor(() => expect(states()).toEqual(["working", "working"]));
+  expect(screen.getAllByText("Running a command…")).toHaveLength(2);
+  expect(document.querySelectorAll("[data-work=run]")).toHaveLength(1);
   server.emit("tool.result", "t1", { tool_call_id: "c1", status: "complete", preview: "ok" });
   server.emit("message.created", "t1", buildMessage({ role: "tool", tool_call_id: "c1", content: "ok" }));
-  await waitFor(() => expect(states()).toEqual(["thinking", "thinking"]));
+  // A ferramenta terminou na hora, mas o objeto fica o bastante para ser visto.
+  expect(document.querySelector("[data-work=run]")).not.toBeNull();
+  await waitFor(() => expect(states()).toEqual(["thinking", "thinking"]), { timeout: 2000 });
+  expect(document.querySelector("[data-work]")).toBeNull();
 
   vi.useFakeTimers({ shouldAdvanceTime: true });
   server.emit("message.created", "t1", buildMessage({ content: "Pronto" }));
@@ -96,4 +101,16 @@ it("não comemora um trabalho que falhou ou que a pessoa parou", async () => {
   server.emit("message.created", "t1", buildMessage({ role: "event", content: "Coder could not finish", status: "failed" }));
   server.emit("thread.status", "t1", { busy: false });
   await waitFor(() => expect(state()).toBe("error"));
+});
+
+it("diz na conversa o que o agente faz quando a página abre no meio do trabalho", async () => {
+  const reading = buildMessage({ tool_calls: [{ id: "c1", name: "fs_read", arguments: { path: "guard.go" } }] });
+  const server = new FakeServer()
+    .on("GET /api/agents", { agents: [buildAgent("coder", "Coder")] })
+    .on("GET /api/threads", { threads: [buildThread("t1", "coder", { busy: true })] })
+    .on("GET /api/threads/t1/messages", { messages: [reading], has_more: false })
+    .on("GET /api/threads/t1/approvals", { approvals: [] });
+  renderApp(server, "/agents/coder");
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Reading…"));
+  expect(document.querySelector("[data-work=read]")).not.toBeNull();
 });

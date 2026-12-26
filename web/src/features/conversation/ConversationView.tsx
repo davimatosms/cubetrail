@@ -151,7 +151,12 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
   }, [isMissing, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 
   const pendingApproval = approvals.find(({ status }) => status === "pending");
-  const state = useAgentState(thread, pendingApproval !== undefined, items.at(-1)?.type === "thinking");
+  // As ferramentas de uma resposta rodam em ordem, então a atual é a primeira que não terminou.
+  const running = items.find((item) => item.type === "toolActivity" && item.status === "running");
+  const activity = useAgentState(thread, pendingApproval !== undefined, {
+    isThinking: items.at(-1)?.type === "thinking",
+    toolInUse: running?.type === "toolActivity" ? running.tool : undefined,
+  });
 
   // Abre sozinha a mudança que espera resposta. Se a pessoa fechar, não insiste.
   const shownApprovalRef = useRef<string>(undefined);
@@ -163,7 +168,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
 
   return (
     <>
-      <ConversationHeader agent={agent} state={state} />
+      <ConversationHeader agent={agent} {...activity} />
       {messages.error && (
         <div className="px-4">
           <ErrorNotice error={messages.error} />

@@ -29,7 +29,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         retryDelay = FIRST_RETRY_MS;
         setIsConnected(true);
         // O servidor não repete o que aconteceu enquanto não havia conexão.
-        for (const signal of ["draft", "is-using-tool", "has-answered"]) client.removeQueries({ queryKey: [signal] });
+        for (const signal of ["draft", "tool-in-use", "has-answered"]) client.removeQueries({ queryKey: [signal] });
         void client.invalidateQueries();
       };
       socket.onmessage = ({ data }: { data: unknown }) => {

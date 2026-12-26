@@ -11,7 +11,7 @@ export type TimelineItem =
   /** O que outro agente pediu ao dono da conversa. */
   | { type: "task"; id: string; agentId?: string; text: string; originThreadId: string }
   | { type: "event"; id: string; text: string; isFailure: boolean; linkedThreadId?: string }
-  | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
+  | { type: "toolActivity"; id: string; tool: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
   | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] }
   | { type: "thinking"; id: string };
 
@@ -62,7 +62,7 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
       const [approval] = approvalIndex >= 0 ? remainingApprovals.splice(approvalIndex, 1) : [];
       if (approval) items.push({ type: "approval", id: approval.id, approval });
       else if (isVisibleTool(call)) {
-        items.push({ type: "toolActivity", id: `tool-${call.id}`, text: describeToolCall(call), status: isBusy ? "running" : "interrupted" });
+        items.push({ type: "toolActivity", id: `tool-${call.id}`, tool: call.name, text: describeToolCall(call), status: isBusy ? "running" : "interrupted" });
       }
     }
   }

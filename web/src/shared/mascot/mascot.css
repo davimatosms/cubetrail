@@ -88,8 +88,19 @@
     animation: mascot-sparkle 900ms ease-out;
   }
 
+  .work-badge {
+    animation: work-arrives 180ms ease-out;
+  }
+
   .mascot.is-calm[data-state] :is(.mascot-head, .mascot-gaze, .mascot-wing, .mascot-thought, .mascot-sparkle) {
     animation: none;
+  }
+}
+
+@keyframes work-arrives {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
   }
 }
 
