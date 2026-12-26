@@ -1,4 +1,4 @@
-import { Bot, Download, Trash2 } from "lucide-react";
+import { Bot, Download, HardDrive, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useOllama, useOllamaDownloads, useOllamaModels, useProviderAction, type OllamaDownload } from "../../api/aiProviders";
 import { request } from "../../api/client";
@@ -8,19 +8,29 @@ import type { Agent } from "../../domain/agent";
 import { formatBytes, type ModelChoice } from "../../domain/models";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
-import { CardRow, CardSection } from "../../shared/ui/Card";
+import { CardRow } from "../../shared/ui/Card";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { DownloadModelDialog } from "./DownloadModelDialog";
 
+/** Opção secundária, recolhida: a prioridade é a conta que a pessoa já tem. */
 export function OllamaSection() {
   return (
-    <CardSection title="On your computer">
-      <OllamaRows />
-    </CardSection>
+    <details className="group rounded-[20px] border border-line bg-card px-5">
+      <summary className="cursor-pointer list-none rounded-[20px]">
+        <CardRow Icon={HardDrive} title="Local models" description="Optional, runs on your own computer with Ollama">
+          <span aria-hidden="true" className="text-lg text-ink-muted transition-transform group-open:rotate-90">
+            ›
+          </span>
+        </CardRow>
+      </summary>
+      <div className="divide-y divide-line border-t border-line">
+        <OllamaRows />
+      </div>
+    </details>
   );
 }
 
-export function OllamaRows() {
+function OllamaRows() {
   const { data: status, error, refetch } = useOllama();
   const models = useOllamaModels();
   const { data: downloads = [] } = useOllamaDownloads();

@@ -221,8 +221,9 @@ func TestWholeProgram(t *testing.T) {
 	}
 
 	a := startApp(t, binary, dataDir, model.URL)
-	// The notifications of the test would appear on the screen of the developer.
-	a.call("PATCH", "/api/settings", fmt.Sprintf(`{"project_dir":%q,"notifications":{"needs_approval":false,"failure":false,"schedule_done":false}}`, project))
+	// The notifications of the test would appear on the screen of the developer, and the automatic
+	// model would spend the plan of the developer.
+	a.call("PATCH", "/api/settings", fmt.Sprintf(`{"project_dir":%q,"simple_model":{"provider":"ollama","model":"roteiro"},"complex_model":{"provider":"ollama","model":"roteiro"},"notifications":{"needs_approval":false,"failure":false,"schedule_done":false}}`, project))
 	threadID := a.call("POST", "/api/threads", `{"agent_id":"coder","title":"Teste"}`)["id"].(string)
 
 	// A tool only changes the file after the approval.

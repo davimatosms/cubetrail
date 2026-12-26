@@ -19,9 +19,9 @@ export function SettingsPage() {
       <div className="grid items-start gap-x-5 gap-y-8 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-8">
           <AccountsSection />
-          <OllamaSection />
           <DefaultModelsSection />
           <KeysSection />
+          <OllamaSection />
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <ProjectSection />

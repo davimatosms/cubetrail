@@ -11,9 +11,9 @@ import { ModelSelect } from "../../shared/ui/ModelSelect";
 import { ProjectPicker } from "../project/ProjectPicker";
 import { ChatGPTRow, ClaudeCodeRow } from "../aiProviders/AccountsSection";
 import { KeysSection } from "../aiProviders/KeysSection";
-import { OllamaRows } from "../aiProviders/OllamaSection";
+import { OllamaSection } from "../aiProviders/OllamaSection";
 
-const PROVIDERS = { claudeCode: ClaudeCodeRow, chatGPT: ChatGPTRow, ollama: OllamaRows };
+const PROVIDERS = { claudeCode: ClaudeCodeRow, chatGPT: ChatGPTRow };
 const STEPS = ["Project", "AI", "Team"];
 
 export function OnboardingPage() {
@@ -89,6 +89,7 @@ function AIStep({ onboarding, onBack, onContinue }: { onboarding: Onboarding; on
           </div>
         ))}
         <KeysSection />
+        <OllamaSection />
       </div>
       {needsModel && settings && (
         <div className="mt-6">

@@ -100,8 +100,8 @@ export function useModelGroups(): ModelGroup[] {
   });
 
   return [
-    { provider: "ollama", label: "On your computer, with Ollama", models: ollamaModels },
     ...remote.map(({ provider, label }, index) => ({ provider, label, models: results[index]?.data ?? [] })),
+    { provider: "ollama", label: "On your computer, with Ollama", models: ollamaModels },
   ].filter(({ models }) => models.length > 0);
 }
 

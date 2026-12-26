@@ -124,7 +124,7 @@ func (s *Server) describeProject(ctx context.Context, dir string) (projectRespon
 	return project, nil
 }
 
-// readyProviders returns the providers that can answer now, the free one first. A provider
+// readyProviders returns the providers that can answer now, in the order the agents prefer them. A provider
 // that cannot be checked is not ready, which is what the user needs to know here.
 func (s *Server) readyProviders(ctx context.Context) ([]string, error) {
 	var local, claude, chatGPT bool
@@ -146,7 +146,7 @@ func (s *Server) readyProviders(ctx context.Context) ([]string, error) {
 	for _, provider := range []struct {
 		id    string
 		ready bool
-	}{{models.ProviderOllama, local}, {models.ProviderClaudeCode, claude}, {models.ProviderChatGPT, chatGPT}} {
+	}{{models.ProviderClaudeCode, claude}, {models.ProviderChatGPT, chatGPT}, {models.ProviderOllama, local}} {
 		if provider.ready {
 			ready = append(ready, provider.id)
 		}
@@ -179,7 +179,7 @@ func onboardingGaps(settings domain.Settings, validProject bool, ready []string)
 }
 
 // firstModel returns the choice that lets agents answer. It is zero when none is needed,
-// because without a choice the agents use the first model of Ollama.
+// because without a choice the agents use a connected account or Ollama.
 func firstModel(settings domain.Settings, ready []string) (choice domain.ModelChoice, found bool) {
 	isReady := func(provider string) bool { return slices.Contains(ready, provider) }
 	if !settings.ComplexModel.IsZero() || !settings.SimpleModel.IsZero() {
@@ -190,14 +190,7 @@ func firstModel(settings domain.Settings, ready []string) (choice domain.ModelCh
 		}
 		return settings.ComplexModel, true
 	}
-	switch {
-	case isReady(models.ProviderOllama):
-		return domain.ModelChoice{}, true
-	case isReady(models.ProviderClaudeCode):
-		return domain.ModelChoice{Provider: models.ProviderClaudeCode, Model: "default"}, true
-	default:
-		return domain.ModelChoice{}, false
-	}
+	return domain.ModelChoice{}, isReady(models.ProviderClaudeCode) || isReady(models.ProviderChatGPT) || isReady(models.ProviderOllama)
 }
 
 // completeOnboarding records the end of the first use, unless something is missing.

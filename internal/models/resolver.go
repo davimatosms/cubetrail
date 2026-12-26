@@ -78,8 +78,8 @@ func NewResolver(settings SettingsReader, vault Vault, claudeCode, chatGPT Accou
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the settings
-// for that complexity. Without a default, it takes the first model installed in Ollama, and then
-// the connected accounts.
+// for that complexity. Without a default, it takes the connected accounts, and then the first
+// model installed in Ollama.
 func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity Complexity) (Selection, error) {
 	provider, model := agent.Provider, agent.Model
 	if provider == "" {
@@ -147,12 +147,8 @@ func (r *Resolver) ResolveWeakestVision(ctx context.Context, agent domain.Agent)
 	return complex, nil
 }
 
-// automaticModel prefers this computer, which spends no plan.
+// automaticModel prefers the accounts of the user. Ollama only answers when none is connected.
 func (r *Resolver) automaticModel(ctx context.Context) (provider, model string, err error) {
-	model, err = r.firstInstalledModel(ctx)
-	if err == nil {
-		return ProviderOllama, model, nil
-	}
 	for _, option := range []struct {
 		provider string
 		account  Account
@@ -167,7 +163,11 @@ func (r *Resolver) automaticModel(ctx context.Context) (provider, model string, 
 			return option.provider, model, nil
 		}
 	}
-	return "", "", err
+	model, failure := r.firstInstalledModel(ctx)
+	if failure != nil {
+		return "", "", errors.Join(err, failure)
+	}
+	return ProviderOllama, model, nil
 }
 
 func (r *Resolver) firstInstalledModel(ctx context.Context) (string, error) {

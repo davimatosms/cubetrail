@@ -7,7 +7,9 @@ it("oferece instalar o que falta e entrar com o plano", async () => {
   const server = new FakeServer().on("GET /api/ollama", { state: "not_installed" }).on("POST /api/chatgpt/login", undefined);
   const user = renderApp(server, "/settings");
   expect(await screen.findByRole("button", { name: "Install" })).toBeInTheDocument();
-  expect(await screen.findByRole("button", { name: "Install Ollama" })).toBeInTheDocument();
+  expect(await screen.findByText("Install Ollama")).not.toBeVisible();
+  await user.click(screen.getByText("Local models"));
+  expect(screen.getByRole("button", { name: "Install Ollama" })).toBeVisible();
   await user.click(await screen.findByRole("button", { name: "Sign in with ChatGPT" }));
   expect(server.requests).toEqual([{ route: "POST /api/chatgpt/login", body: { other_account: false } }]);
 });

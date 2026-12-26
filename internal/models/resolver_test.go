@@ -122,7 +122,7 @@ type fakeAccount struct {
 
 func (a fakeAccount) DefaultModel(context.Context) (string, error) { return a.model, a.err }
 
-func TestAutomaticModelFallsBackToTheConnectedAccounts(t *testing.T) {
+func TestAutomaticModelPrefersTheConnectedAccounts(t *testing.T) {
 	installed := `{"models":[]}`
 	ollama := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, installed) }))
 	defer ollama.Close()
@@ -141,7 +141,10 @@ func TestAutomaticModelFallsBackToTheConnectedAccounts(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 	installed = `{"models":[{"name":"local"}]}`
-	if got, err := resolve(claude, chatGPT); err != nil || got != "ollama/local" {
+	if got, err := resolve(claude, chatGPT); err != nil || got != "claude-code/default" {
+		t.Fatalf("got %s, %v", got, err)
+	}
+	if got, err := resolve(signedOut, signedOut); err != nil || got != "ollama/local" {
 		t.Fatalf("got %s, %v", got, err)
 	}
 }
