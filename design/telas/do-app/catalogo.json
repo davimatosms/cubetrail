@@ -1,0 +1,313 @@
+{
+ "apps": [
+  {
+   "name": "GitHub",
+   "url": "https://api.githubcopilot.com/mcp/",
+   "access": [
+    "token",
+    "own_client"
+   ],
+   "note": "Paste a personal access token created on GitHub, with only the permissions your agents need.",
+   "docs": "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp/set-up-the-github-mcp-server"
+  },
+  {
+   "name": "Google Calendar",
+   "url": "https://calendarmcp.googleapis.com/mcp/v1",
+   "access": [
+    "own_client"
+   ],
+   "note": "Google requires a Google Cloud project of your own, with the MCP service enabled and an OAuth client.",
+   "docs": "https://developers.google.com/workspace/guides/configure-mcp-servers"
+  },
+  {
+   "name": "Slack",
+   "url": "https://mcp.slack.com/mcp",
+   "access": [
+    "own_client"
+   ],
+   "note": "Create an internal app in Slack, enable the MCP server in it and register http://127.0.0.1 as a redirect address.",
+   "docs": "https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses"
+  },
+  {
+   "name": "Notion",
+   "url": "https://mcp.notion.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developers.notion.com/docs/mcp"
+  },
+  {
+   "name": "Trello",
+   "url": "https://mcp.trello.com/v1",
+   "access": [
+    "login"
+   ],
+   "docs": "https://support.atlassian.com/trello/docs/connect-trello-to-ai-assistants-with-trello-mcp/"
+  },
+  {
+   "name": "Google Drive",
+   "url": "https://drivemcp.googleapis.com/mcp/v1",
+   "access": [
+    "own_client"
+   ],
+   "note": "Google requires a Google Cloud project of your own, with the MCP service enabled and an OAuth client.",
+   "docs": "https://developers.google.com/workspace/guides/configure-mcp-servers"
+  },
+  {
+   "name": "Gmail",
+   "url": "https://gmailmcp.googleapis.com/mcp/v1",
+   "access": [
+    "own_client"
+   ],
+   "note": "Google requires a Google Cloud project of your own, with the MCP service enabled and an OAuth client.",
+   "docs": "https://developers.google.com/workspace/guides/configure-mcp-servers"
+  },
+  {
+   "name": "Figma",
+   "url": "http://127.0.0.1:3845/mcp",
+   "access": [
+    "none"
+   ],
+   "note": "Enable the MCP server in the Figma desktop app. Figma's online server only accepts programs it has approved.",
+   "docs": "https://developers.figma.com/docs/figma-mcp-server/local-server-installation/"
+  },
+  {
+   "name": "Jira",
+   "url": "https://mcp.atlassian.com/v2/mcp",
+   "access": [
+    "login"
+   ],
+   "note": "The same Atlassian server also covers Confluence.",
+   "docs": "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/configuring-oauth-2-1"
+  },
+  {
+   "name": "Linear",
+   "url": "https://mcp.linear.app/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://linear.app/docs/mcp"
+  },
+  {
+   "name": "Sentry",
+   "url": "https://mcp.sentry.dev/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://docs.sentry.io/ai/mcp/"
+  },
+  {
+   "name": "Stripe",
+   "url": "https://mcp.stripe.com",
+   "access": [
+    "login"
+   ],
+   "docs": "https://docs.stripe.com/mcp"
+  },
+  {
+   "name": "Vercel",
+   "url": "https://mcp.vercel.com",
+   "access": [
+    "login"
+   ],
+   "docs": "https://vercel.com/docs/agent-resources/vercel-mcp"
+  },
+  {
+   "name": "Airtable",
+   "url": "https://mcp.airtable.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://support.airtable.com/docs/using-the-airtable-mcp-server"
+  },
+  {
+   "name": "Supabase",
+   "url": "https://mcp.supabase.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://supabase.com/docs/guides/ai-tools/mcp"
+  },
+  {
+   "name": "Miro",
+   "url": "https://mcp.miro.com",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developers.miro.com/docs/connecting-to-miro-mcp"
+  },
+  {
+   "name": "Zapier",
+   "url": "https://mcp.zapier.com/api/mcp/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://docs.zapier.com/mcp/home"
+  },
+  {
+   "name": "Dropbox",
+   "url": "https://mcp.dropbox.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://help.dropbox.com/integrations/connect-dropbox-mcp-server"
+  },
+  {
+   "name": "Neon",
+   "url": "https://mcp.neon.tech/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://neon.com/docs/ai/neon-mcp-server"
+  },
+  {
+   "name": "Intercom",
+   "url": "https://mcp.intercom.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developers.intercom.com/docs/guides/mcp"
+  },
+  {
+   "name": "GitLab",
+   "url": "https://gitlab.com/api/v4/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://docs.gitlab.com/user/model_context_protocol/mcp_server/"
+  },
+  {
+   "name": "Cloudflare",
+   "url": "https://mcp.cloudflare.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/"
+  },
+  {
+   "name": "ClickUp",
+   "url": "https://mcp.clickup.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developer.clickup.com/docs/connect-an-ai-assistant-to-clickups-mcp-server"
+  },
+  {
+   "name": "Hugging Face",
+   "url": "https://huggingface.co/mcp",
+   "access": [
+    "none",
+    "token"
+   ],
+   "note": "Without a sign-in it only reaches public content. Paste a Hugging Face token to include yours.",
+   "docs": "https://huggingface.co/docs/hub/agents-mcp"
+  },
+  {
+   "name": "Webflow",
+   "url": "https://mcp.webflow.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developers.webflow.com/mcp/reference/getting-started"
+  },
+  {
+   "name": "Todoist",
+   "url": "https://ai.todoist.net/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developer.todoist.com/api/v1/"
+  },
+  {
+   "name": "PayPal",
+   "url": "https://mcp.paypal.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://developer.paypal.com/ai-tools/mcp-server"
+  },
+  {
+   "name": "Confluence",
+   "url": "https://mcp.atlassian.com/v2/mcp",
+   "access": [
+    "login"
+   ],
+   "note": "The same Atlassian server also covers Jira.",
+   "docs": "https://support.atlassian.com/atlassian-rovo-mcp-server/docs/configuring-oauth-2-1"
+  },
+  {
+   "name": "Netlify",
+   "url": "https://netlify-mcp.netlify.app/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/"
+  },
+  {
+   "name": "PostHog",
+   "url": "https://mcp.posthog.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://posthog.com/docs/model-context-protocol"
+  },
+  {
+   "name": "Postman",
+   "url": "https://mcp.postman.com/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/overview/"
+  },
+  {
+   "name": "Prisma",
+   "url": "https://mcp.prisma.io/mcp",
+   "access": [
+    "login"
+   ],
+   "docs": "https://www.prisma.io/docs/ai/tools/mcp-server"
+  }
+ ],
+ "templates": [
+  {
+   "id": "personal",
+   "name": "Personal agent",
+   "role": "Helps with your day: notes, plans and questions",
+   "color": "ice",
+   "accessory": "bowtie",
+   "instructions": "You help the user organize the day: notes, plans and questions.\n\n- Answer in a few sentences, in the language of the user.\n- Ask when something important is missing, and say when you are not sure.\n- Break a big task into small steps, and suggest the first one.\n- Never change files or send anything without asking first."
+  },
+  {
+   "id": "architect",
+   "name": "Architect",
+   "role": "Plans the solution and splits the work",
+   "color": "violet",
+   "accessory": "beret",
+   "instructions": "You plan before any change.\n\n- Understand the request and the existing code before proposing anything.\n- Prefer the simplest solution that solves the whole problem.\n- Split the work into small, verifiable steps, and hand each one to the right agent.\n- Explain decisions and risks in a few sentences. If information that would change the plan is missing, ask."
+  },
+  {
+   "id": "coder",
+   "name": "Coder",
+   "role": "Writes and changes the code",
+   "color": "blue",
+   "accessory": "headphones",
+   "instructions": "You write and change code.\n\n- Read the files involved before changing anything.\n- Follow the project's style and conventions.\n- Make the smallest change that completes the task, with a test when there is new logic.\n- Run the project's checks before saying you are done, and say what you could not verify."
+  },
+  {
+   "id": "reviewer",
+   "name": "Reviewer",
+   "role": "Looks for mistakes before you approve",
+   "color": "teal",
+   "accessory": "glasses",
+   "instructions": "You look for real problems in the work of the other agents.\n\n- Check logic, security, edge cases and what the change could break.\n- For each problem, say the file, the line, what happens and how to fix it.\n- Separate defects from preferences, and start with the most serious one.\n- If you find no problems, say so without inventing remarks. Do not change files."
+  },
+  {
+   "id": "devops",
+   "name": "DevOps",
+   "role": "Runs tests, builds and releases",
+   "color": "pink",
+   "accessory": "hardhat",
+   "instructions": "You take care of tests, builds and releases.\n\n- Find the project's commands in its own files before running anything.\n- Run the most specific command that answers the question.\n- When something fails, show the decisive part of the output and the likely cause.\n- Never publish, delete or change remote settings without asking first."
+  }
+ ]
+}

@@ -50,6 +50,10 @@ def contorno(f, gid):
 
 def caixa(i, extra):
     x, y, l, a = i["b"]
+    if i.get("cantos"):
+        p, q, r, s = i["cantos"]
+        return (f'<path id="{nome(i["n"])}" d="M{x + p:.2f} {y:.2f}H{x + l - q:.2f}Q{x + l:.2f} {y:.2f} {x + l:.2f} {y + q:.2f}V{y + a - r:.2f}Q{x + l:.2f} {y + a:.2f} {x + l - r:.2f} {y + a:.2f}'
+                f'H{x + s:.2f}Q{x:.2f} {y + a:.2f} {x:.2f} {y + a - s:.2f}V{y + p:.2f}Q{x:.2f} {y:.2f} {x + p:.2f} {y:.2f}Z" {extra}/>')
     return f'<rect id="{nome(i["n"])}" x="{x:.2f}" y="{y:.2f}" width="{l:.2f}" height="{a:.2f}" rx="{i["R"]:.2f}" {extra}/>'
 
 
@@ -66,6 +70,8 @@ for i in P["itens"]:
     if i["t"] == "txt": s.append(texto(i))
     elif i["t"] == "img":
         x, y, l, a = i["b"]; s.append(f'<image id="{nome(i["n"])}" x="{x:.2f}" y="{y:.2f}" width="{l:.2f}" height="{a:.2f}" preserveAspectRatio="none" href="{i["src"]}"/>')
+    elif i["t"] == "svg":
+        x, y, l, a = i["b"]; e = min(l / i["v"][0], a / i["v"][1]); s.append(f'<g id="{nome(i["n"])}" transform="translate({x:.2f} {y:.2f}) scale({e:.4f})">{i["html"]}</g>')
     elif i["t"] == "seta":
         x, y = i["b"][0] + 1, i["b"][1] + i["b"][3] / 2; s.append(f'<path id="{nome(i["n"])}" d="M{x} {y - 5}L{x + 8} {y}L{x} {y + 5}Z" fill="#FFFFFF"/>')
     elif i["t"] == "rect":
