@@ -1,13 +1,15 @@
 // Desenha as telas a partir da interface compilada em web/dist, com texto e formas editáveis.
-// Uso: (cd web && npm run build) && node design/telas/do-app/gerar.mjs [começo do nome]
+// Uso: (cd web && npm run build) && node design/telas/do-app/gerar.mjs [começo do nome] [pasta de cenas]
+// A pasta de cenas, como ../v3/, tem cenas.mjs (exporta CENAS e SCRIPT) e recebe os desenhos.
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname } from "node:path";
-import { AGORA, BASE, CENAS } from "./dados.mjs";
+import { AGORA, BASE } from "./dados.mjs";
 
-const AQUI = new URL(".", import.meta.url), WEB = new URL("../../../web/dist/", AQUI);
+const PASTA = process.argv[3], AQUI = new URL(PASTA ?? ".", import.meta.url), WEB = new URL("../../web/dist/", new URL("../", import.meta.url));
+const { CENAS, SCRIPT = "" } = await import(new URL(PASTA ? "cenas.mjs" : "dados.mjs", AQUI));
 const LARGURA = 1440, ALTURA = 872, BARRA = 28;
 const TIPOS = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
 const espera = (ms) => new Promise((pronto) => setTimeout(pronto, ms));
@@ -255,7 +257,7 @@ async function gera([arquivo, caminho, mudancas = {}, acoes = []]) {
   const tamanho = (height) => manda("Emulation.setDeviceMetricsOverride", { width: LARGURA, height, deviceScaleFactor: 1, mobile: false });
   await tamanho(ALTURA);
   await manda("Page.enable");
-  await manda("Page.addScriptToEvaluateOnNewDocument", { source: `(${prepara})(${AGORA}, ${JSON.stringify({ ...BASE, ...mudancas })})` });
+  await manda("Page.addScriptToEvaluateOnNewDocument", { source: `(${prepara})(${AGORA}, ${JSON.stringify({ ...BASE, ...mudancas })});\n${SCRIPT}` });
   await manda("Page.navigate", { url: endereco + caminho });
   await espera(1100);
   for (const [acao, ...valores] of acoes) {
@@ -267,7 +269,8 @@ async function gera([arquivo, caminho, mudancas = {}, acoes = []]) {
       await manda("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
     } else if (acao === "inteira") {
       await tamanho(ALTURA + (await js(`Math.max(0, ...[...document.querySelectorAll("*")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== "TEXTAREA").map((e) => e.scrollHeight - e.clientHeight))`)));
-    } else await js(ACOES[acao](...valores));
+    } else if (acao === "monta") await js(`(${valores[0]})()`);
+    else await js(ACOES[acao](...valores));
     await espera(700);
   }
   const foto = await manda("Page.captureScreenshot", { format: "png" });

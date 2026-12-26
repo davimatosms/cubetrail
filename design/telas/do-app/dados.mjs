@@ -106,3 +106,4 @@ export const CENAS = [
   ["26-task-2-received", "/agents/devops/conversations/t-dev", { ...historia("t-dev", [...recebeu, ...ferramenta("t-dev", "devops", "fs_list", { path: "web/tests" }, 0, "On it. I will find the tests first.")]), ...troca("/threads", "t-dev", trabalhando) }],
   ["26-task-3-returned", "/agents/architect/conversations/t-arq", { ...historia("t-arq", [...oi, passou, evento("Architect handed a task to DevOps", "architect"), evento("DevOps finished the task", "devops"), fala("t-arq", "agent", "All 12 tests of the login screen passed.", 0, { agent_id: "devops" })]), ...troca("/threads", "t-dev", { ...trabalhando, busy: false, preview: "All 12 tests of the login screen passed." }), ...naoVisto }],
 ];
+export { fala, ferramenta, historia, troca, evento, mudanca, chama, oi, passou, trabalhando, naoVisto, inicio, semTime, ha };
