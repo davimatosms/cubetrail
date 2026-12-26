@@ -71,7 +71,9 @@ it("mostra na lista e na conversa o que o agente faz, do pedido ao fim", async (
   expect(document.querySelectorAll("[data-work=run]")).toHaveLength(1);
   server.emit("tool.result", "t1", { tool_call_id: "c1", status: "complete", preview: "ok" });
   server.emit("message.created", "t1", buildMessage({ role: "tool", tool_call_id: "c1", content: "ok" }));
-  // A ferramenta terminou na hora, mas o objeto fica o bastante para ser visto.
+  // A ferramenta terminou na hora, mas o objeto fica o bastante para ser visto, na lista e na conversa.
+  await screen.findByText("Ran go test");
+  expect(states()).toEqual(["working", "working"]);
   expect(document.querySelector("[data-work=run]")).not.toBeNull();
   await waitFor(() => expect(states()).toEqual(["thinking", "thinking"]), { timeout: 2000 });
   expect(document.querySelector("[data-work]")).toBeNull();

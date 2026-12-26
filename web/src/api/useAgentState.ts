@@ -25,7 +25,7 @@ export function useAgentState(thread: Thread | undefined, isWaitingForUser: bool
   const state = findAgentState({
     isWaitingForUser,
     isBusy: thread?.busy ?? false,
-    isThinking: !hasAnswered && (history?.isThinking || (toolInUse === null && !isWriting)),
+    isThinking: !hasAnswered && (toolInUse === undefined ? (history?.isThinking ?? false) : toolInUse === null && !isWriting),
     hasFailed: thread?.failed ?? false,
     hasJustFinished,
   });
