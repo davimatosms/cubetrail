@@ -1,12 +1,13 @@
 import { render } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { AGENT_ACCESSORIES, AGENT_COLORS } from "../../domain/agent";
-import { Mascot, type MascotState } from "./Mascot";
+import type { AgentState } from "../../domain/agentState";
+import { Mascot } from "./Mascot";
 
-const STATES: MascotState[] = ["waiting", "error", "working", "thinking", "done", "idle"];
+const STATES: AgentState[] = ["waiting", "error", "working", "thinking", "done", "idle"];
 const coder = { color: "blue", accessory: "headphones" } as const;
 
-function draw(state?: MascotState): Element {
+function draw(state?: AgentState): Element {
   const { container } = render(<Mascot agent={coder} size={76} state={state} />);
   const mascot = container.querySelector("svg");
   if (!mascot) throw new Error("o pinguim não foi desenhado");

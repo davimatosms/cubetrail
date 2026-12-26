@@ -15,12 +15,20 @@ interface LiveEvent {
   payload: unknown;
 }
 
+/** Por quanto tempo o agente comemora a resposta que acabou de chegar. */
+export const JUST_FINISHED_MS = 6000;
+
 /** Leva um evento do servidor para os dados que as telas já estão mostrando. */
 export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId = "", payload }: LiveEvent): void {
   switch (type) {
     case "thread.status": {
       const { busy } = payload as { busy: boolean };
       client.setQueryData<Thread[]>(queryKeys.threads, (threads) => threads?.map((thread) => (thread.id === threadId ? { ...thread, busy } : thread)));
+      const hasFinished = !busy && client.getQueryData(queryKeys.hasAnswered(threadId)) === true;
+      client.setQueryData(queryKeys.justFinished(threadId), hasFinished);
+      client.setQueryData(queryKeys.hasAnswered(threadId), false);
+      client.setQueryData(queryKeys.isUsingTool(threadId), false);
+      if (hasFinished) setTimeout(() => client.setQueryData(queryKeys.justFinished(threadId), false), JUST_FINISHED_MS);
       if (!busy) {
         client.setQueryData(queryKeys.draft(threadId), null);
         // Corrige qualquer evento que tenha se cruzado com uma leitura.
@@ -58,6 +66,13 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       const message = payload as Message;
       client.setQueryData<InfiniteData<MessagePage>>(queryKeys.messages(threadId), (data) => appendMessage(data, message));
       client.setQueryData<Draft | null>(queryKeys.draft(threadId), (draft) => (draft?.messageId === message.id ? null : draft));
+      // Uma resposta que pede ferramentas ainda não é o fim, e um trabalho que falhou ou parou não terminou.
+      if (message.role === "agent" || message.status === "failed")
+        client.setQueryData(queryKeys.hasAnswered(threadId), message.status === "complete" && !message.tool_calls?.length && !message.linked_thread_id);
+      if (message.role !== "tool") {
+        const failed = message.status === "failed";
+        client.setQueryData<Thread[]>(queryKeys.threads, (threads) => threads?.map((thread) => (thread.id === threadId ? { ...thread, failed } : thread)));
+      }
       // Uma leitura que começou antes deste evento chegaria sem a mensagem.
       if (client.isFetching({ queryKey: queryKeys.messages(threadId) })) void client.invalidateQueries({ queryKey: queryKeys.messages(threadId) });
       void client.invalidateQueries({ queryKey: queryKeys.threads });
@@ -65,6 +80,11 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       if (message.role === "tool" && message.attachments?.length) void client.invalidateQueries({ queryKey: queryKeys.createdFiles });
       return;
     }
+    // O servidor usa uma ferramenta por vez em cada conversa.
+    case "tool.call":
+    case "tool.result":
+      client.setQueryData(queryKeys.isUsingTool(threadId), type === "tool.call");
+      return;
     case "message.start": {
       const { message_id, agent_id } = payload as { message_id: string; agent_id: string };
       client.setQueryData<Draft>(queryKeys.draft(threadId), { messageId: message_id, agentId: agent_id, text: "" });

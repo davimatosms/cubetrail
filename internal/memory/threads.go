@@ -248,6 +248,8 @@ type ThreadPreview struct {
 	Text string
 	// TaskFrom is the agent that gave the latest work. Empty when it was the user.
 	TaskFrom string
+	// Failed says that the latest work ended in an error.
+	Failed bool
 }
 
 const previewLength = 120
@@ -257,7 +259,8 @@ const previewLength = 120
 func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT m.thread_id, m.role, substr(m.content, 1, ?),
 			coalesce((SELECT agent_id FROM messages WHERE thread_id = m.thread_id
-				AND (role = 'user' OR role = 'agent' AND linked_thread_id <> '') ORDER BY position DESC LIMIT 1), '')
+				AND (role = 'user' OR role = 'agent' AND linked_thread_id <> '') ORDER BY position DESC LIMIT 1), ''),
+			(SELECT status = 'failed' FROM messages WHERE thread_id = m.thread_id AND role <> 'tool' ORDER BY position DESC LIMIT 1)
 		FROM messages m
 		WHERE m.position = (SELECT max(position) FROM messages WHERE thread_id = m.thread_id AND role <> 'tool' AND content <> '')`, previewLength)
 	if err != nil {
@@ -268,7 +271,7 @@ func (s *Store) ThreadPreviews(ctx context.Context) (map[string]ThreadPreview, e
 	for rows.Next() {
 		var threadID string
 		var preview ThreadPreview
-		if err := rows.Scan(&threadID, &preview.Role, &preview.Text, &preview.TaskFrom); err != nil {
+		if err := rows.Scan(&threadID, &preview.Role, &preview.Text, &preview.TaskFrom, &preview.Failed); err != nil {
 			return nil, fmt.Errorf("read the last message: %w", err)
 		}
 		previews[threadID] = preview

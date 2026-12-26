@@ -1,28 +1,29 @@
 import { useId } from "react";
 import type { Agent } from "../../domain/agent";
+import type { AgentState } from "../../domain/agentState";
 import { BEAK_PATH, EYE_PATH, FACE_PATH, HAPPY_EYE_PATH, HOOD_PATH, MASCOT_COLORS, MOUTH_PATH, SAD_BROWS_PATH, SPARKLE_PATH, WING_PATH } from "./mascotArtwork";
 import { MascotAccessory } from "./MascotAccessory";
 import "./mascot.css";
-
-export type MascotState = "waiting" | "error" | "working" | "thinking" | "done" | "idle";
 
 interface MascotProps {
   agent: Pick<Agent, "color" | "accessory">;
   size: number;
   /** Sem estado, o pinguim é um retrato parado. */
-  state?: MascotState;
+  state?: AgentState;
+  /** Mostra a pose, mas só pisca. Para listas, onde vários pinguins aparecem juntos. */
+  isCalm?: boolean;
 }
 
 const EYE_CENTERS = [406, 630];
 
 /** Decorativo: o nome e o estado do agente sempre aparecem em texto ao lado. */
-export function Mascot({ agent, size, state }: MascotProps) {
+export function Mascot({ agent, size, state, isCalm }: MascotProps) {
   const gradientId = useId();
   const colors = MASCOT_COLORS[agent.color];
   const hasOpenBeak = state === "waiting" || state === "done";
 
   return (
-    <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" data-state={state} className="mascot shrink-0">
+    <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" data-state={state} className={`mascot shrink-0 ${isCalm ? "is-calm" : ""}`}>
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={colors.light} />

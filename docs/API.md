@@ -68,7 +68,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/threads` | Lista, a mais recente primeiro. `busy` diz se há agentes trabalhando, e `preview` e `preview_role` trazem o começo da última mensagem. `task_from` é o agente que passou o último trabalho, vazio quando foi a pessoa |
+| `GET /api/threads` | Lista, a mais recente primeiro. `busy` diz se há agentes trabalhando, e `preview` e `preview_role` trazem o começo da última mensagem. `task_from` é o agente que passou o último trabalho, vazio quando foi a pessoa. `failed` diz que o último trabalho terminou em erro |
 | `POST /api/threads` | Cria com `{agent_id, title}`. Com `plan_mode: true`, já começa no modo plano |
 | `GET /api/threads/{id}` | Uma conversa |
 | `PATCH /api/threads/{id}` | Muda só o que for enviado: `title` e `plan_mode`. No modo plano, os agentes só leem até a pessoa aprovar um plano |

@@ -27,7 +27,7 @@ Hoje o app só anima os três pontos de "pensando", o ícone de carregamento, o 
 
 ## 3. Os estados do pinguim
 
-Quando dois estados valem ao mesmo tempo, vence o que está mais acima.
+Quando dois estados valem ao mesmo tempo, vence o que está mais acima. A exceção é o erro: ele some quando o agente volta a trabalhar. Nas listas, o pinguim faz a pose do estado, mas só pisca.
 
 | Estado | Quando | O que o pinguim faz |
 |---|---|---|

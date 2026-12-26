@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useDraft, useMessages, useThreadApprovals } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { usePlanMode } from "../../api/planMode";
+import { useAgentState } from "../../api/useAgentState";
 import { useSendMessage } from "../../api/useSendMessage";
 import type { Agent } from "../../domain/agent";
 import type { Thread } from "../../domain/conversation";
@@ -114,7 +115,7 @@ function useStartingDraft(): string {
 function NewConversation({ agent }: { agent: Agent }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center">
-      <ConversationHeader agent={agent} isWaitingForUser={false} isBusy={false} />
+      <ConversationHeader agent={agent} state="idle" />
       <p className="px-4 text-center text-ink-muted">What are we going to do?</p>
     </div>
   );
@@ -150,6 +151,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
   }, [isMissing, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 
   const pendingApproval = approvals.find(({ status }) => status === "pending");
+  const state = useAgentState(thread, pendingApproval !== undefined, items.at(-1)?.type === "thinking");
 
   // Abre sozinha a mudança que espera resposta. Se a pessoa fechar, não insiste.
   const shownApprovalRef = useRef<string>(undefined);
@@ -161,7 +163,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
 
   return (
     <>
-      <ConversationHeader agent={agent} isWaitingForUser={pendingApproval !== undefined} isBusy={thread.busy} isThinking={items.at(-1)?.type === "thinking"} />
+      <ConversationHeader agent={agent} state={state} />
       {messages.error && (
         <div className="px-4">
           <ErrorNotice error={messages.error} />

@@ -1,5 +1,6 @@
 import { Pin } from "lucide-react";
 import { NavLink } from "react-router";
+import { useAgentState } from "../api/useAgentState";
 import type { Agent } from "../domain/agent";
 import { describePreview, type Thread } from "../domain/conversation";
 import { buildAgentPath } from "../routes";
@@ -16,13 +17,14 @@ interface AgentLinkProps {
 }
 
 export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, newTaskFrom }: AgentLinkProps) {
+  const state = useAgentState(latestThread, isWaitingForUser);
   return (
     <NavLink
       to={buildAgentPath(agent.id)}
       className={({ isActive }) => `flex h-15 items-center gap-3 rounded-2xl px-2.5 max-md:justify-center max-md:px-0 ${agent.hidden && !isWaitingForUser ? "opacity-60" : ""} ${isActive ? "bg-selected" : "hover:bg-panel"}`}
     >
       <span className="relative">
-        <Mascot agent={agent} size={38} />
+        <Mascot agent={agent} size={38} state={state} isCalm />
         {isWaitingForUser && (
           <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-canvas bg-attention" />
         )}
@@ -37,7 +39,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, new
         </span>
         <span className={`flex items-center gap-2 text-xs ${isWaitingForUser ? "font-semibold text-attention" : isUnread ? "font-semibold text-ink" : "text-ink-muted"}`}>
           <span className="min-w-0 flex-1 truncate">
-            {isWaitingForUser ? "Needs you" : newTaskFrom ? `New task from ${newTaskFrom}` : latestThread?.busy ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
+            {isWaitingForUser ? "Needs you" : newTaskFrom ? `New task from ${newTaskFrom}` : state === "thinking" ? "Thinking…" : state === "working" ? "Working…" : latestThread ? describePreview(latestThread) : agent.role}
           </span>
           {isUnread && <span role="img" aria-label="New" className="size-2.5 shrink-0 rounded-full bg-news" />}
         </span>

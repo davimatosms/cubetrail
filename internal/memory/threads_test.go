@@ -142,7 +142,30 @@ func TestThreadPreviewsIgnoreTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, found := previews[empty.ID]; found || previews[thread.ID].Text != "Pode revisar?" {
+	if _, found := previews[empty.ID]; found || previews[thread.ID].Text != "Pode revisar?" || previews[thread.ID].Failed {
 		t.Fatalf("got %+v", previews)
+	}
+}
+
+func TestThreadPreviewsTellWhenTheLatestWorkFailed(t *testing.T) {
+	store := openTestStore(t)
+	thread := createTestThread(t, store, "coder")
+	hasFailed := func() bool {
+		t.Helper()
+		previews, err := store.ThreadPreviews(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return previews[thread.ID].Failed
+	}
+	if _, err := store.AppendMessage(t.Context(), domain.Message{ID: "erro", ThreadID: thread.ID, Role: domain.RoleEvent, AgentID: "coder", Content: "sem rede", Status: domain.StatusFailed, CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if !hasFailed() {
+		t.Error("the failure was lost")
+	}
+	appendText(t, store, thread.ID, "Tente de novo", time.Now())
+	if hasFailed() {
+		t.Error("a new message must clear the failure")
 	}
 }

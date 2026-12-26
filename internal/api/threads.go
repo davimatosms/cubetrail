@@ -28,6 +28,8 @@ type threadResponse struct {
 	PreviewRole domain.MessageRole `json:"preview_role,omitempty"`
 	// TaskFrom is the agent that gave the latest work. Empty when it was the user.
 	TaskFrom string `json:"task_from,omitempty"`
+	// Failed says that the latest work ended in an error. Only in the list.
+	Failed bool `json:"failed,omitempty"`
 }
 
 func newThreadResponse(thread domain.Thread) threadResponse {
@@ -64,7 +66,7 @@ func (s *Server) listThreads(w http.ResponseWriter, r *http.Request) error {
 	writeJSON(w, http.StatusOK, map[string]any{"threads": mapSlice(threads, func(thread domain.Thread) threadResponse {
 		response := s.describeThread(thread)
 		preview := previews[thread.ID]
-		response.Preview, response.PreviewRole, response.TaskFrom = preview.Text, preview.Role, preview.TaskFrom
+		response.Preview, response.PreviewRole, response.TaskFrom, response.Failed = preview.Text, preview.Role, preview.TaskFrom, preview.Failed
 		return response
 	})})
 	return nil

@@ -87,6 +87,10 @@
   .mascot[data-state="done"] .mascot-sparkle {
     animation: mascot-sparkle 900ms ease-out;
   }
+
+  .mascot.is-calm[data-state] :is(.mascot-head, .mascot-gaze, .mascot-wing, .mascot-thought, .mascot-sparkle) {
+    animation: none;
+  }
 }
 
 @keyframes mascot-blink {

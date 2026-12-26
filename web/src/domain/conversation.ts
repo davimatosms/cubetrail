@@ -17,6 +17,8 @@ export interface Thread {
   preview_role?: MessageRole;
   /** O agente que passou o último trabalho. Ausente quando foi a pessoa. */
   task_from?: string;
+  /** O último trabalho terminou em erro. Só vem na lista. */
+  failed?: boolean;
 }
 
 /** Uma parte do trabalho feita ao mesmo tempo que outras. */
