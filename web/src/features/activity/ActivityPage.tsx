@@ -13,6 +13,7 @@ import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { FileChangePanel } from "../approvals/FileChangePanel";
+import { Camp } from "./Camp";
 import { UsagePanel } from "./UsagePanel";
 
 export function ActivityPage() {
@@ -37,6 +38,7 @@ export function ActivityPage() {
             ))}
           </Select>
         </header>
+        <Camp agents={agents} />
         <div className="flex flex-col gap-8">
           <PendingSection agents={agents} agentId={agentId} onOpenFiles={setOpenFiles} />
           <HistorySection agents={agents} agentId={agentId} />

@@ -49,9 +49,11 @@ export interface Penguin {
   root: THREE.Group;
   /** Desenha o instante `time`, em segundos. `elapsed` infinito vai direto para a pose. */
   animate: (time: number, elapsed: number) => void;
+  /** A pose muda aos poucos nos próximos instantes desenhados. */
+  setState: (state: AgentState) => void;
 }
 
-export function createPenguin({ color, accessory }: Pick<Agent, "color" | "accessory">, state: AgentState): Penguin {
+export function createPenguin({ color, accessory }: Pick<Agent, "color" | "accessory">, initialState: AgentState): Penguin {
   const colors = COLORS[color];
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -76,19 +78,24 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
   body.add(laptop, mug, cloud);
   const stars = createStars(body);
 
-  const pose = POSES[state];
+  let state = initialState;
+  // Sem valor, o estado acabou de mudar e o próximo instante desenhado é o primeiro dele.
+  let changedAt: number | undefined = 0;
   const now = { lookX: 0, lookY: 0, beakOpen: 0, tilt: 0, lean: 0, joy: 0, sadness: 0, thought: 0, laptop: 0, mug: 0 };
   // Dois pinguins juntos não podem piscar ao mesmo tempo.
   const phase = Math.random() * 6;
 
   function animate(time: number, elapsed: number) {
     const t = time + phase;
+    const pose = POSES[state];
+    changedAt ??= time;
+    const age = time - changedAt;
     const step = 1 - Math.exp(-elapsed * 9);
     const target = { ...pose, lookX: findLookX(state, pose.lookX ?? 0, t) };
     for (const key of Object.keys(now) as (keyof typeof now)[]) now[key] += ((target[key] ?? 0) - now[key]) * step;
 
-    const hop = state === "done" && time < 1.5 ? Math.abs(sin((time / 0.5) * PI)) * 0.55 * (1 - time / 1.7) : 0;
-    const headShake = state === "error" && time < 0.8 ? sin(time * 24) * 0.16 * (1 - time / 0.8) : 0;
+    const hop = state === "done" && age < 1.5 ? Math.abs(sin((age / 0.5) * PI)) * 0.55 * (1 - age / 1.7) : 0;
+    const headShake = state === "error" && age < 0.8 ? sin(age * 24) * 0.16 * (1 - age / 0.8) : 0;
     const breath = sin(t * 1.9) * 0.012;
     const stretch = hop * 0.05;
     const sway = state === "waiting" ? sin(t * 1.6) * 0.035 : state === "working" ? sin(t * 2.6) * 0.012 : 0;
@@ -97,7 +104,8 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
     body.rotation.set(now.lean, headShake, now.tilt + sway);
     for (const foot of feet) foot.position.y = FOOT_Y + hop * 0.92;
 
-    const isBlinking = t % 4.3 < 0.14;
+    // Uma imagem parada não pode sair de olhos fechados.
+    const isBlinking = Number.isFinite(elapsed) && t % 4.3 < 0.14;
     for (const { side, eye, open, happy } of eyes) {
       eye.position.set(...onBodyFront(side * 0.27 + now.lookX * 0.055, 0.5 + now.lookY * 0.05, 0.012));
       open.scale.y = Math.max(0.05, (isBlinking ? 0.08 : 1) * (1 - now.joy) * (1 - now.sadness * 0.22));
@@ -124,7 +132,15 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
     });
   }
 
-  return { root, animate };
+  return {
+    root,
+    animate,
+    setState(next) {
+      if (next === state) return;
+      state = next;
+      changedAt = undefined;
+    },
+  };
 }
 
 function findLookX(state: AgentState, resting: number, t: number): number {
