@@ -103,6 +103,7 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
    Cada agente declara seu `model_tier` / `provider` no banco:
    * Tarefas mecânicas, resumos de histórico e triagem -> modelo local (Ollama) ou modelo rápido/barato.
    * Arquitetura, debugging complexo e revisão final -> modelo frontier.
+   * Sem escolha da pessoa, a conta conectada decide: pergunta simples vai para o modelo leve (`haiku` no Claude Code, o primeiro `mini` no ChatGPT) e o resto para o modelo do plano. O que a pessoa escolheu em Settings ou no agente vale sempre.
 5. **Guardrails Anti-Loop (`internal/orchestrator/guard.go`):**
    * `max_steps_per_turn`: padrão `8` (impede loops infinitos de tool calling).
    * `max_tokens_per_thread_turn`: interrompe e avisa o usuário no chat se o orçamento for excedido.

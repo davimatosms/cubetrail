@@ -65,6 +65,8 @@ type Account interface {
 	llm.Provider
 	// DefaultModel returns an empty name when the account is not connected.
 	DefaultModel(ctx context.Context) (string, error)
+	// LightModel returns a cheaper model for simple questions. It is only used while connected.
+	LightModel(ctx context.Context) (string, error)
 }
 
 // SettingsReader gives the current preferences.
@@ -78,8 +80,8 @@ func NewResolver(settings SettingsReader, vault Vault, claudeCode, chatGPT Accou
 }
 
 // Resolve returns the agent's model. An agent without one uses the default of the settings
-// for that complexity. Without a default, it takes the connected accounts, and then the first
-// model installed in Ollama.
+// for that complexity. Without a default, it takes the connected accounts, with a lighter model
+// for what is simple, and then the first model installed in Ollama.
 func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity Complexity) (Selection, error) {
 	provider, model := agent.Provider, agent.Model
 	if provider == "" {
@@ -98,7 +100,7 @@ func (r *Resolver) Resolve(ctx context.Context, agent domain.Agent, complexity C
 	}
 	if provider == "" {
 		var err error
-		if provider, model, err = r.automaticModel(ctx); err != nil {
+		if provider, model, err = r.automaticModel(ctx, complexity); err != nil {
 			return Selection{}, err
 		}
 	}
@@ -148,7 +150,7 @@ func (r *Resolver) ResolveWeakestVision(ctx context.Context, agent domain.Agent)
 }
 
 // automaticModel prefers the accounts of the user. Ollama only answers when none is connected.
-func (r *Resolver) automaticModel(ctx context.Context) (provider, model string, err error) {
+func (r *Resolver) automaticModel(ctx context.Context, complexity Complexity) (provider, model string, err error) {
 	for _, option := range []struct {
 		provider string
 		account  Account
@@ -160,6 +162,12 @@ func (r *Resolver) automaticModel(ctx context.Context) (provider, model string, 
 		if failure != nil {
 			err = errors.Join(err, failure)
 		} else if model != "" {
+			if complexity == Simple {
+				// Without a lighter model, the default one still answers.
+				if light, failure := option.account.LightModel(ctx); failure == nil && light != "" {
+					model = light
+				}
+			}
 			return option.provider, model, nil
 		}
 	}

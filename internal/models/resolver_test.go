@@ -117,10 +117,35 @@ func TestGeminiListsOnlyConversationModels(t *testing.T) {
 type fakeAccount struct {
 	llm.Provider
 	model string
+	light string
 	err   error
 }
 
 func (a fakeAccount) DefaultModel(context.Context) (string, error) { return a.model, a.err }
+func (a fakeAccount) LightModel(context.Context) (string, error)   { return a.light, a.err }
+
+func TestAutomaticModelIsLighterForSimpleQuestions(t *testing.T) {
+	account := fakeAccount{model: "default", light: "haiku"}
+	chosen := domain.Settings{ComplexModel: domain.ModelChoice{Provider: ProviderClaudeCode, Model: "opus"}}
+	for _, test := range []struct {
+		account    fakeAccount
+		settings   domain.Settings
+		agent      domain.Agent
+		complexity Complexity
+		want       string
+	}{
+		{account, domain.Settings{}, domain.Agent{}, Simple, "haiku"},
+		{account, domain.Settings{}, domain.Agent{}, Complex, "default"},
+		{fakeAccount{model: "default"}, domain.Settings{}, domain.Agent{}, Simple, "default"},
+		{account, chosen, domain.Agent{}, Simple, "opus"},
+		{account, domain.Settings{}, domain.Agent{Provider: ProviderClaudeCode, Model: "sonnet"}, Simple, "sonnet"},
+	} {
+		selection, err := NewResolver(fixedSettings(test.settings), mapVault{}, test.account, nil, "http://127.0.0.1:0").Resolve(t.Context(), test.agent, test.complexity)
+		if err != nil || selection.Model != test.want {
+			t.Errorf("want %s, got %s, %v", test.want, selection.Model, err)
+		}
+	}
+}
 
 func TestAutomaticModelPrefersTheConnectedAccounts(t *testing.T) {
 	installed := `{"models":[]}`

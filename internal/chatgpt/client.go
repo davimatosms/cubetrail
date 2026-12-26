@@ -167,6 +167,18 @@ func (c *Client) DefaultModel(ctx context.Context) (string, error) {
 	return models[0].Name, nil
 }
 
+// LightModel returns the first small model of the plan, or an empty name when there is none.
+// shortcut: OpenAI marks its small models only by the name, change it if the list says so one day.
+func (c *Client) LightModel(ctx context.Context) (string, error) {
+	models, err := c.Models(ctx)
+	for _, model := range models {
+		if strings.Contains(model.Name, "mini") {
+			return model.Name, nil
+		}
+	}
+	return "", err
+}
+
 // StartLogin opens the browser and returns. The result shows up in Status.
 func (c *Client) StartLogin(otherAccount bool) error {
 	return c.signIn.Start(func(ctx context.Context) error { return c.login(ctx, otherAccount) })

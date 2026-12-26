@@ -118,6 +118,9 @@ func (c *Client) DefaultModel(ctx context.Context) (string, error) {
 	return "default", nil
 }
 
+// LightModel returns the model that spends the least of the plan.
+func (c *Client) LightModel(context.Context) (string, error) { return "haiku", nil }
+
 // StartLogin opens the official login, which happens entirely between the browser and
 // Claude Code. The result shows up in Status.
 func (c *Client) StartLogin() error {

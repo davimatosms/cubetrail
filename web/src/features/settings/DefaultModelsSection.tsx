@@ -9,7 +9,7 @@ export function DefaultModelsSection() {
   if (!settings) return null;
 
   return (
-    <CardSection title="Default models" note="Used by agents that don't have their own model. Automatic uses Claude Code first, then ChatGPT, then local models.">
+    <CardSection title="Default models" note="Used by agents that don't have their own model. Automatic uses Claude Code first, then ChatGPT, then local models. Simple questions get a lighter model of your plan, unless you choose one here.">
       <CardRow title="Simple tasks" description="Summaries and triage">
         <ModelSelect label="Model for simple tasks" emptyLabel="Automatic" value={settings.simple_model} onChange={(simple_model) => update.mutate({ simple_model })} className="w-52" />
       </CardRow>
