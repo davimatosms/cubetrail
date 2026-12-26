@@ -33,6 +33,17 @@ it("mostra a resposta enquanto é escrita e não a repete quando termina", async
   expect(screen.queryByText("Estou vendo")).not.toBeInTheDocument();
 });
 
+it("mostra os três pontos até a resposta começar", async () => {
+  const server = serverWithThread(true);
+  renderApp(server, "/agents/coder");
+  expect(await screen.findByTestId("thinking")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Thinking…");
+  server.emit("message.start", "t1", { message_id: "r1", agent_id: "coder", agent_slug: "coder" });
+  server.emit("message.delta", "t1", { message_id: "r1", chunk: "Estou vendo" });
+  expect(await screen.findByText("Estou vendo")).toBeInTheDocument();
+  expect(screen.queryByTestId("thinking")).not.toBeInTheDocument();
+});
+
 it("para a resposta em andamento", async () => {
   const server = serverWithThread(true);
   const user = renderApp(server, "/agents/coder");
@@ -109,7 +120,7 @@ it("envia arquivos escolhidos e avisa quando o modelo não abre imagens", async 
   expect(server.requests).toEqual([{ route: "POST /api/threads/t1/attachments", body: "tela.png" }]);
   await waitFor(() => expect(screen.queryByLabelText("Attached files")).not.toBeInTheDocument());
 
-  server.emit("message.created", "t1", buildMessage({ id: "m9", position: 9, role: "user", content: "", attachments: [{ id: "f1", name: "tela.png", media_type: "image/png", size: 3 }] }));
+  server.emit("message.created", "t1", buildMessage({ id: "sent", role: "user", content: "", attachments: [{ id: "f1", name: "tela.png", media_type: "image/png", size: 3 }] }));
   expect(await screen.findByRole("img", { name: "tela.png" })).toHaveAttribute("src", "/api/attachments/f1");
 });
 

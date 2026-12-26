@@ -35,3 +35,13 @@ it("mostra o arquivo criado também quando a ação passou por aprovação", () 
   });
   expect(items.at(-1)).toMatchObject({ type: "approval", attachments: [file] });
 });
+
+it("mostra que o agente pensa só enquanto nada mais indica isso", () => {
+  const types = (change: Partial<Parameters<typeof buildTimeline>[0]>) => buildTimeline({ ...source, isBusy: true, messages: [buildMessage({ role: "user", content: "Hi" })], ...change }).map(({ type }) => type);
+  expect(types({})).toEqual(["day", "message", "thinking"]);
+  expect(types({ draft: { messageId: "r1", agentId: "coder", text: "" } }).at(-1)).toBe("thinking");
+  expect(types({ draft: { messageId: "r1", agentId: "coder", text: "Oi" } })).not.toContain("thinking");
+  expect(types({ messages: [buildMessage({ tool_calls: [read] })] })).not.toContain("thinking");
+  expect(types({ approvals: [buildApproval()] })).not.toContain("thinking");
+  expect(types({ isBusy: false })).not.toContain("thinking");
+});

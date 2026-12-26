@@ -10,7 +10,8 @@ export type TimelineItem =
   | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
   | { type: "event"; id: string; text: string; isFailure: boolean }
   | { type: "toolActivity"; id: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
-  | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] };
+  | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] }
+  | { type: "thinking"; id: string };
 
 export interface TimelineSource {
   messages: Message[];
@@ -64,7 +65,13 @@ export function buildTimeline({ messages, approvals, draft, isBusy }: TimelineSo
     if (approval.status === "pending") items.push({ type: "approval", id: approval.id, approval });
   }
   if (draft?.text) items.push({ type: "message", id: draft.messageId, author: "agent", agentId: draft.agentId, text: draft.text, isWriting: true });
+  else if (isBusy && !items.some(isAlreadyShowingProgress)) items.push({ type: "thinking", id: "thinking" });
   return items;
+}
+
+/** Uma ferramenta em andamento tem o próprio sinal, e um pedido pendente espera a pessoa, não o agente. */
+function isAlreadyShowingProgress(item: TimelineItem): boolean {
+  return (item.type === "toolActivity" && item.status === "running") || (item.type === "approval" && item.approval.status === "pending");
 }
 
 /** Os modelos podem repetir o id de uma chamada, então o resultado pertence à última. */

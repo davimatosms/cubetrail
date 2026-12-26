@@ -8,6 +8,7 @@ import { ShownFile } from "./AttachmentPreview";
 import { MessageBubble } from "./MessageBubble";
 import { isPhone } from "../../domain/phone";
 import type { ReturnRequest } from "./ReturnDialog";
+import { ThinkingBubble } from "./ThinkingBubble";
 import { ToolActivityLine } from "./ToolActivityLine";
 
 interface TimelineEntryProps {
@@ -30,6 +31,8 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
     }
     case "event":
       return <p className={`self-center text-center text-[13px] wrap-anywhere ${item.isFailure ? "text-danger" : "text-ink-muted"}`}>{item.text}</p>;
+    case "thinking":
+      return <ThinkingBubble />;
     case "toolActivity":
       return (
         <>

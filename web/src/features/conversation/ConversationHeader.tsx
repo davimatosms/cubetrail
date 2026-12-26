@@ -5,10 +5,11 @@ interface ConversationHeaderProps {
   agent: Agent;
   isWaitingForUser: boolean;
   isBusy: boolean;
+  isThinking?: boolean;
 }
 
-export function ConversationHeader({ agent, isWaitingForUser, isBusy }: ConversationHeaderProps) {
-  const status = isWaitingForUser ? "Waiting for your answer" : isBusy ? "Working…" : agent.role;
+export function ConversationHeader({ agent, isWaitingForUser, isBusy, isThinking }: ConversationHeaderProps) {
+  const status = isWaitingForUser ? "Waiting for your answer" : isThinking ? "Thinking…" : isBusy ? "Working…" : agent.role;
   return (
     <header className="flex flex-col items-center px-4 pb-3 text-center">
       <Mascot agent={agent} size={76} />

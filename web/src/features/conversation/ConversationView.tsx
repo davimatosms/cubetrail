@@ -161,7 +161,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
 
   return (
     <>
-      <ConversationHeader agent={agent} isWaitingForUser={pendingApproval !== undefined} isBusy={thread.busy} />
+      <ConversationHeader agent={agent} isWaitingForUser={pendingApproval !== undefined} isBusy={thread.busy} isThinking={items.at(-1)?.type === "thinking"} />
       {messages.error && (
         <div className="px-4">
           <ErrorNotice error={messages.error} />
