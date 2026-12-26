@@ -12,6 +12,10 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 // Nem rola a tela, porque não a desenha. Devolve uma promessa, como o Chrome.
 Element.prototype.scrollIntoView ??= () => Promise.resolve();
 
+// Nem desenha: sem 3D, as telas usam o pinguim plano.
+HTMLCanvasElement.prototype.getContext = () => null;
+globalThis.matchMedia ??= () => Object.assign(new EventTarget(), { matches: false }) as MediaQueryList;
+
 // Sem desenho, nada muda de tamanho.
 globalThis.ResizeObserver ??= class {
   observe() {}

@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { buildMessage, buildThread, FakeError, FakeServer } from "../../test/fakeServer";
+import { buildAgent, buildMessage, buildThread, FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 
 function serverWithThread(busy = false) {
@@ -199,4 +199,16 @@ it("ramifica e abre a conversa nova com o texto", async () => {
   await user.click(screen.getByRole("button", { name: "Create conversation" }));
   expect(await screen.findAllByText("Tests (branch)")).not.toHaveLength(0);
   expect(screen.getByLabelText("Message Coder")).toHaveValue("Try this");
+});
+
+it("preenche o campo com a sugestão, sem enviar nem apagar o que já foi escrito", async () => {
+  const server = new FakeServer().on("GET /api/agents", { agents: [buildAgent("coder", "Coder", { role: "Writes the code" })] }).on("GET /api/threads", { threads: [] });
+  const user = renderApp(server, "/agents/coder/new-conversation");
+  await user.type(await screen.findByLabelText("Message Coder"), "Oi.");
+  await user.click(screen.getByRole("button", { name: /Find and fix a bug/ }));
+  expect(screen.getByLabelText("Message Coder")).toHaveValue("Oi.\nFind and fix this bug. What goes wrong: ");
+  await user.keyboard("o login");
+  expect(screen.getByLabelText("Message Coder")).toHaveValue("Oi.\nFind and fix this bug. What goes wrong: o login");
+  expect(server.commands).toEqual([]);
+  expect(server.requests).toEqual([]);
 });

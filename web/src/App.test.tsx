@@ -33,7 +33,7 @@ it("explica quando a sessão terminou", async () => {
 it("avisa quando perde a conexão", async () => {
   const server = new FakeServer();
   renderApp(server, "/agents/coder");
-  await screen.findByRole("heading", { level: 1, name: "Coder" });
+  await screen.findByRole("heading", { level: 1, name: "Hi, I'm Coder" });
   server.disconnect();
   expect(screen.getByText(/No connection to CubeTrail/)).toBeInTheDocument();
 });

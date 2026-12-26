@@ -1,5 +1,5 @@
 import { ArrowUp, Plus, Square } from "lucide-react";
-import { useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { useVision } from "../../api/attachments";
 import { isPhone } from "../../domain/phone";
 import type { Agent } from "../../domain/agent";
@@ -9,6 +9,8 @@ import { ChosenFile } from "./AttachmentPreview";
 interface MessageComposerProps {
   agent: Agent;
   initialDraft?: string;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
+  startsFocused?: boolean;
   files: File[];
   /** Por que algum arquivo escolhido ficou de fora. */
   fileProblem: string | null;
@@ -22,10 +24,17 @@ interface MessageComposerProps {
   onStop: () => void;
 }
 
-export function MessageComposer({ agent, initialDraft = "", files, fileProblem, onAttach, onRemoveFile, isBusy, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
+export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocused, files, fileProblem, onAttach, onRemoveFile, isBusy, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
   const [draft, setDraft] = useState(initialDraft);
   const [isSending, setIsSending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = inputRef?.current;
+    if (!startsFocused || !input) return;
+    input.focus();
+    // No fim, para a pessoa completar o texto.
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [inputRef, startsFocused]);
   const { data: vision } = useVision(agent.id, files.length > 0);
   const notice = fileProblem ?? describeBlindness(files, vision, agent.name);
   const hasContent = draft.trim() !== "" || files.length > 0;
@@ -100,6 +109,7 @@ export function MessageComposer({ agent, initialDraft = "", files, fileProblem, 
           </>
         )}
         <textarea
+          ref={inputRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}

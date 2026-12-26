@@ -20,6 +20,7 @@ import { ConversationHeader } from "./ConversationHeader";
 import { FileDropZone } from "./FileDropZone";
 import { MessageComposer } from "./MessageComposer";
 import { MessageQueue } from "./MessageQueue";
+import { NewConversation } from "./NewConversation";
 import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
 import { buildThreadPath } from "../../routes";
@@ -52,13 +53,19 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
   const planMode = usePlanMode(thread?.id);
   const { sendMessage, error: sendError } = useSendMessage(agent.id, thread, startsInPlanMode);
   const error = sendError ?? planMode.error;
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  /** O que a pessoa já escreveu continua no campo, antes da sugestão. */
+  function suggest(prompt: string) {
+    const typed = composerRef.current?.value.trim();
+    setDraft(({ version }) => ({ text: typed ? `${typed}\n${prompt}` : prompt, version: version + 1 }));
+  }
   const attach = (added: File[]) => setChosen(({ files }) => addFiles(files, added));
 
   return (
     <>
       <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-2xl bg-panel" onDrop={attach}>
         <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
-        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onPreview={(file) => { setOpenFiles([]); setPreview(file); }} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} />}
+        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onPreview={(file) => { setOpenFiles([]); setPreview(file); }} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} onSuggest={suggest} />}
         {error !== null && (
           <div className="px-4 pt-2">
             <ErrorNotice error={error} />
@@ -71,6 +78,8 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         {thread && <MessageQueue key={thread.id} thread={thread} />}
         <MessageComposer
           key={draft.version}
+          inputRef={composerRef}
+          startsFocused={draft.version > 0}
           initialDraft={draft.text}
           agent={agent}
           files={chosen.files}
@@ -110,15 +119,6 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
 /** Texto que veio de outra conversa. Fica no histórico do navegador, então recarregar a página não o perde. */
 function useStartingDraft(): string {
   return (useLocation().state as { draft?: string } | null)?.draft ?? "";
-}
-
-function NewConversation({ agent }: { agent: Agent }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center">
-      <ConversationHeader agent={agent} state="idle" />
-      <p className="px-4 text-center text-ink-muted">What are we going to do?</p>
-    </div>
-  );
 }
 
 interface ThreadTimelineProps {
