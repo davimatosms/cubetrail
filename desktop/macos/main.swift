@@ -77,6 +77,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var webView: WKWebView!
     private var serverPort: Int?
     private var statusItem: NSStatusItem!
+    private var island: Island?
     private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -192,6 +193,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let address = action.request.url { openInBrowser(address) }
         return nil
+    }
+
+    /// The first page signs this app in, and only then can the island open its own.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard island == nil, let serverPort, let address = URL(string: "http://127.0.0.1:\(serverPort)/island") else { return }
+        island = Island(address: address, isAppInFront: { [weak self] in NSApp.isActive && self?.window.isVisible == true }, onOpen: { [weak self] path in
+            self?.showWindow()
+            self?.webView.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('cubetrail:open', { detail: path }))", arguments: ["path": path], in: nil, in: .page)
+        })
     }
 
     private func openInBrowser(_ address: URL) {

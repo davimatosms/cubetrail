@@ -1,0 +1,62 @@
+:root:has(.island),
+:root:has(.island) body {
+  overflow: hidden;
+  background: transparent;
+}
+
+.island-shape {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  background: #000;
+}
+
+/* As curvas que ligam a ilha ao topo da tela. */
+.island-shape::before,
+.island-shape::after {
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  content: "";
+}
+.island-shape::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 100%, transparent 7.5px, #000 8px);
+}
+.island-shape::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 100%, transparent 7.5px, #000 8px);
+}
+
+.island-open {
+  animation: island-open 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes island-open {
+  from {
+    clip-path: inset(0 -8px 70% -8px round 0 0 26px 26px);
+  }
+  to {
+    clip-path: inset(0 -8px 0 -8px round 0 0 26px 26px);
+  }
+}
+
+.island-dots circle {
+  animation: island-dots 1.2s infinite;
+}
+.island-dots circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.island-dots circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes island-dots {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+  }
+  30% {
+    opacity: 1;
+  }
+}

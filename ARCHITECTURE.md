@@ -341,3 +341,10 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 **Entrada e saída.** `enterAndLeave.ts` anima mensagens, painéis de arquivo, menus e diálogos. Na saída, uma cópia inerte faz o movimento, porque o React já tirou o original. O histórico de uma conversa abre parado.
 
 **Entrega entre agentes.** O cartão é montado na interface, a partir dos avisos com `linked_thread_id`. O servidor não guarda nada a mais.
+
+**A ilha em volta da câmera.** Só existe no app do Mac. `desktop/macos/island.swift` abre uma segunda janela, por cima de qualquer app, com a rota `/island` da mesma interface e da mesma sessão. A página decide o que mostrar e o tamanho. O Swift informa a largura da câmera, se o CubeTrail está à frente e se o mouse está em cima, e abre a conversa escolhida na janela principal.
+
+- A janela nunca recebe o teclado e tem o tamanho exato do desenho, para não cobrir cliques de outros apps.
+- Responder por ali usa a mesma rota de aprovação do app. Só dá para responder ao pedido que cabe inteiro na ilha (`canAnswerOnIsland`): planos, perguntas, textos longos e pedidos com aviso do revisor só têm o botão de abrir.
+- Os botões ficam travados por meio segundo, porque a ilha pode abrir embaixo do mouse.
+- `settings.updated` avisa as duas janelas quando um ajuste muda.

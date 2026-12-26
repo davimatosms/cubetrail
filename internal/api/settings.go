@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/workspace"
 )
 
@@ -18,6 +19,7 @@ type settingsRequest struct {
 	ToolOutputLimit *int                         `json:"tool_output_limit"`
 	Notifications   *domain.NotificationSettings `json:"notifications"`
 	Animations      *bool                        `json:"animations"`
+	Island          *bool                        `json:"island"`
 }
 
 func (s *Server) registerSettingsRoutes() {
@@ -56,11 +58,14 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request) error {
 		setIfPresent(&settings.ToolOutputLimit, request.ToolOutputLimit)
 		setIfPresent(&settings.Notifications, request.Notifications)
 		setIfPresent(&settings.Animations, request.Animations)
+		setIfPresent(&settings.Island, request.Island)
 		return settings.Validate()
 	})
 	if err != nil {
 		return err
 	}
+	// The Mac app shows the interface in two windows.
+	s.hub.Publish(events.Event{Type: events.SettingsUpdated, Payload: struct{}{}})
 	writeJSON(w, http.StatusOK, settings)
 	return nil
 }

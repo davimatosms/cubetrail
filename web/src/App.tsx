@@ -4,6 +4,7 @@ import { ActionLogPage } from "./features/activity/ActionLogPage";
 import { ActivityPage } from "./features/activity/ActivityPage";
 import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
 import { ConversationPage } from "./features/conversation/ConversationPage";
+import { IslandPage } from "./features/island/IslandPage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { PairPage } from "./features/pairing/PairPage";
@@ -19,6 +20,7 @@ export function App() {
     <Routes>
       <Route path={ROUTES.onboarding} element={<OnboardingPage />} />
       <Route path={ROUTES.pair} element={<PairPage />} />
+      <Route path={ROUTES.island} element={<IslandPage />} />
       <Route element={<AppLayout />}>
         <Route path={ROUTES.agent} element={<ConversationPage />} />
         <Route path={ROUTES.thread} element={<ConversationPage />} />

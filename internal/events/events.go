@@ -36,6 +36,7 @@ const (
 	ScheduleRun       Type = "schedule.run"
 	ScheduleCreated   Type = "schedule.created" // By an agent, after the user confirmed.
 	PagesUpdated      Type = "pages.updated"
+	SettingsUpdated   Type = "settings.updated"
 	AgentError        Type = "agent.error"
 	CommandError      Type = "command.error"
 )

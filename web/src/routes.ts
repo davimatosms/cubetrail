@@ -13,6 +13,8 @@ export const ROUTES = {
   settings: "/settings",
   onboarding: "/welcome",
   pair: "/pair",
+  /** A segunda janela do app do Mac, em volta da câmera. */
+  island: "/island",
 } as const;
 
 export function buildAgentPath(agentId: string): string {

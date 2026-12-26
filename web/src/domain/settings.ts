@@ -17,5 +17,7 @@ export interface Settings {
   tool_output_limit: number;
   notifications: NotificationSettings;
   animations: boolean;
+  /** No app do Mac, mostra em volta da câmera quem está trabalhando. */
+  island: boolean;
   onboarding_done: boolean;
 }

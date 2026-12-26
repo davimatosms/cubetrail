@@ -10,6 +10,7 @@ import { Button } from "../shared/ui/Button";
 import { EmptyState } from "../shared/feedback/Notice";
 import { SearchDialog } from "./SearchDialog";
 import { Sidebar } from "./Sidebar";
+import { useOpenFromMac } from "./useOpenFromMac";
 import { useShortcuts } from "./useShortcuts";
 
 export function AppLayout() {
@@ -21,6 +22,7 @@ export function AppLayout() {
   useEffect(() => {
     document.documentElement.dataset.animations = hasAnimations ? "on" : "off";
   }, [hasAnimations]);
+  useOpenFromMac();
   useShortcuts(agents.data ?? [], () => setIsSearching(true));
 
   if (hasErrorCode(agents.error, "unauthenticated")) {

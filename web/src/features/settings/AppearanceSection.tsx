@@ -13,6 +13,9 @@ export function AppearanceSection() {
       <CardRow title="Animations" description="Penguins move and screens change smoothly. Reduce Motion on your Mac always turns this off.">
         <Switch label="Animations" isOn={settings.animations} disabled={update.isPending} onChange={(animations) => update.mutate({ animations })} />
       </CardRow>
+      <CardRow title="Around the camera" description="In the Mac app, agents at work show up next to the camera, over any app.">
+        <Switch label="Around the camera" isOn={settings.island} disabled={update.isPending} onChange={(island) => update.mutate({ island })} />
+      </CardRow>
       {update.error && (
         <div className="py-3">
           <ErrorNotice error={update.error} />

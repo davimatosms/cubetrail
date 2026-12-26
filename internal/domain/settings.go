@@ -34,6 +34,7 @@ type Settings struct {
 	ToolOutputLimit int                  `json:"tool_output_limit"` // In characters.
 	Notifications   NotificationSettings `json:"notifications"`
 	Animations      bool                 `json:"animations"`
+	Island          bool                 `json:"island"` // Agents at work around the camera of the Mac.
 	OnboardingDone  bool                 `json:"onboarding_done"`
 }
 
@@ -45,6 +46,7 @@ func DefaultSettings() Settings {
 		ToolOutputLimit: 4_000,
 		Notifications:   NotificationSettings{NeedsApproval: true, Failure: true, ScheduleDone: true},
 		Animations:      true,
+		Island:          true,
 	}
 }
 
