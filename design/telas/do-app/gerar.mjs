@@ -54,7 +54,7 @@ async function abreAba() {
     if (exceptionDetails) throw new Error(JSON.stringify(exceptionDetails).slice(0, 500));
     return result.value;
   };
-  return { manda, js, fecha: () => manda("Page.close") };
+  return { manda, js, fecha: () => void manda("Page.close") }; // a aba pode fechar antes de responder
 }
 
 /** Roda na página: relógio parado, respostas prontas e uma conexão ao vivo que não envia nada. */
@@ -234,6 +234,7 @@ async function desenha() {
     }
     if (elemento.tagName === "SUMMARY" && s.display === "list-item") dentro.push(`<path id="${nome("triangle")}" d="M${n(b.left + 1)} ${n(b.top + b.height / 2 - 4)}l7 4l-7 4Z" fill="${cor(s.color).hex}"/>`);
     if (elemento.tagName === "LI" && s.display === "list-item" && s.listStyleType === "disc") dentro.push(`<circle id="${nome("bullet")}" cx="${n(b.left - 12)}" cy="${n(b.top + parseFloat(s.lineHeight) / 2)}" r="2.5" fill="${cor(s.color).hex}"/>`);
+    if (elemento.tagName === "LI" && s.display === "list-item" && s.listStyleType === "decimal") dentro.push(`<text id="${nome("number")}" x="${n(b.left - 5)}" y="${n(b.top + parseFloat(s.lineHeight) / 2 + parseFloat(s.fontSize) * 0.36)}" font-family="Inter" font-size="${n(parseFloat(s.fontSize))}" fill="${cor(s.color).hex}" text-anchor="end">${[...elemento.parentElement.children].indexOf(elemento) + 1}.</text>`);
     for (const filho of elemento.childNodes) {
       if (filho.nodeType === 1) visita(filho, dentro);
       else if (filho.nodeType === 3 && filho.data.trim()) escreve(filho, elemento, dentro);

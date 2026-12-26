@@ -20,6 +20,11 @@ const conversaCoder = [
 ];
 
 export const CENAS = [
+  ["14-penguins", "/agents/coder/new-conversation", {}, [["monta", String(() => {
+    const time = [["Personal agent", { color: "ice", accessory: "bowtie" }], ...Object.values(EQUIPE).map((agente) => [agente.name, agente])];
+    folha("Penguins", "The ones each template starts with. Color and accessory can change at any time.",
+      `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px">${time.map(([nome, agente]) => `<div style="background:#0e0e0e;border-radius:20px;padding:26px 14px;display:flex;flex-direction:column;align-items:center">${corpo3d(agente, "idle", 230)}<h2 style="font-size:18px;font-weight:600;margin:18px 0 16px">${nome}</h2><div style="display:flex;gap:16px;align-items:center">${pinguim(agente, "idle", 76)}${pinguim(agente, "idle", 38)}</div></div>`).join("")}</div>`);
+  })], ["inteira"]]],
   ["27-1-penguin-states", "/agents/coder/new-conversation", {}, [["monta", String(() => {
     const linhas = [["waiting", "Needs you", "An approval or a question is open", "Leans in and waves every 4 seconds"], ["error", "Had a problem", "The last answer failed", "Looks down, shakes its head once"], ["working", "Working", "A tool is running", "Looks at the task, sways lightly"], ["thinking", "Thinking", "The model has not answered yet", "Looks up and around"], ["done", "Just finished", "The answer has just arrived", "One hop and happy eyes, then rests"], ["idle", "Resting", "Nothing is happening", "Blinks now and then"]];
     const time = Object.values(EQUIPE);
