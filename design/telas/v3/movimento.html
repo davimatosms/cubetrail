@@ -19,6 +19,14 @@
   .cartao { background: #181818; border: 1px solid #333; border-radius: 20px; padding: 16px; width: 400px; }
   .painel { position: absolute; inset: 0 0 0 auto; width: 320px; background: #181818; padding: 20px; box-sizing: border-box; }
 
+  #campo { position: relative; } #campo canvas, #estudio canvas { display: block; } #campo canvas { border-radius: 20px; }
+  #campo::after { content: ""; position: absolute; inset: 55% 0 0; border-radius: 0 0 20px 20px; background: linear-gradient(transparent, rgba(14, 22, 62, 0.78)); }
+  #nomes { position: absolute; inset: 0; z-index: 1; } #nomes a { cursor: pointer; }
+  .com-movimento .ilha { animation: nasce 320ms cubic-bezier(0.2, 1.2, 0.4, 1); transform-origin: 50% 0; }
+  .com-movimento .pontos circle { animation: ponto 1.2s infinite; } .pontos circle:nth-child(2) { animation-delay: 0.16s !important; } .pontos circle:nth-child(3) { animation-delay: 0.32s !important; }
+  @keyframes nasce { from { transform: scale(0.6, 0.7); opacity: 0; } }
+  @keyframes ponto { 40% { transform: translateY(-2px); } 80%, 100% { transform: none; } }
+
   /* Movimento. Só transform e opacity, para a placa de vídeo cuidar de tudo. */
   .cabeca, .olhos, .asa, .corpo-inteiro, .ideia { transform-box: view-box; transform-origin: 512px 620px; }
   .com-movimento .olho { animation: pisca 5s infinite; }
@@ -54,35 +62,70 @@
   @keyframes desliza { from { transform: translateX(24px); opacity: 0; } }
 </style>
 <main>
-  <div class="linha" style="justify-content:space-between"><div><h1>O pinguim em movimento</h1><p>Proposta do V3-01. As telas paradas estão no FigCraft.</p></div><button id="liga" aria-pressed="true">Animações ligadas</button></div>
-  <h2>Os seis estados</h2><div class="cartoes" id="estados"></div>
-  <h2>Experimente</h2>
-  <div class="palco"><div class="linha" style="gap:50px;min-height:230px;align-items:flex-end" id="palco"></div><div class="linha" id="escolhas"></div></div>
-  <h2>O acampamento, com a equipe mudando de estado</h2><div id="campo"></div>
+  <div class="linha" style="justify-content:space-between"><div><h1>O pinguim em movimento</h1><p>Proposta do V3-01, agora em 3D. As telas paradas estão no FigCraft.</p></div><button id="liga"></button></div>
+  <h2>O acampamento</h2><div id="campo"><div id="nomes"></div></div><p>A equipe muda de estado sozinha. Clique em um pinguim para mudar o dele.</p>
+  <h2>Um de cada vez</h2><div class="palco"><div id="estudio"></div><div class="linha" id="escolhas"></div><div class="linha" id="cores"></div><div class="linha" id="acessorios"></div></div>
+  <h2>A ilha em volta da câmera do Mac</h2><div id="mac"></div><div class="linha" style="margin-top:14px" id="ilhas"></div>
+  <h2>O ícone, na lista e na conversa</h2><div class="cartoes" id="icones"></div>
   <h2>Conversa</h2><div class="conversa" id="conversa"></div><div class="linha" style="margin-top:14px"><button id="mensagem">Nova mensagem</button><button id="aprovacao">Pedido de aprovação</button><button id="painel">Painel lateral</button><button id="limpa">Limpar</button></div>
 </main>
-<script src="pinguim.js"></script>
+<script src="3d/cubetrail3d.js"></script><script src="pinguim.js"></script><script src="retratos.js"></script><script src="ilha.js"></script>
 <script>
   const el = (id) => document.getElementById(id), time = Object.values(EQUIPE);
-  const NOMES = { waiting: "Esperando você", error: "Erro", working: "Trabalhando", thinking: "Pensando", done: "Terminou", idle: "Parado" };
-  const calmo = matchMedia("(prefers-reduced-motion: reduce)");
-  let ligado = !calmo.matches;
-  const mostra = () => { document.body.classList.toggle("com-movimento", ligado); el("liga").setAttribute("aria-pressed", ligado); el("liga").textContent = ligado ? "Animações ligadas" : "Animações desligadas"; };
+  const NOMES = { waiting: "Esperando você", error: "Erro", working: "Trabalhando", thinking: "Pensando", done: "Terminou", idle: "Parado" }, ESTADOS = Object.keys(NOMES);
+  let ligado = !matchMedia("(prefers-reduced-motion: reduce)").matches, sujo = true;
+  const mostra = () => { document.body.classList.toggle("com-movimento", ligado); el("liga").setAttribute("aria-pressed", ligado); el("liga").textContent = ligado ? "Animações ligadas" : "Animações desligadas"; sujo = true; };
   el("liga").onclick = () => { ligado = !ligado; mostra(); };
   document.addEventListener("visibilitychange", () => document.body.classList.toggle("janela-escondida", document.hidden));
-  el("estados").innerHTML = Object.keys(NOMES).map((e, i) => `<div>${pinguim(time[i % 4], e, 120)}${pinguim(time[i % 4], e, 38)}<b>${NOMES[e]}</b></div>`).join("");
-  const escolhe = (e) => { el("palco").innerHTML = pinguim(EQUIPE.coder, e, 180) + corpo(EQUIPE.coder, e, 220); [...el("escolhas").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.e === e)); };
-  el("escolhas").innerHTML = Object.keys(NOMES).map((e) => `<button data-e="${e}">${NOMES[e]}</button>`).join("");
-  el("escolhas").onclick = ({ target }) => target.dataset.e && escolhe(target.dataset.e);
-  const CENAS = [["thinking", "idle", "idle", "idle"], ["done", "working", "idle", "idle"], ["idle", "waiting", "idle", "idle"], ["idle", "done", "thinking", "idle"], ["idle", "idle", "done", "working"], ["idle", "idle", "idle", "error"]];
+  const marca = (id, valor) => [...el(id).children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === valor));
+  const botoes = (id, lista, escolhe) => { el(id).innerHTML = lista.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join(""); el(id).onclick = ({ target }) => { const v = target.closest("button")?.dataset.v; if (v) { marca(id, v); escolhe(v); sujo = true; } }; };
+
+  // Acampamento
+  const LARG = 1176, ALT = 400, CENAS = [["thinking", "idle", "idle", "idle"], ["done", "working", "idle", "idle"], ["idle", "waiting", "idle", "thinking"], ["idle", "done", "thinking", "working"], ["idle", "idle", "done", "working"], ["idle", "idle", "idle", "error"]];
+  const equipe = time.map((a, i) => ({ ...a, state: CENAS[0][i] })), campo = CubeTrail3D.acampamento(LARG, ALT, equipe), pes = alinha(campo.pes());
+  let agora = 0;
+  el("campo").prepend(campo.tela);
+  const muda = (i, estado) => { equipe[i].state = estado; campo.time[i].muda(estado, agora); el("nomes").innerHTML = etiquetas(equipe, pes, LARG, false); sujo = true; };
+  equipe.forEach((a, i) => muda(i, a.state));
   let cena = 0;
-  const campo = () => { el("campo").innerHTML = acampamento(1176, 250, time.map((a, i) => ({ ...a, state: CENAS[cena % CENAS.length][i] }))); cena++; };
-  setInterval(() => document.hidden || campo(), 4000);
+  setInterval(() => { if (document.hidden || !ligado) return; cena++; CENAS[cena % CENAS.length].forEach((e, i) => e !== equipe[i].state && muda(i, e)); }, 5000);
+  el("campo").onclick = ({ clientX }) => { const x = clientX - el("campo").getBoundingClientRect().left, i = pes.map(([p]) => Math.abs(p - x)).reduce((m, d, k, l) => (d < l[m] ? k : m), 0); muda(i, ESTADOS[(ESTADOS.indexOf(equipe[i].state) + 1) % 6]); };
+
+  // Estúdio
+  const estudio = CubeTrail3D.retrato(420, 420), escolha = { color: "blue", accessory: "headphones", estado: "waiting" };
+  let modelo;
+  const veste = () => { modelo = estudio.monta(escolha, escolha.estado); };
+  el("estudio").append(estudio.tela); veste();
+  botoes("escolhas", Object.entries(NOMES), (e) => { escolha.estado = e; modelo.muda(e, agora); });
+  botoes("cores", Object.keys(CubeTrail3D.CORES).map((c) => [c, `<span style="display:block;width:22px;height:20px;border-radius:10px;background:${CubeTrail3D.CORES[c][0]}"></span>`]), (c) => { escolha.color = c; veste(); });
+  botoes("acessorios", [["none", "Nenhum"], ["beret", "Boina"], ["headphones", "Fone"], ["glasses", "Óculos"], ["hardhat", "Capacete"], ["gradcap", "Formatura"], ["bowtie", "Gravata"]], (a) => { escolha.accessory = a; veste(); });
+  marca("escolhas", "waiting"); marca("cores", "blue"); marca("acessorios", "headphones");
+
+  // Ilha
+  const FOTOS = { waiting: rosto3d(EQUIPE.coder, "waiting", 76), done: rosto3d(EQUIPE.coder, "done", 76) };
+  const ilha = (v) => { el("mac").innerHTML = topoDoMac(270, v === "nada" ? "" : ILHA[v] ? ilhaFechada(v) : ilhaAberta(v, v === "waiting" ? FOTOS.waiting : FOTOS.done)); };
+  botoes("ilhas", [["thinking", "Pensando"], ["working", "Trabalhando"], ["team", "Vários agentes"], ["waiting", "Precisa de você"], ["list", "Mouse em cima"], ["done", "Terminou"], ["answer", "Resposta"], ["nada", "Ninguém trabalhando"]], ilha);
+  marca("ilhas", "thinking"); ilha("thinking");
+
+  // Só desenha o que está na tela, a no máximo 30 quadros por segundo.
+  const naTela = new Map();
+  const olho = new IntersectionObserver((l) => l.forEach((e) => { naTela.set(e.target, e.isIntersecting); sujo = true; })); [campo.tela, estudio.tela].forEach((t) => olho.observe(t));
+  let ultimo = 0;
+  function quadro(ms) {
+    requestAnimationFrame(quadro);
+    if (ms - ultimo < 32 || (!ligado && !sujo)) return;
+    const dt = ligado ? Math.min(0.1, (ms - ultimo) / 1000) : Infinity; ultimo = ms; if (ligado) agora += dt; sujo = false;
+    if (naTela.get(campo.tela) !== false) campo.desenha(agora, dt);
+    if (naTela.get(estudio.tela) !== false) modelo.desenha(agora, dt);
+  }
+  requestAnimationFrame(quadro);
+
+  el("icones").innerHTML = ESTADOS.map((e, i) => `<div>${pinguim(time[i % 4], e, 120)}${pinguim(time[i % 4], e, 38)}<b>${NOMES[e]}</b></div>`).join("");
   const poe = (html) => el("conversa").insertAdjacentHTML("beforeend", html);
   let vez = 0;
   el("mensagem").onclick = () => poe(vez++ % 2 ? `<div class="balao novo">Certo. Vou ler o projeto primeiro.</div>` : `<div class="balao meu novo">Rode os testes e corrija o que quebrar.</div>`);
   el("aprovacao").onclick = () => poe(`<div class="linha" style="align-items:flex-start;flex-wrap:nowrap">${pinguim(EQUIPE.coder, "waiting", 44)}<div class="cartao novo"><b>Posso mudar guard.go?</b><p>8 linhas a mais, 1 a menos</p></div></div>`);
   el("painel").onclick = () => { const aberto = el("conversa").querySelector(".painel"); aberto ? aberto.remove() : poe(`<div class="painel"><b>guard.go</b><p>A mudança aparece aqui.</p></div>`); };
   el("limpa").onclick = () => (el("conversa").innerHTML = "");
-  mostra(); escolhe("waiting"); campo(); el("mensagem").click(); el("mensagem").click(); el("aprovacao").click();
+  mostra(); el("mensagem").click(); el("mensagem").click(); el("aprovacao").click();
 </script>

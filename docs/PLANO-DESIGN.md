@@ -22,7 +22,7 @@ Hoje o app só anima os três pontos de "pensando", o ícone de carregamento, o 
 3. **O texto continua.** O pinguim reforça o estado, mas nunca é a única forma de saber dele.
 4. **A identidade fica.** Fundo preto. Laranja só para "esperando por você" e avisos. Azul para novidade.
 5. **Dá para desligar.** O app respeita "Reduzir movimento" do Mac e tem um ajuste próprio.
-6. **Leve.** SVG e CSS, sem biblioteca de animação nem 3D dentro do app. Só `transform` e `opacity` se movem. Tudo para quando a janela está escondida.
+6. **Leve.** O ícone e a interface usam SVG e CSS, e só `transform` e `opacity` se movem. O pinguim de corpo inteiro é 3D (`three`), carregado só nas telas que o mostram, a no máximo 30 quadros por segundo. Tudo para quando a janela está escondida ou a cena sai da tela. Sem placa de vídeo disponível, aparece uma imagem parada.
 7. **Rápido.** Transições de interface duram de 120 a 240 ms e nunca atrasam um clique.
 
 ## 3. Os estados do pinguim
@@ -65,10 +65,11 @@ Cada item entrega algo que se vê no app e pode ser revisado sozinho.
 
 | Item | O que é | Pronto quando | Depende de |
 |---|---|---|---|
-| V3-10 | O acampamento | O topo de Activity mostra a equipe de corpo inteiro na neve, cada um no seu estado. Clicar abre a conversa. Funciona com 1 e com 12 agentes | V3-03 |
+| V3-10 | O acampamento | O topo de Activity mostra a equipe em 3D na neve, em volta da fogueira, cada um no seu estado. Clicar abre a conversa. Funciona com 1 e com 12 agentes | V3-03 |
 | V3-11 | Primeiro uso | As quatro etapas têm o pinguim como guia, e o agente criado ganha uma chegada própria | V3-02 |
 | V3-12 | Criar agente interativo | O pinguim segue o cursor e reage à troca de cor e de acessório | V3-02 |
 | V3-13 | Telas vazias | Scheduled, Library, Plugins, Activity e a busca sem resultado têm uma cena própria e uma ação clara | V3-02 |
+| V3-16 | A ilha em volta da câmera | No Mac, enquanto um agente trabalha, o rosto dele fica à esquerda da câmera e o que ele faz fica à direita, por cima de qualquer app. Abre com o mouse e quando o agente precisa da pessoa, sem tomar o teclado. Aprovar por ali segue as mesmas regras de segurança do app. Dá para desligar em Settings | V3-02 |
 
 ### Onda 4: acabamento
 
@@ -80,7 +81,6 @@ Cada item entrega algo que se vê no app e pode ser revisado sozinho.
 ## 5. O que fica de fora
 
 - **Sons:** cansam em uso diário. Podem voltar se alguém pedir.
-- **3D dentro do app:** pesa na bateria. As imagens do site bastam para o acampamento.
 - **Pontos, níveis e prêmios:** não ajudam a trabalhar.
 - **Tela inicial:** o app continua abrindo direto nos agentes.
 
