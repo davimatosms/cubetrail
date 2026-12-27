@@ -1,7 +1,7 @@
 const FREED = ["Reading and changing project files", "Terminal commands in the project", "Connected apps, including sending and changing things", "Web pages and searches"];
 
 const STILL_ASKS = [
-  "Commands that delete files or need an administrator",
+  "Common delete commands, such as rm, and administrator commands",
   "Pushing to GitHub",
   "Changes outside the project",
   "Files with passwords or keys",
@@ -33,5 +33,5 @@ function List({ title, items }: { title: string; items: string[] }) {
 }
 
 export function FullAccessWarning() {
-  return <p className="text-detail text-attention">A page or a file can try to trick the agent, and you only find out afterwards. Turn it on only for work you can undo.</p>;
+  return <p className="text-detail text-attention">A page or a file can try to trick the agent, and you only find out afterwards. It can still delete or overwrite project files in other ways. Turn it on only for work you can undo.</p>;
 }

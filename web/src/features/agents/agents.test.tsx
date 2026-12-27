@@ -108,6 +108,8 @@ it("liga a permissão total só depois de confirmar", async () => {
 
   await user.click(fullAccess);
   const dialog = screen.getByRole("dialog", { name: "Give this agent full access?" });
+  expect(dialog).toHaveTextContent("Common delete commands, such as rm, and administrator commands");
+  expect(dialog).toHaveTextContent("It can still delete or overwrite project files in other ways.");
   expect(within(dialog).getByText("Pushing to GitHub")).toBeInTheDocument();
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(fullAccess).not.toBeChecked();
