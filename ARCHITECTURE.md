@@ -107,6 +107,8 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
    * Arquitetura, debugging complexo e revisão final -> modelo frontier.
    * Sem escolha da pessoa, a conta conectada decide: pergunta simples vai para o modelo leve (`haiku` no Claude Code, o primeiro `mini` no ChatGPT) e o resto para o modelo do plano. O que a pessoa escolheu em Settings ou no agente vale sempre.
 5. **Guardrails Anti-Loop (`internal/orchestrator/guard.go`):**
+   * Quando um colega termina, falha ou devolve a tarefa, quem pediu recebe o resultado e continua sozinho (`delegation.go`). Com várias tarefas, continua depois da última. Se quem pediu estiver ocupado, o resultado espera.
+   * Se a pessoa para o colega ou fecha o app, ninguém continua sozinho. A tarefa fica em `pending_tasks`, e o resultado volta quando a pessoa continuar a conversa do colega.
    * `max_steps_per_turn`: padrão `8` (impede loops infinitos de tool calling).
    * `turn_token_budget`: padrão `200.000` por tarefa, com os tokens do cache, somando delegações e subtarefas. Ao chegar nele, a tarefa inicia uma nova contagem e continua sozinha, até 10 vezes. Depois disso, para e avisa o usuário no chat. Continuar não renova os passos, e uma tarefa agendada com limite próprio para nele, porque roda sem ninguém olhando.
 
@@ -120,6 +122,7 @@ O esquema está em `internal/memory/migrations/`, a única fonte. Cada arquivo r
 |---|---|
 | `agents` | Identidade, modelo, permissões, limites e aparência. `SOUL.md` e `MEMORY.md` ficam em `agents/<slug>/`, na pasta de dados |
 | `threads` e `messages` | Conversas, resumo do histórico antigo e o estado que o provedor pede de volta (`provider_state`) |
+| `pending_tasks` | Tarefa passada a um colega cujo resultado ainda não voltou para quem pediu |
 | `approvals` | Pedidos de aprovação e a decisão |
 | `settings` | Uma linha com as preferências |
 | `worktrees` | Cópias isoladas. Não somem junto com a conversa, para que nenhuma pasta fique esquecida no disco |

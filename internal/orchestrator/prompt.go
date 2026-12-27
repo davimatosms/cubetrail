@@ -118,8 +118,10 @@ func historyPrompt(input promptInput) []llm.Message {
 		switch {
 		case message.Role == domain.RoleUser:
 			prompt = append(prompt, userPrompt(message, input.Attached))
+		case message.Role == domain.RoleEvent && message.Status == domain.StatusFailed && message.LinkedThreadID != "":
+			prompt = append(prompt, llm.Message{Role: llm.RoleUser, Content: "[CubeTrail]: " + message.Content + ". Tell the user, and go on only with what does not depend on it."})
 		case message.Role != domain.RoleAgent:
-			// Events are for the user, and tool results are added next to their calls.
+			// Other events are for the user, and tool results are added next to their calls.
 		case message.AgentID != input.Agent.ID:
 			if message.Content != "" {
 				name := cmp.Or(names[message.AgentID], "Removed agent")

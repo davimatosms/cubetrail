@@ -86,6 +86,6 @@ func teamPrompt(self domain.Agent, team []domain.Agent) string {
 	}
 	return "# Your team\n\n" + text.String() +
 		"\nTo hand over a task, end your answer with a line that starts with the mention, like \"@name do this\". " +
-		"The colleague works in another conversation and sees nothing of this one, so write everything needed. The result comes back here. " +
+		"The colleague works in another conversation and sees nothing of this one, so write everything needed. The result comes back here, and then you go on with the work. " +
 		"Only hand over tasks that fit the other agent's role and that the user asked for. When the work is finished, do not mention anyone."
 }

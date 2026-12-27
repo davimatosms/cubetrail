@@ -62,6 +62,9 @@ func TestTaskRunsInTheConversationOfTheColleagueAndTheResultComesBack(t *testing
 		order = append(order, name)
 		switch name {
 		case "Coder":
+			if lastPrompt(request) != "corrija o login" {
+				return llm.Response{Text: "Terminei"}, nil
+			}
 			return llm.Response{Text: "Vou pedir.\n@devops rode os testes\n@reviewer revise"}, nil
 		case "DevOps":
 			var prompt strings.Builder
@@ -82,12 +85,12 @@ func TestTaskRunsInTheConversationOfTheColleagueAndTheResultComesBack(t *testing
 			t.Fatal(err)
 		}
 	}
-	if got := strings.Join(order, " "); got != "Coder DevOps Reviewer Coder DevOps Reviewer" {
+	if got := strings.Join(order, " "); got != "Coder DevOps Reviewer Coder Coder DevOps Reviewer Coder" {
 		t.Errorf("wrong order: %s", got)
 	}
 	once := "user : corrija o login\nagent coder: Vou pedir.\n@devops rode os testes\n@reviewer revise\n" +
 		"event coder: Coder handed a task to DevOps\nevent devops: DevOps finished the task\nagent devops: 12 passaram\n" +
-		"event coder: Coder handed a task to Reviewer\nevent revisor: Reviewer finished the task\nagent revisor: Sem problemas"
+		"event coder: Coder handed a task to Reviewer\nevent revisor: Reviewer finished the task\nagent revisor: Sem problemas\nagent coder: Terminei"
 	if got := f.describeThread(t, f.thread.ID); got != once+"\n"+once {
 		t.Errorf("conversation that asked:\n%s", got)
 	}
@@ -110,15 +113,18 @@ func TestTaskRunsInTheConversationOfTheColleagueAndTheResultComesBack(t *testing
 
 func TestFailedTaskIsReportedAndStopsTheNextOnes(t *testing.T) {
 	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
-		if speaker(request) == "Coder" {
+		if lastPrompt(request) == "comece" {
 			return llm.Response{Text: "@devops rode os testes\n@reviewer revise"}, nil
+		}
+		if speaker(request) == "Coder" {
+			return llm.Response{Text: "O DevOps falhou"}, nil
 		}
 		return llm.Response{}, errors.New("sem rede")
 	}))
 	if err := f.runToEnd(t, "comece"); err == nil {
 		t.Error("the failure of the colleague was lost")
 	}
-	if got := f.describeThread(t, f.thread.ID); !strings.HasSuffix(got, "DevOps did not finish the task") {
+	if got := f.describeThread(t, f.thread.ID); !strings.HasSuffix(got, "DevOps did not finish the task\nagent coder: O DevOps falhou") {
 		t.Errorf("got:\n%s", got)
 	}
 }
@@ -146,7 +152,7 @@ func TestWorkHandedBackIsNotRepeated(t *testing.T) {
 
 func TestPlanModeFollowsTheTask(t *testing.T) {
 	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
-		if speaker(request) == "Coder" {
+		if lastPrompt(request) == "comece" {
 			return llm.Response{Text: "@devops publique"}, nil
 		}
 		return llm.Response{Text: "Só li"}, nil
