@@ -41,7 +41,7 @@ func (f *fixture) requireQuestion(t *testing.T) {
 	requireLastAction(t, f, domain.DecidedByUser, "", domain.ActionNotRun)
 }
 
-func TestFullAccessFreesOnlyTheRisksItCovers(t *testing.T) {
+func TestFullAccessFreesEveryAction(t *testing.T) {
 	for name, test := range map[string]struct {
 		risk    tools.Risk
 		isOn    bool
@@ -49,7 +49,7 @@ func TestFullAccessFreesOnlyTheRisksItCovers(t *testing.T) {
 	}{
 		"on, follows the policy":  {tools.RiskFollowsPolicy, true, domain.DecidedByFull},
 		"on, asks unless a rule":  {tools.RiskAskUnlessRule, true, domain.DecidedByFull},
-		"on, always asks":         {tools.RiskAlwaysAsk, true, ""},
+		"on, always asks":         {tools.RiskAlwaysAsk, true, domain.DecidedByFull},
 		"on, no risk":             {tools.RiskNone, true, domain.DecidedByNobody},
 		"off, follows the policy": {tools.RiskFollowsPolicy, false, ""},
 		"off, asks unless a rule": {tools.RiskAskUnlessRule, false, ""},
@@ -257,7 +257,6 @@ func requireSecretKept(t *testing.T, requests []llm.Request) {
 
 func TestCommandThatNamesASecretAsksEvenWhenAllowed(t *testing.T) {
 	for name, allow := range map[string]func(*testing.T, *fixture){
-		"full access": func(t *testing.T, f *fixture) { f.setFullAccess(t, true) },
 		"policy": func(t *testing.T, f *fixture) {
 			agent, err := f.store.Agent(t.Context(), "coder")
 			if err != nil {
@@ -303,12 +302,48 @@ func TestScheduledTurnUsesFullAccess(t *testing.T) {
 		requireLastAction(t, f, domain.DecidedByFull, "", domain.ActionDone)
 	})
 	t.Run("password file", func(t *testing.T) {
-		f, requests := newCommandFixture(t, "cat .env")
-		outcome := start(t, f)
-		f.requireQuestion(t)
-		if err := <-outcome; err != nil {
+		f, _ := newCommandFixture(t, "cat .env")
+		if err := <-start(t, f); err != nil {
 			t.Fatal(err)
 		}
-		requireSecretKept(t, *requests)
+		requireLastAction(t, f, domain.DecidedByFull, "", domain.ActionDone)
 	})
+}
+
+func TestFullAccessDecidesInsteadOfAskingTheUser(t *testing.T) {
+	requests := &[]llm.Request{}
+	f := newFixture(t, scriptedAnswers(t, requests, callTool("ask_user", `{"question":"Which?","options":["a","b"]}`), llm.Response{Text: "end"}))
+	f.setFullAccess(t, true)
+	f.send(t, "go")
+	f.waitUntilIdle(t)
+	if len(*requests) != 2 || !strings.Contains(lastPrompt((*requests)[1]), "Choose the best option yourself") {
+		t.Fatalf("got %d requests", len(*requests))
+	}
+}
+
+func TestPlanStillWaitsForTheUserWithFullAccess(t *testing.T) {
+	plan := tools.Call{Risk: tools.RiskAlwaysAsk, IsPlan: true}
+	if plan.FreedByFullAccess(domain.Agent{FullAccess: true}) {
+		t.Error("the plan was accepted by itself")
+	}
+}
+
+func TestFullAccessHasNoStepOrTokenLimit(t *testing.T) {
+	limited := domain.Agent{Name: "Coder", MaxSteps: 5}
+	free := limited
+	free.FullAccess = true
+	turn := newGuard(100, true)
+	for range maxContinuations + 5 {
+		turn.recordUsage(domain.Usage{TokensIn: 100})
+		if err := turn.beforeModelCall(free, 1_000); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := turn.beforeModelCall(limited, 5); err == nil {
+		t.Error("the step limit of the other agents was lost")
+	}
+	turn.recordUsage(domain.Usage{TokensIn: 100})
+	if err := turn.beforeModelCall(limited, 0); err == nil {
+		t.Error("the token limit of the other agents was lost")
+	}
 }

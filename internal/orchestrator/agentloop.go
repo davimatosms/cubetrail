@@ -56,7 +56,7 @@ func (r *Runner) runLoopOnce(ctx context.Context, loop llm.AgentLoop, scope tool
 	}
 	recorder := &loopRecorder{runner: r, ctx: ctx, scope: scope, selection: selection, toolbox: toolbox, outputLimit: settings.ToolOutputLimit, limits: limits}
 	request := llm.Request{Model: selection.Model, Messages: prompt, Tools: toolbox.AllSpecs()}
-	err = loop.RunLoop(ctx, request, scope.Agent.MaxSteps-stepsTaken, recorder)
+	err = loop.RunLoop(ctx, request, stepLimit(scope.Agent)-stepsTaken, recorder)
 	if ctx.Err() != nil {
 		err = ctx.Err()
 	}
@@ -64,7 +64,7 @@ func (r *Runner) runLoopOnce(ctx context.Context, loop llm.AgentLoop, scope tool
 		err = errors.Join(err, r.finishMessage(ctx, *recorder.current, llm.Response{Text: recorder.partial}, errors.Join(err, llm.ErrIncompleteResponse)))
 	}
 	if errors.Is(err, llm.ErrStepLimit) {
-		return "", recorder.steps, limits.beforeModelCall(scope.Agent, scope.Agent.MaxSteps)
+		return "", recorder.steps, limits.beforeModelCall(scope.Agent, stepLimit(scope.Agent))
 	}
 	return recorder.lastText, recorder.steps, err
 }
@@ -118,7 +118,7 @@ func (l *loopRecorder) OnAnswer(response llm.Response) error {
 	}
 	l.pendingTools = len(response.ToolCalls)
 	// A new count waits for the results of these tools, or they would be lost.
-	reached, err := l.limits.budgetReached()
+	reached, err := l.limits.budgetReached(l.scope.Agent)
 	l.reached = reached
 	return err
 }
@@ -142,7 +142,7 @@ func (l *loopRecorder) UseTool(ctx context.Context, call domain.ToolCall) (llm.T
 	if steered {
 		return output, errSteered
 	}
-	reached, err := l.limits.budgetReached()
+	reached, err := l.limits.budgetReached(l.scope.Agent)
 	if err == nil && (reached || l.reached) {
 		err = errBudgetReached
 	}

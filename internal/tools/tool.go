@@ -69,9 +69,9 @@ type Call struct {
 }
 
 // FreedByFullAccess tells whether the full access of the agent replaces the question to the user.
-// It lists the risks it covers, so a new kind of risk keeps asking.
+// It covers every action. A plan still waits, because the user turned the plan mode on to read it.
 func (c Call) FreedByFullAccess(agent domain.Agent) bool {
-	return agent.FullAccess && (c.Risk == RiskFollowsPolicy || c.Risk == RiskAskUnlessRule)
+	return agent.FullAccess && c.Risk != RiskNone && !c.IsPlan
 }
 
 // NeedsApproval applies the agent's permissions to the call.

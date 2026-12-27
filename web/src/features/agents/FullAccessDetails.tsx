@@ -1,20 +1,20 @@
-const FREED = ["Reading and changing project files", "Terminal commands in the project, on a Mac", "Connected apps, including sending and changing things", "Web pages and searches"];
-
-const STILL_ASKS = [
-  "Common delete commands, such as rm, and administrator commands",
-  "Pushing to GitHub",
-  "Changes outside the project",
-  "Files with passwords or keys, when the agent names them",
+const FREED = [
+  "Any file on this computer, including deleting and files with passwords",
+  "Any terminal command, and pushing to GitHub",
   "Clicking and typing in the browser",
-  "New schedules",
+  "Connected apps, web pages and schedules",
+  "Questions: the agent decides by itself",
+  "The limits of steps and tokens",
 ];
+
+const STILL_STOPS = ["The Stop button", "Your rules that never allow something, and your hooks", "Plan mode", "Repeating the same action over and over", "The limit of your AI plan"];
 
 /** O que muda com a permissão total. A confirmação e o formulário mostram o mesmo. */
 export function FullAccessLists() {
   return (
     <div className="grid gap-6 text-detail sm:grid-cols-2">
-      <List title="No longer asks" items={FREED} />
-      <List title="Still asks you" items={STILL_ASKS} />
+      <List title="No longer stops for" items={FREED} />
+      <List title="Still stops it" items={STILL_STOPS} />
     </div>
   );
 }
@@ -33,5 +33,5 @@ function List({ title, items }: { title: string; items: string[] }) {
 }
 
 export function FullAccessWarning() {
-  return <p className="text-detail text-attention">A page or a file can try to trick the agent, and you only find out afterwards. A script can still delete or overwrite project files, or read passwords and files outside the project, without asking. Turn it on only for work you can undo.</p>;
+  return <p className="text-detail text-attention">A page or a file can trick the agent into deleting your files, sending your passwords or buying something, and you only find out afterwards. It can also use up your AI plan. Turn it on only for an agent you would leave alone with your computer.</p>;
 }

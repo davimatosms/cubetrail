@@ -42,13 +42,13 @@ func (c *chain) guard(tokenBudget int, continues bool) *guard {
 }
 
 // isExhausted tells whether the next answer would only repeat that the token limit was reached.
-func (c *chain) isExhausted() bool {
+func (c *chain) isExhausted(next domain.Agent) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.limits == nil {
 		return false
 	}
-	_, err := c.limits.budgetReached()
+	_, err := c.limits.budgetReached(next)
 	return err != nil
 }
 
@@ -102,7 +102,7 @@ func (r *Runner) runTask(ctx context.Context, from domain.Thread, author domain.
 	if err != nil {
 		return errors.Join(failure, err)
 	}
-	if errors.Is(failure, ErrStopped) || (failure == nil && !isLast) || restricted.chain.isExhausted() {
+	if errors.Is(failure, ErrStopped) || (failure == nil && !isLast) || restricted.chain.isExhausted(author) {
 		return errors.Join(failure, r.deliverResult(ctx, from.ID, result))
 	}
 	return errors.Join(failure, r.resume(ctx, from.ID, author, result, restricted))

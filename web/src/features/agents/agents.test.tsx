@@ -108,11 +108,9 @@ it("liga a permissão total só depois de confirmar", async () => {
 
   await user.click(fullAccess);
   const dialog = screen.getByRole("dialog", { name: "Give this agent full access?" });
-  expect(dialog).toHaveTextContent("Common delete commands, such as rm, and administrator commands");
-  expect(dialog).toHaveTextContent("Terminal commands in the project, on a Mac");
-  expect(dialog).toHaveTextContent("Files with passwords or keys, when the agent names them");
-  expect(dialog).toHaveTextContent("A script can still delete or overwrite project files, or read passwords and files outside the project, without asking.");
-  expect(within(dialog).getByText("Pushing to GitHub")).toBeInTheDocument();
+  expect(dialog).toHaveTextContent("Any file on this computer, including deleting and files with passwords");
+  expect(dialog).toHaveTextContent("can trick the agent into deleting your files, sending your passwords");
+  expect(within(dialog).getByText("The Stop button")).toBeInTheDocument();
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(fullAccess).not.toBeChecked();
   expect(screen.getByRole("group", { name: "Change files" })).toBeInTheDocument();
@@ -122,7 +120,7 @@ it("liga a permissão total só depois de confirmar", async () => {
   expect(fullAccess).toBeChecked();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("group", { name: "Change files" })).not.toBeInTheDocument();
-  expect(screen.getByText(/only for work you can undo/)).toBeInTheDocument();
+  expect(screen.getByText(/leave alone with your computer/)).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(server.requests[0]).toMatchObject({ route: "PATCH /api/agents/coder", body: { full_access: true } }));

@@ -31,7 +31,7 @@ export function PermissionsField({ permissions, hasFullAccess, onChange, onFullA
         <div className="flex items-center justify-between gap-4 py-3">
           <div>
             <p>Full access</p>
-            <p className="text-detail text-ink-muted">{hasFullAccess ? "Works without asking you, except for the riskiest actions" : "Let this agent work without asking you each time"}</p>
+            <p className="text-detail text-ink-muted">{hasFullAccess ? "Works until it finishes, without asking you for anything" : "Let this agent work without asking you each time"}</p>
           </div>
           <Switch label="Full access" isOn={hasFullAccess} onChange={(isOn) => (isOn ? setIsConfirming(true) : onFullAccessChange(false))} />
         </div>
@@ -78,7 +78,7 @@ export function PermissionsField({ permissions, hasFullAccess, onChange, onFullA
           onClose={() => setIsConfirming(false)}
         >
           <div className="flex flex-col gap-4">
-            <p>It will work without asking you each time. Rules that never allow something still apply.</p>
+            <p>It will do anything on this computer, without asking you, until the work is done.</p>
             <FullAccessLists />
             <FullAccessWarning />
           </div>

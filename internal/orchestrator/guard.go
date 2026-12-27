@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"fmt"
+	"math"
 	"sync"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
@@ -52,22 +53,30 @@ func (g *guard) beforeSubtasks(count int) error {
 	return nil
 }
 
-// budgetReached tells whether the next call needs a new count. The error means that the task
-// cannot have another one.
-func (g *guard) budgetReached() (bool, error) {
-	g.spent.mu.Lock()
-	defer g.spent.mu.Unlock()
-	return g.checkBudget()
+// stepLimit is how many steps the agent may take in one turn. Full access has no limit.
+func stepLimit(agent domain.Agent) int {
+	if agent.FullAccess {
+		return math.MaxInt32
+	}
+	return agent.MaxSteps
 }
 
-// checkBudget needs the lock of spent.
-func (g *guard) checkBudget() (bool, error) {
+// budgetReached tells whether the next call needs a new count. The error means that the task
+// cannot have another one.
+func (g *guard) budgetReached(agent domain.Agent) (bool, error) {
+	g.spent.mu.Lock()
+	defer g.spent.mu.Unlock()
+	return g.checkBudget(agent)
+}
+
+// checkBudget needs the lock of spent. With full access, a task has as many counts as it needs.
+func (g *guard) checkBudget(agent domain.Agent) (bool, error) {
 	switch {
 	case g.spent.used.Total() < g.tokenBudget:
 		return false, nil
 	case !g.continues:
 		return true, fmt.Errorf("the limit of %d tokens for this task was reached, say whether to continue", g.tokenBudget)
-	case g.spent.continuations >= maxContinuations:
+	case g.spent.continuations >= maxContinuations && !agent.FullAccess:
 		return true, fmt.Errorf("this task reached the limit of %d tokens again after continuing by itself %d times, say whether to continue", g.tokenBudget, maxContinuations)
 	}
 	return true, nil
@@ -76,13 +85,13 @@ func (g *guard) checkBudget() (bool, error) {
 // beforeModelCall refuses a new call to the model when a limit was reached. At the token
 // budget, it first tries to start a new count.
 func (g *guard) beforeModelCall(agent domain.Agent, stepsTaken int) error {
-	if stepsTaken >= agent.MaxSteps {
+	if stepsTaken >= stepLimit(agent) {
 		return fmt.Errorf("%s reached the limit of %d steps, say whether to continue", agent.Name, agent.MaxSteps)
 	}
 	// Checked and renewed under one lock, so that agents working together use one continuation.
 	g.spent.mu.Lock()
 	defer g.spent.mu.Unlock()
-	reached, err := g.checkBudget()
+	reached, err := g.checkBudget(agent)
 	if err != nil {
 		return err
 	}
