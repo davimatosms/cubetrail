@@ -12,14 +12,14 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
-const agentColumns = "id, slug, name, role, provider, model, workspace_mode, max_steps, color, accessory, created_at, pinned, hidden, seen_at"
+const agentColumns = "id, slug, name, role, provider, model, workspace_mode, max_steps, color, accessory, created_at, pinned, hidden, seen_at, full_access"
 
 // CreateAgent saves a new agent. It returns domain.ErrConflict when the slug is taken.
 func (s *Store) CreateAgent(ctx context.Context, agent domain.Agent) error {
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO agents ("+agentColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		_, err := tx.ExecContext(ctx, "INSERT INTO agents ("+agentColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			agent.ID, agent.Slug, agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode,
-			agent.MaxSteps, agent.Color, agent.Accessory, agent.CreatedAt.UnixMilli(), agent.Pinned, agent.Hidden, agent.SeenAt.UnixMilli())
+			agent.MaxSteps, agent.Color, agent.Accessory, agent.CreatedAt.UnixMilli(), agent.Pinned, agent.Hidden, agent.SeenAt.UnixMilli(), agent.FullAccess)
 		if isUniqueViolation(err) {
 			return fmt.Errorf("agent %q: %w", agent.Slug, domain.ErrConflict)
 		}
@@ -34,9 +34,9 @@ func (s *Store) CreateAgent(ctx context.Context, agent domain.Agent) error {
 func (s *Store) UpdateAgent(ctx context.Context, agent domain.Agent) error {
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, `UPDATE agents
-			SET name = ?, role = ?, provider = ?, model = ?, workspace_mode = ?, max_steps = ?, color = ?, accessory = ?
+			SET name = ?, role = ?, provider = ?, model = ?, workspace_mode = ?, max_steps = ?, color = ?, accessory = ?, full_access = ?
 			WHERE id = ?`,
-			agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode, agent.MaxSteps, agent.Color, agent.Accessory, agent.ID)
+			agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode, agent.MaxSteps, agent.Color, agent.Accessory, agent.FullAccess, agent.ID)
 		if err := requireAffectedRow(result, err); err != nil {
 			return fmt.Errorf("change agent: %w", err)
 		}
@@ -114,7 +114,7 @@ func (s *Store) queryAgents(ctx context.Context, where string, args ...any) ([]d
 		var agent domain.Agent
 		var createdAt, seenAt int64
 		err := rows.Scan(&agent.ID, &agent.Slug, &agent.Name, &agent.Role, &agent.Provider, &agent.Model,
-			&agent.WorkspaceMode, &agent.MaxSteps, &agent.Color, &agent.Accessory, &createdAt, &agent.Pinned, &agent.Hidden, &seenAt)
+			&agent.WorkspaceMode, &agent.MaxSteps, &agent.Color, &agent.Accessory, &createdAt, &agent.Pinned, &agent.Hidden, &seenAt, &agent.FullAccess)
 		if err != nil {
 			return nil, fmt.Errorf("read agents: %w", err)
 		}

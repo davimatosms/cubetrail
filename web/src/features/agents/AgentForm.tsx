@@ -125,7 +125,12 @@ export function AgentForm({ title, submitLabel, initial, template = null, connec
             </fieldset>
           )}
           {agentId && <TextArea label="Memory" hint="What the agent saved to remember later" value={draft.memory} onChange={(event) => change({ memory: event.target.value })} />}
-          <PermissionsField permissions={draft.permissions} onChange={(permissions) => change({ permissions })} />
+          <PermissionsField
+          permissions={draft.permissions}
+          hasFullAccess={draft.full_access}
+          onChange={(permissions) => change({ permissions })}
+          onFullAccessChange={(full_access) => change({ full_access })}
+        />
           <details>
             <summary className="cursor-pointer rounded-small font-medium">Advanced</summary>
             <div className="mt-4 flex flex-col gap-5">

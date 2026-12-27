@@ -9,9 +9,10 @@ import (
 type ActionDecision string
 
 const (
-	DecidedByNobody ActionDecision = "automatic"  // The action never asks.
-	DecidedByPolicy ActionDecision = "permission" // The permissions of the agent allow it.
-	DecidedByRule   ActionDecision = "rule"       // A rule of the user allowed or blocked it.
+	DecidedByNobody ActionDecision = "automatic"   // The action never asks.
+	DecidedByPolicy ActionDecision = "permission"  // The permissions of the agent allow it.
+	DecidedByFull   ActionDecision = "full_access" // The user gave the agent full access.
+	DecidedByRule   ActionDecision = "rule"        // A rule of the user allowed or blocked it.
 	DecidedByUser   ActionDecision = "user"
 	DecidedByReview ActionDecision = "reviewer" // The automatic reviewer found it safe.
 	DecidedByHook   ActionDecision = "hook"     // A hook blocked it.

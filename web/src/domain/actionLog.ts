@@ -1,4 +1,4 @@
-export type ActionDecision = "automatic" | "permission" | "rule" | "user" | "reviewer" | "hook" | "mode" | "expired";
+export type ActionDecision = "automatic" | "permission" | "full_access" | "rule" | "user" | "reviewer" | "hook" | "mode" | "expired";
 export type ActionOutcome = "done" | "failed" | "interrupted" | "not_run";
 
 /** Uma linha do registro. Não traz os dados enviados nem o resultado. */
@@ -29,6 +29,8 @@ export function describeDecision({ decision, rule, outcome }: Pick<ActionRecord,
       return "Never needs approval";
     case "permission":
       return "Allowed by the agent's permissions";
+    case "full_access":
+      return "Allowed by full access";
     case "rule":
       return `${wasRefused ? "Blocked" : "Allowed"} by the rule “${rule}”`;
     case "user":

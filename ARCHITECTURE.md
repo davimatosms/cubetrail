@@ -264,9 +264,12 @@ A Apple marca o `sandbox-exec` como obsoleto, mas ele continua no sistema e é u
 A decisão fica em `domain.DecideByRules`, consultada em `Runner.executeTool` antes de qualquer pedido de aprovação. A ordem é:
 
 1. **Nunca:** uma regra que nega recusa a ação sem perguntar, e vence qualquer regra que permite.
-2. **Sempre perguntar:** apagar arquivos, comandos de administrador, `git push` e acesso total pedem aprovação mesmo com regra ou permissão liberada.
+2. **Sempre perguntar:** apagar arquivos, comandos de administrador, `git push` e comandos fora da área protegida pedem aprovação mesmo com regra, permissão liberada ou permissão total.
 3. **Permitir:** uma regra que permite dispensa a pergunta.
-4. **Permissão do agente:** sem regra, vale o que está na ficha dele.
+4. **Permissão total:** se a pessoa a ligou naquele agente, as demais ações rodam sem perguntar e sem passar pelo modelo revisor.
+5. **Permissão do agente:** sem regra nem permissão total, vale o que está na ficha dele.
+
+A permissão total (`full_access`) nasce desligada e só a pessoa a liga, agente por agente: nenhuma ferramenta a altera, e a cópia de um agente nasce sem ela. `Call.FreedByFullAccess` lista os riscos que ela libera, então um risco novo continua perguntando. O valor é lido do banco a cada ação, para que desligar valha também no trabalho em andamento. Hooks, modo plano e somente leitura continuam valendo. Subtarefas e tarefas agendadas usam a chave do agente que executa a ação. No registro, a decisão aparece como `full_access`.
 
 "Always allow" cria uma regra só para o comando exato e só para aquele agente. O texto da regra vem do pedido salvo no banco, nunca da tela. Uma regra de app fica presa à conexão, então outro servidor com o mesmo nome não a herda, e some quando o app é desconectado.
 

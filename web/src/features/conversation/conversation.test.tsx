@@ -212,3 +212,15 @@ it("preenche o campo com a sugestão, sem enviar nem apagar o que já foi escrit
   expect(server.commands).toEqual([]);
   expect(server.requests).toEqual([]);
 });
+
+it("avisa na conversa que a permissão total está ligada", async () => {
+  const server = serverWithThread().on("GET /api/agents", { agents: [{ ...buildAgent("coder", "Coder"), full_access: true }] });
+  renderApp(server, "/agents/coder");
+  expect(await screen.findByRole("link", { name: "Full access is on" })).toHaveAttribute("href", "/agents/coder/edit");
+});
+
+it("não mostra o aviso com a permissão total desligada", async () => {
+  renderApp(serverWithThread(), "/agents/coder");
+  await screen.findByText("Hi");
+  expect(screen.queryByRole("link", { name: "Full access is on" })).not.toBeInTheDocument();
+});

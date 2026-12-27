@@ -87,9 +87,14 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 		record.Decision, record.Rule = domain.DecidedByRule, rule.Pattern
 		return "", fmt.Errorf("a rule of the user never allows %q. Do not look for another way to do it", rule.Pattern)
 	}
+	current, err := r.Store.Agent(ctx, scope.Agent.ID) // Turning full access off must stop a turn that already started.
+	if err != nil {
+		return "", err
+	}
+	hasFullAccess := call.FreedByFullAccess(current)
 	isAllowedByRule := effect == domain.RuleAllow && call.Risk != tools.RiskAlwaysAsk
 	concern := ""
-	if !isAllowedByRule && canBeReviewed(call) {
+	if !isAllowedByRule && !hasFullAccess && canBeReviewed(call) {
 		opinion, err := r.review(ctx, scope, call)
 		if err != nil {
 			return "", err
@@ -103,6 +108,8 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	switch {
 	case !call.NeedsApproval(scope.Agent) && call.Risk == tools.RiskNone:
 		record.Decision = domain.DecidedByNobody
+	case hasFullAccess && !isAllowedByRule:
+		record.Decision = domain.DecidedByFull
 	case !call.NeedsApproval(scope.Agent) && concern == "":
 		record.Decision = domain.DecidedByPolicy
 	case isAllowedByRule:

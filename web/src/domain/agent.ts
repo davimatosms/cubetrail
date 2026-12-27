@@ -20,6 +20,8 @@ export interface Agent {
   color: AgentColor;
   accessory: AgentAccessory;
   permissions: Record<PermissionAction, PermissionPolicy>;
+  /** Trabalha sem perguntar, menos no que sempre pergunta. Só a pessoa liga. */
+  full_access: boolean;
   pinned: boolean;
   /** Sai da lista principal, mas continua trabalhando. */
   hidden: boolean;

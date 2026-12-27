@@ -64,7 +64,7 @@ func TestAgentRoundTripAndUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	agent.Name, agent.Provider, agent.Model = "Pesquisa", "ollama", "qwen3:8b"
-	agent.Permissions[domain.ActionWriteFiles] = domain.PolicyAllow
+	agent.Permissions[domain.ActionWriteFiles], agent.FullAccess = domain.PolicyAllow, true
 	if err := store.UpdateAgent(t.Context(), agent); err != nil {
 		t.Fatal(err)
 	}

@@ -46,7 +46,7 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 
 ## Agentes
 
-Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `workspace_mode` (`none`, `shared` ou `worktree`), `max_steps`, `color` (`violet`, `blue`, `teal`, `pink`, `lime` ou `red`), `accessory` (`none`, `beret`, `headphones`, `glasses`, `hardhat` ou `gradcap`) e `permissions`, que associa `read_files`, `write_files` e `run_commands` a `allow` ou `ask`.
+Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `workspace_mode` (`none`, `shared` ou `worktree`), `max_steps`, `color` (`violet`, `blue`, `teal`, `pink`, `lime` ou `red`), `accessory` (`none`, `beret`, `headphones`, `glasses`, `hardhat` ou `gradcap`), `permissions`, que associa `read_files`, `write_files` e `run_commands` a `allow` ou `ask`, e `full_access` (`false` por padrão), que dispensa as perguntas, menos as que sempre são feitas.
 
 | Rota | O que faz |
 |---|---|
@@ -56,7 +56,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/agents/{id}` | Um agente |
 | `GET /api/agents/{id}/export` | Arquivo com aparência, instruções e skills da pessoa que o agente usa. Sem memória, permissões, apps nem modelo |
 | `PATCH /api/agents/{id}/listing` | Organiza a lista: `{pinned, hidden, unread}`, só o que mudou. Um agente oculto continua trabalhando |
-| `POST /api/agents/{id}/duplicate` | Copia instruções, permissões, regras, apps e skills. Memória e conversas não vão |
+| `POST /api/agents/{id}/duplicate` | Copia instruções, permissões, regras, apps e skills. Memória, conversas e a permissão total não vão |
 | `POST /api/agents/import` | Cria um agente a partir desse arquivo, com as permissões de um agente novo. Skills que a pessoa já tem não mudam |
 | `PATCH /api/agents/{id}` | Edita |
 | `DELETE /api/agents/{id}` | Apaga o agente e suas conversas. Ver "Trabalho não salvo" |
@@ -192,7 +192,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 |---|---|
 | `GET /api/activity` | Histórico com `kind` (`answer`, `event`, `approval` ou `schedule`). Envie `next_cursor` em `cursor` para continuar |
 | `GET /api/usage` | `total`, `agents`, `models` e `origins`, com `local`, `plan` e `key`. `cached_tokens` faz parte de `tokens_in` |
-| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `rule`, `user`, `reviewer`, `hook`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
+| `GET /api/actions` | Registro do que os agentes fizeram, do mais novo ao mais antigo, por 90 dias. `q` pesquisa, `agent_id` filtra, e `next_before` vai em `before` para continuar. `decision`: `automatic`, `permission`, `full_access`, `rule`, `user`, `reviewer`, `hook`, `mode` ou `expired`. `outcome`: `done`, `failed`, `interrupted` ou `not_run`. Sem os dados enviados nem os resultados, e com os segredos trocados por `[hidden]` |
 | `GET /api/actions/export` | O mesmo registro em CSV, com os mesmos filtros |
 
 ## Configurações

@@ -68,6 +68,12 @@ type Call struct {
 	Edit func(edits map[string]string) (Call, error)
 }
 
+// FreedByFullAccess tells whether the full access of the agent replaces the question to the user.
+// It lists the risks it covers, so a new kind of risk keeps asking.
+func (c Call) FreedByFullAccess(agent domain.Agent) bool {
+	return agent.FullAccess && (c.Risk == RiskFollowsPolicy || c.Risk == RiskAskUnlessRule)
+}
+
 // NeedsApproval applies the agent's permissions to the call.
 func (c Call) NeedsApproval(agent domain.Agent) bool {
 	switch c.Risk {

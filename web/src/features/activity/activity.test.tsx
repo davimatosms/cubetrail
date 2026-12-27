@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describeActivity, type Activity } from "../../domain/activity";
+import { describeDecision } from "../../domain/actionLog";
 import { startOfPeriod, type TokenUsage } from "../../domain/usage";
 import { buildApproval, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -67,4 +68,8 @@ it("sem histórico, convida a começar uma conversa", async () => {
   expect(await screen.findByRole("heading", { name: "The trail starts here" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Start a conversation" }));
   expect(await screen.findByRole("textbox", { name: /^Message / })).toBeInTheDocument();
+});
+
+it("diz no registro o que a permissão total liberou", () => {
+  expect(describeDecision({ decision: "full_access", rule: "", outcome: "done" })).toBe("Allowed by full access");
 });

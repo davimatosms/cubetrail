@@ -1,8 +1,10 @@
+import { Link } from "react-router";
 import type { Agent } from "../../domain/agent";
 import { STATE_DESCRIPTIONS, type AgentState } from "../../domain/agentState";
 import { WORK_DESCRIPTIONS, type WorkKind } from "../../domain/toolActivity";
 import { Mascot } from "../../shared/mascot/Mascot";
 import { WorkBadge } from "../../shared/mascot/WorkBadge";
+import { buildEditAgentPath } from "../../routes";
 
 export function ConversationHeader({ agent, state, work }: { agent: Agent; state: AgentState; work?: WorkKind }) {
   return (
@@ -19,6 +21,11 @@ export function ConversationHeader({ agent, state, work }: { agent: Agent; state
       <p role="status" className={`text-detail ${state === "waiting" ? "font-medium text-attention" : "text-ink-muted"}`}>
         {work ? WORK_DESCRIPTIONS[work] : state === "idle" ? agent.role : state === "waiting" ? "Waiting for your answer" : STATE_DESCRIPTIONS[state]}
       </p>
+      {agent.full_access && (
+        <Link to={buildEditAgentPath(agent.id)} className="mt-1 text-detail text-attention underline-offset-2 hover:underline">
+          Full access is on
+        </Link>
+      )}
     </header>
   );
 }

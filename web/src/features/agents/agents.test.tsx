@@ -96,3 +96,43 @@ it("cria a partir de um modelo e salva as instruções dele", async () => {
   await waitFor(() => expect(server.requests).toHaveLength(2));
   expect(server.requests[1]).toEqual({ route: "PUT /api/agents/novo/soul", body: { content: "Write code." } });
 });
+
+it("liga a permissão total só depois de confirmar", async () => {
+  const server = new FakeServer()
+    .on("GET /api/agents/coder/soul", { content: "" })
+    .on("GET /api/agents/coder/memory", { content: "" })
+    .on("PATCH /api/agents/coder", buildAgent("coder", "Coder"));
+  const user = renderApp(server, "/agents/coder/edit");
+  const fullAccess = await screen.findByRole("switch", { name: "Full access" });
+  expect(fullAccess).not.toBeChecked();
+
+  await user.click(fullAccess);
+  const dialog = screen.getByRole("dialog", { name: "Give this agent full access?" });
+  expect(within(dialog).getByText("Pushing to GitHub")).toBeInTheDocument();
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(fullAccess).not.toBeChecked();
+  expect(screen.getByRole("group", { name: "Change files" })).toBeInTheDocument();
+
+  await user.click(fullAccess);
+  await user.click(screen.getByRole("button", { name: "Give full access" }));
+  expect(fullAccess).toBeChecked();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "Change files" })).not.toBeInTheDocument();
+  expect(screen.getByText(/only for work you can undo/)).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(server.requests[0]).toMatchObject({ route: "PATCH /api/agents/coder", body: { full_access: true } }));
+});
+
+it("desliga a permissão total sem perguntar", async () => {
+  const server = new FakeServer()
+    .on("GET /api/agents", { agents: [{ ...buildAgent("coder", "Coder"), full_access: true }] })
+    .on("GET /api/agents/coder/soul", { content: "" })
+    .on("GET /api/agents/coder/memory", { content: "" });
+  const user = renderApp(server, "/agents/coder/edit");
+  const fullAccess = await screen.findByRole("switch", { name: "Full access" });
+  expect(fullAccess).toBeChecked();
+  await user.click(fullAccess);
+  expect(fullAccess).not.toBeChecked();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});

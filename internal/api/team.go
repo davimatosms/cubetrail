@@ -35,7 +35,8 @@ func (s *Server) arrangeAgent(w http.ResponseWriter, r *http.Request) error {
 	return s.getAgent(w, r)
 }
 
-// duplicateAgent copies the instructions and the access. Memory and conversations stay with the original.
+// duplicateAgent copies the instructions and the access, but not the full access, which the user
+// gives to one agent at a time. Memory and conversations stay with the original.
 func (s *Server) duplicateAgent(w http.ResponseWriter, r *http.Request) error {
 	source, err := s.store.Agent(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -50,7 +51,7 @@ func (s *Server) duplicateAgent(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	draft := source
-	draft.Name, draft.Pinned, draft.Hidden = freeName(source.Name, team), false, false
+	draft.Name, draft.Pinned, draft.Hidden, draft.FullAccess = freeName(source.Name, team), false, false, false
 	agent, err := domain.NewAgent(draft, time.Now().UTC())
 	if err != nil {
 		return err

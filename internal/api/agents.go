@@ -23,6 +23,7 @@ type agentResponse struct {
 	Color         string               `json:"color"`
 	Accessory     string               `json:"accessory"`
 	Permissions   domain.Permissions   `json:"permissions"`
+	FullAccess    bool                 `json:"full_access"`
 	Pinned        bool                 `json:"pinned"`
 	Hidden        bool                 `json:"hidden"`
 	SeenAt        time.Time            `json:"seen_at"`
@@ -42,6 +43,7 @@ type agentRequest struct {
 	Color         *string               `json:"color"`
 	Accessory     *string               `json:"accessory"`
 	Permissions   domain.Permissions    `json:"permissions"`
+	FullAccess    *bool                 `json:"full_access"`
 }
 
 type identityBody struct {
@@ -57,6 +59,7 @@ func (request agentRequest) applyTo(agent *domain.Agent) {
 	setIfPresent(&agent.MaxSteps, request.MaxSteps)
 	setIfPresent(&agent.Color, request.Color)
 	setIfPresent(&agent.Accessory, request.Accessory)
+	setIfPresent(&agent.FullAccess, request.FullAccess)
 	agent.Name = strings.TrimSpace(agent.Name)
 	if agent.Permissions == nil {
 		agent.Permissions = domain.Permissions{}

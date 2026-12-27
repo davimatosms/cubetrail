@@ -13,8 +13,8 @@ export interface AgentDraft extends AgentFields {
 }
 
 /** Só os campos que o servidor aceita alterar: ele recusa os outros, como id e slug. */
-export function pickAgentFields({ name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions }: AgentFields): AgentFields {
-  return { name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions };
+export function pickAgentFields({ name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions, full_access }: AgentFields): AgentFields {
+  return { name, role, provider, model, workspace_mode, max_steps, color, accessory, permissions, full_access };
 }
 
 export function createBlankDraft(maxSteps: number, skillNames: string[]): AgentDraft {
@@ -28,6 +28,7 @@ export function createBlankDraft(maxSteps: number, skillNames: string[]): AgentD
     color: "lime",
     accessory: "gradcap",
     permissions: { read_files: "allow", write_files: "ask", run_commands: "ask" },
+    full_access: false,
     instructions: "",
     memory: "",
     connectionIds: [],

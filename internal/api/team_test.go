@@ -24,10 +24,16 @@ func TestDuplicateKeepsTheLimitsOfTheOriginal(t *testing.T) {
 	respond(server, newRequest("PUT", "/api/agents/coder/soul", `{"content":"Small functions."}`))
 	respond(server, newRequest("PUT", "/api/agents/coder/memory", `{"content":"private"}`))
 	respond(server, newRequest("PATCH", "/api/agents/coder/listing", `{"pinned":true}`))
+	if saved := respond(server, newRequest("PATCH", "/api/agents/coder", `{"full_access":true}`)); !strings.Contains(saved.Body.String(), `"full_access":true`) {
+		t.Fatalf("%d %s", saved.Code, saved.Body)
+	}
+	if kept := respond(server, newRequest("PATCH", "/api/agents/coder", `{"role":"Writes code"}`)); !strings.Contains(kept.Body.String(), `"full_access":true`) {
+		t.Fatalf("%d %s", kept.Code, kept.Body)
+	}
 
 	response := respond(server, newRequest("POST", "/api/agents/coder/duplicate", ""))
 	var copied agentResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &copied); err != nil || response.Code != 201 || copied.Name != "Coder 2" || copied.Pinned {
+	if err := json.Unmarshal(response.Body.Bytes(), &copied); err != nil || response.Code != 201 || copied.Name != "Coder 2" || copied.Pinned || copied.FullAccess {
 		t.Fatalf("%d %s", response.Code, response.Body)
 	}
 	rules, err := store.PermissionRules(t.Context())
