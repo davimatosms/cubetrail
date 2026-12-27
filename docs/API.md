@@ -72,6 +72,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `POST /api/threads` | Cria com `{agent_id, title}`. Com `plan_mode: true`, já começa no modo plano |
 | `GET /api/threads/{id}` | Uma conversa |
 | `PATCH /api/threads/{id}` | Muda só o que for enviado: `title` e `plan_mode`. No modo plano, os agentes só leem até a pessoa aprovar um plano |
+| `DELETE /api/threads/{id}/todos` | Dispensa os passos que ficaram na tela. Só com a conversa parada. Eles voltam se o agente enviar a lista de novo |
 | `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |

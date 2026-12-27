@@ -47,6 +47,7 @@ func (s *Server) registerThreadRoutes() {
 	s.handle("POST /api/threads", s.createThread)
 	s.handle("GET /api/threads/{id}", s.getThread)
 	s.handle("PATCH /api/threads/{id}", s.changeThread)
+	s.handle("DELETE /api/threads/{id}/todos", s.dismissTodos)
 	s.handle("POST /api/threads/{id}/rewind", s.rewindThread)
 	s.handle("POST /api/threads/{id}/branch", s.branchThread)
 	s.handle("GET /api/threads/{id}/subtasks", s.listSubtasks)
@@ -126,6 +127,14 @@ func (s *Server) changeThread(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	return s.getThread(w, r)
+}
+
+func (s *Server) dismissTodos(w http.ResponseWriter, r *http.Request) error {
+	if err := s.runner.DismissTodos(r.Context(), r.PathValue("id")); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 type messageReference struct {

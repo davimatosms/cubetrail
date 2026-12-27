@@ -168,6 +168,19 @@ it("mostra os passos do trabalho e some quando terminam", async () => {
   await waitFor(() => expect(screen.queryByText("Fix the bug")).not.toBeInTheDocument());
 });
 
+it("com o agente parado, nenhum passo parece em andamento e a lista pode ser dispensada", async () => {
+  const todos = [{ text: "Read the code", status: "done" as const }, { text: "Fix the bug", status: "in_progress" as const }];
+  const server = serverWithThread().on("GET /api/threads", { threads: [buildThread("t1", "coder", { todos })] }).on("DELETE /api/threads/t1/todos", undefined);
+  const user = renderApp(server, "/agents/coder");
+  expect(await screen.findByText("Stopped with 1 of 2 steps done")).toBeInTheDocument();
+  expect(screen.queryByText("In progress:")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Dismiss steps" }));
+  expect(server.requests.at(-1)?.route).toBe("DELETE /api/threads/t1/todos");
+  server.emit("todos.updated", "t1", { todos: [] });
+  await waitFor(() => expect(screen.queryByText("Fix the bug")).not.toBeInTheDocument());
+  expect(screen.getByLabelText("Message Coder")).toHaveFocus();
+});
+
 it("mostra as partes do trabalho feitas ao mesmo tempo", async () => {
   const server = serverWithThread(true).on("GET /api/threads/t1/subtasks", { subtasks: [{ id: "s1", title: "Check the API", status: "running" }] });
   renderApp(server, "/agents/coder");

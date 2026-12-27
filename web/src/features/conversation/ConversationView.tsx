@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useDraft, useLastModel, useMessages, useThreadApprovals, useThreads } from "../../api/conversations";
+import { useDismissTodos, useDraft, useLastModel, useMessages, useThreadApprovals, useThreads } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { usePlanMode } from "../../api/planMode";
 import { useAgentState } from "../../api/useAgentState";
@@ -51,9 +51,10 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
   const [draft, setDraft] = useState({ text: useStartingDraft(), version: 0 });
   const [startsInPlanMode, setStartsInPlanMode] = useState(false);
   const planMode = usePlanMode(thread?.id);
+  const dismissTodos = useDismissTodos(thread?.id);
   const lastModel = useLastModel(thread?.id, agent.id);
   const { sendMessage, error: sendError } = useSendMessage(agent.id, thread, startsInPlanMode);
-  const error = sendError ?? planMode.error;
+  const error = sendError ?? planMode.error ?? dismissTodos.error;
   const composerRef = useRef<HTMLTextAreaElement>(null);
   /** O que a pessoa já escreveu continua no campo, antes da sugestão. */
   function suggest(prompt: string) {
@@ -72,7 +73,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
             <ErrorNotice error={error} />
           </div>
         )}
-        {thread && <TaskSteps todos={thread.todos ?? []} />}
+        {thread && <TaskSteps todos={thread.todos ?? []} isBusy={thread.busy} onDismiss={() => dismissTodos.mutate(undefined, { onSuccess: () => composerRef.current?.focus() })} />}
         {thread && <Subtasks threadId={thread.id} />}
         {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
         {thread && <BrowserBar key={`browser-${thread.id}`} threadId={thread.id} />}

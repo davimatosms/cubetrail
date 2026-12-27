@@ -295,6 +295,11 @@ func (r *Runner) SetPlanMode(ctx context.Context, threadID string, on bool) erro
 
 func (r *Runner) pagesChanged() { r.publish(events.PagesUpdated, "", struct{}{}) }
 
+// DismissTodos removes the steps that a stopped agent left. They come back if it writes them again.
+func (r *Runner) DismissTodos(ctx context.Context, threadID string) error {
+	return r.WhileIdle(threadID, func() error { return r.saveTodos(ctx, threadID, []domain.Todo{}) })
+}
+
 func (r *Runner) saveTodos(ctx context.Context, threadID string, todos []domain.Todo) error {
 	if err := r.Store.SaveTodos(ctx, threadID, todos); err != nil {
 		return err

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery, type InfiniteData } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { sortTeam, type Agent } from "../domain/agent";
 import type { Approval } from "../domain/approval";
 import type { Draft, Thread } from "../domain/conversation";
@@ -35,6 +35,11 @@ export function useMessages(threadId: string) {
     queryFn: ({ pageParam }) => request<MessagePage>("GET", `/threads/${threadId}/messages${pageParam ? `?before=${pageParam}` : ""}`),
     getNextPageParam: (page) => (page.has_more ? page.messages[0]?.position : undefined),
   });
+}
+
+/** A lista some da tela pelo evento todos.updated. */
+export function useDismissTodos(threadId: string | undefined) {
+  return useMutation({ mutationFn: () => request("DELETE", `/threads/${threadId}/todos`) });
 }
 
 /** O modelo da última resposta do agente, entre as mensagens que a conversa já carregou. */
