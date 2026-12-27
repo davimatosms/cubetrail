@@ -10,10 +10,15 @@ import (
 // maxIdenticalCalls is how many times in a row an agent may repeat the same tool call.
 const maxIdenticalCalls = 3
 
+// maxContinuations is how many times a task starts a new token count by itself before it asks
+// the user.
+const maxContinuations = 10
+
 // guard stops a turn that spends too much or goes nowhere. One guard covers the whole
 // turn, including every agent that receives part of the task.
 type guard struct {
 	tokenBudget int
+	continues   bool // Starts a new count at the budget instead of stopping.
 	spent       *spending
 	lastCall    string
 	repetitions int
@@ -21,15 +26,20 @@ type guard struct {
 
 // spending is shared by the agents that work on the turn at the same time.
 type spending struct {
-	mu       sync.Mutex
-	used     domain.Usage
-	subtasks int
+	mu            sync.Mutex
+	used          domain.Usage // Since the last continuation.
+	continuations int
+	subtasks      int
 }
 
-func newGuard(tokenBudget int) *guard { return &guard{tokenBudget: tokenBudget, spent: &spending{}} }
+func newGuard(tokenBudget int, continues bool) *guard {
+	return &guard{tokenBudget: tokenBudget, continues: continues, spent: &spending{}}
+}
 
 // fork watches other work that spends from the same budget.
-func (g *guard) fork() *guard { return &guard{tokenBudget: g.tokenBudget, spent: g.spent} }
+func (g *guard) fork() *guard {
+	return &guard{tokenBudget: g.tokenBudget, continues: g.continues, spent: g.spent}
+}
 
 // beforeSubtasks refuses to split the turn in too many pieces.
 func (g *guard) beforeSubtasks(count int) error {
@@ -42,19 +52,43 @@ func (g *guard) beforeSubtasks(count int) error {
 	return nil
 }
 
-func (g *guard) total() int {
+// budgetReached tells whether the next call needs a new count. The error means that the task
+// cannot have another one.
+func (g *guard) budgetReached() (bool, error) {
 	g.spent.mu.Lock()
 	defer g.spent.mu.Unlock()
-	return g.spent.used.Total()
+	return g.checkBudget()
 }
 
-// beforeModelCall refuses a new call to the model when a limit was reached.
+// checkBudget needs the lock of spent.
+func (g *guard) checkBudget() (bool, error) {
+	switch {
+	case g.spent.used.Total() < g.tokenBudget:
+		return false, nil
+	case !g.continues:
+		return true, fmt.Errorf("the limit of %d tokens for this task was reached, say whether to continue", g.tokenBudget)
+	case g.spent.continuations >= maxContinuations:
+		return true, fmt.Errorf("this task reached the limit of %d tokens again after continuing by itself %d times, say whether to continue", g.tokenBudget, maxContinuations)
+	}
+	return true, nil
+}
+
+// beforeModelCall refuses a new call to the model when a limit was reached. At the token
+// budget, it first tries to start a new count.
 func (g *guard) beforeModelCall(agent domain.Agent, stepsTaken int) error {
 	if stepsTaken >= agent.MaxSteps {
 		return fmt.Errorf("%s reached the limit of %d steps, say whether to continue", agent.Name, agent.MaxSteps)
 	}
-	if g.total() >= g.tokenBudget {
-		return fmt.Errorf("the limit of %d tokens for this task was reached, say whether to continue", g.tokenBudget)
+	// Checked and renewed under one lock, so that agents working together use one continuation.
+	g.spent.mu.Lock()
+	defer g.spent.mu.Unlock()
+	reached, err := g.checkBudget()
+	if err != nil {
+		return err
+	}
+	if reached {
+		g.spent.continuations++
+		g.spent.used = domain.Usage{}
 	}
 	return nil
 }

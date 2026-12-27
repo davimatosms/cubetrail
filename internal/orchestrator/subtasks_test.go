@@ -179,7 +179,7 @@ func TestSubtaskThatOnlyReadsCannotWrite(t *testing.T) {
 }
 
 func TestSubtasksShareTheBudgetAndHaveALimit(t *testing.T) {
-	turn := newGuard(100)
+	turn := newGuard(100, false)
 	turn.fork().recordUsage(domain.Usage{TokensIn: 100})
 	if err := turn.beforeModelCall(domain.Agent{MaxSteps: 5}, 0); err == nil {
 		t.Fatal("the tokens of a subtask were not counted")

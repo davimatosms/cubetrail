@@ -108,7 +108,7 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
    * Sem escolha da pessoa, a conta conectada decide: pergunta simples vai para o modelo leve (`haiku` no Claude Code, o primeiro `mini` no ChatGPT) e o resto para o modelo do plano. O que a pessoa escolheu em Settings ou no agente vale sempre.
 5. **Guardrails Anti-Loop (`internal/orchestrator/guard.go`):**
    * `max_steps_per_turn`: padrão `8` (impede loops infinitos de tool calling).
-   * `max_tokens_per_thread_turn`: interrompe e avisa o usuário no chat se o orçamento for excedido.
+   * `turn_token_budget`: padrão `200.000` por tarefa, com os tokens do cache, somando delegações e subtarefas. Ao chegar nele, a tarefa inicia uma nova contagem e continua sozinha, até 10 vezes. Depois disso, para e avisa o usuário no chat. Continuar não renova os passos, e uma tarefa agendada com limite próprio para nele, porque roda sem ninguém olhando.
 
 ---
 
@@ -313,7 +313,7 @@ Os dois de aprovação só respondem quando o cartão está inteiro na parte vis
 O histórico mais antigo vira resumo antes de cada chamada que não caberia no modelo. O limite do histórico é o menor destes dois valores:
 
 - **Contexto do modelo:** três quartos dele, menos as instruções e as ferramentas. O resto fica para a resposta.
-- **Um décimo do limite de tokens por tarefa:** cada passo envia o histórico de novo, então um histórico maior esgotaria o limite em poucos passos. Com o padrão de 200.000, são 20.000 tokens.
+- **Um décimo do limite de tokens por tarefa:** cada passo envia o histórico de novo, então um histórico maior esgotaria o limite em poucos passos. Com o padrão de 200.000, são 20.000 tokens. No Claude Code, que mantém o próprio histórico enquanto roda, uma nova contagem reinicia o programa depois que todas as ferramentas pedidas têm o resultado salvo, e o resumo acontece nesse momento, se for preciso.
 
 | Provedor | Contexto usado |
 |---|---|

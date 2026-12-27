@@ -7,7 +7,7 @@ type LimitName = "max_steps" | "turn_token_budget" | "tool_output_limit";
 
 const LIMITS: { name: LimitName; title: string; description: string }[] = [
   { name: "max_steps", title: "Steps per turn", description: "For new agents. Each agent can have its own." },
-  { name: "turn_token_budget", title: "Tokens per turn", description: "Shared by the agents in the same conversation." },
+  { name: "turn_token_budget", title: "Tokens per turn", description: "Shared by the agents in the same task. At the limit, they continue by themselves up to 10 times." },
   { name: "tool_output_limit", title: "Tool output", description: "In characters. Anything beyond this is cut." },
 ];
 

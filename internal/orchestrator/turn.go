@@ -28,7 +28,8 @@ func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []doma
 	if restricted.tokenBudget > 0 {
 		settings.TurnTokenBudget = min(settings.TurnTokenBudget, restricted.tokenBudget)
 	}
-	limits := restricted.chain.guard(settings.TurnTokenBudget)
+	// A budget of its own is for work that nobody is watching, so it is final.
+	limits := restricted.chain.guard(settings.TurnTokenBudget, restricted.tokenBudget == 0)
 	for len(queue) > 0 {
 		agent := queue[0]
 		queue = queue[1:]

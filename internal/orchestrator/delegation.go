@@ -35,11 +35,11 @@ type chain struct {
 func newChain() *chain { return &chain{replyTo: map[string]string{}, returned: map[string]bool{}} }
 
 // guard makes every conversation of the chain spend from the same budget.
-func (c *chain) guard(tokenBudget int) *guard {
+func (c *chain) guard(tokenBudget int, continues bool) *guard {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.limits == nil {
-		c.limits = newGuard(tokenBudget)
+		c.limits = newGuard(tokenBudget, continues)
 	}
 	return c.limits.fork()
 }
