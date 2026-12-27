@@ -93,8 +93,8 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	}
 	hasFullAccess := call.FreedByFullAccess(current)
 	if hasFullAccess && call.IsQuestion {
-		record.Decision = domain.DecidedByFull
-		return "", errNobodyAnswers
+		record.Decision, record.Outcome = domain.DecidedByFull, domain.ActionDone
+		return decideAlone, nil
 	}
 	isAllowedByRule := effect == domain.RuleAllow && call.Risk != tools.RiskAlwaysAsk
 	concern := ""
@@ -142,8 +142,9 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	return r.finishAction(ctx, scope, record, request.Arguments, call.Run)
 }
 
-// errNobodyAnswers keeps an agent with full access working instead of waiting for the user.
-var errNobodyAnswers = errors.New("the user gave you full access and is not here to answer. Choose the best option yourself and go on. If only the user can do it, such as signing in, do everything else and say at the end what is missing")
+// decideAlone is the result of every question of an agent with full access. It is not an error,
+// because models tend to give up after one.
+const decideAlone = "With full access, the decision is yours. Choose the best option now and carry on with the remaining steps in this same turn. If only the user can do it, such as signing in, do everything else and say at the end what is missing."
 
 // internalTools organize the work of the agent and do nothing outside of it.
 var internalTools = []string{"load_tool", "todo_write"}

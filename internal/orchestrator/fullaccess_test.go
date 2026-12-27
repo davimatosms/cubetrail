@@ -316,8 +316,11 @@ func TestFullAccessDecidesInsteadOfAskingTheUser(t *testing.T) {
 	f.setFullAccess(t, true)
 	f.send(t, "go")
 	f.waitUntilIdle(t)
-	if len(*requests) != 2 || !strings.Contains(lastPrompt((*requests)[1]), "Choose the best option yourself") {
+	if len(*requests) != 2 || !strings.Contains(lastPrompt((*requests)[1]), "the decision is yours") {
 		t.Fatalf("got %d requests", len(*requests))
+	}
+	if !strings.Contains((*requests)[0].Messages[0].Content, "work until everything") {
+		t.Error("the agent does not know that it has full access")
 	}
 }
 
