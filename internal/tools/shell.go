@@ -15,6 +15,7 @@ import (
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/process"
+	"github.com/davimatosms/cubetrail/internal/workspace"
 )
 
 const (
@@ -111,7 +112,7 @@ func (t RunCommand) Prepare(_ context.Context, scope Scope, raw json.RawMessage)
 		}, nil
 	}
 	risk := RiskFollowsPolicy
-	if dangerousCommand.MatchString(arguments.Command) {
+	if dangerousCommand.MatchString(arguments.Command) || workspace.MentionsSecret(arguments.Command) {
 		risk = RiskAlwaysAsk
 	}
 	return Call{

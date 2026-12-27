@@ -16,7 +16,7 @@ export function PermissionRulesSection() {
   return (
     <CardSection
       title="Permission rules"
-      note="Never wins over allow. Deleting files, administrator commands and git push always ask. Use * for any text. Agents never reach your internal network, even with a rule. Searching the web uses your Claude or ChatGPT plan."
+      note="Never wins over allow. Common delete commands, such as rm, administrator commands and git push always ask. Use * for any text. Agents never reach your internal network, even with a rule. Searching the web uses your Claude or ChatGPT plan."
     >
       {rules.map((rule) => (
         <CardRow

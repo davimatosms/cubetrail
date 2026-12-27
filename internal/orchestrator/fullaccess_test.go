@@ -2,6 +2,11 @@ package orchestrator
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -217,4 +222,93 @@ func TestColleagueDoesNotBorrowTheFullAccess(t *testing.T) {
 	if got := decisionsOf(t, f, "fs_read"); len(got) != 1 || got[0] != domain.DecidedByPolicy {
 		t.Fatalf("got %v", got)
 	}
+}
+
+// newCommandFixture has an agent that runs one real command, confined to a project with a password.
+func newCommandFixture(t *testing.T, command string) (*fixture, *[]llm.Request) {
+	t.Helper()
+	if runtime.GOOS != "darwin" {
+		t.Skip("only macOS confines commands")
+	}
+	arguments, err := json.Marshal(map[string]string{"command": command})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requests := &[]llm.Request{}
+	f := newFixture(t, scriptedAnswers(t, requests, callTool("shell_exec", string(arguments)), llm.Response{Text: "end"}))
+	project := f.useRepository(t)
+	if err := os.WriteFile(filepath.Join(project, ".env"), []byte("KEY=SECRET"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f.runner.Tools = []tools.Tool{tools.RunCommand{Sandbox: tools.Sandbox{Home: t.TempDir(), DataDir: t.TempDir(), CacheDir: t.TempDir()}}}
+	return f, requests
+}
+
+func requireSecretKept(t *testing.T, requests []llm.Request) {
+	t.Helper()
+	for _, request := range requests {
+		for _, message := range request.Messages {
+			if strings.Contains(message.Content, "SECRET") {
+				t.Fatal("the secret reached the model")
+			}
+		}
+	}
+}
+
+func TestCommandThatNamesASecretAsksEvenWhenAllowed(t *testing.T) {
+	for name, allow := range map[string]func(*testing.T, *fixture){
+		"full access": func(t *testing.T, f *fixture) { f.setFullAccess(t, true) },
+		"policy": func(t *testing.T, f *fixture) {
+			agent, err := f.store.Agent(t.Context(), "coder")
+			if err != nil {
+				t.Fatal(err)
+			}
+			agent.Permissions[domain.ActionRunCommands] = domain.PolicyAllow
+			if err := f.store.UpdateAgent(t.Context(), agent); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"rule": func(t *testing.T, f *fixture) {
+			if err := f.store.CreatePermissionRule(t.Context(), domain.PermissionRule{ID: "1", Pattern: "cat *", Effect: domain.RuleAllow, CreatedAt: time.Now()}); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, requests := newCommandFixture(t, "cat .env")
+			allow(t, f)
+			f.send(t, "go")
+			f.requireQuestion(t)
+			requireSecretKept(t, *requests)
+		})
+	}
+}
+
+// The scheduler begins its tasks with Start.
+func TestScheduledTurnUsesFullAccess(t *testing.T) {
+	start := func(t *testing.T, f *fixture) <-chan error {
+		t.Helper()
+		f.setFullAccess(t, true)
+		outcome, err := f.runner.Start(t.Context(), f.thread.ID, "go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return outcome
+	}
+	t.Run("common command", func(t *testing.T) {
+		f, _ := newCommandFixture(t, "cat a.txt")
+		if err := <-start(t, f); err != nil {
+			t.Fatal(err)
+		}
+		requireLastAction(t, f, domain.DecidedByFull, "", domain.ActionDone)
+	})
+	t.Run("password file", func(t *testing.T) {
+		f, requests := newCommandFixture(t, "cat .env")
+		outcome := start(t, f)
+		f.requireQuestion(t)
+		if err := <-outcome; err != nil {
+			t.Fatal(err)
+		}
+		requireSecretKept(t, *requests)
+	})
 }

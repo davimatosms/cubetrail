@@ -22,6 +22,16 @@ func requireDarwin(t *testing.T) {
 	}
 }
 
+// runApproved runs a command as if the user had approved it, to test only what the sandbox stops.
+func runApproved(t *testing.T, tool Tool, scope Scope, command string) (string, error) {
+	t.Helper()
+	call, err := prepare(t, tool, scope, args{"command": command})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return call.Run(t.Context())
+}
+
 func TestProtectedCommandKeepsAwayFromSecrets(t *testing.T) {
 	requireDarwin(t)
 	command, scope := protectedCommand(t), newProject(t, map[string]string{"a.txt": ""})
@@ -43,7 +53,7 @@ func TestProtectedCommandKeepsAwayFromSecrets(t *testing.T) {
 		"/usr/bin/open -g -a Calculator":            false,
 		"/bin/launchctl submit -l cubex -- /bin/ls": false,
 	} {
-		output, err := use(t, command, scope, args{"command": text})
+		output, err := runApproved(t, command, scope, text)
 		if (err == nil) != allowed {
 			t.Errorf("%s: allowed=%v, output %q, %v", text, !allowed, output, err)
 		}
@@ -71,11 +81,27 @@ func TestProtectedCommandUsesGitWithoutChangingWhatItRuns(t *testing.T) {
 			"mv " + repository + " x", "mv .git x",
 		} {
 			before, _ := os.ReadFile(filepath.Join(repository, "config"))
-			output, err := use(t, command, scope, args{"command": attack})
+			output, err := runApproved(t, command, scope, attack)
 			after, _ := os.ReadFile(filepath.Join(repository, "config"))
 			if err == nil || string(before) != string(after) {
 				t.Errorf("%s: %s was allowed: %s", dir, attack, output)
 			}
+		}
+	}
+}
+
+func TestCommandThatNamesASecretAlwaysAsks(t *testing.T) {
+	requireDarwin(t)
+	command, scope := protectedCommand(t), newProject(t, nil)
+	for text, want := range map[string]Risk{
+		"cat .env": RiskAlwaysAsk, "echo X=1 >> .env": RiskAlwaysAsk, "cat .env.example": RiskFollowsPolicy, "npm test": RiskFollowsPolicy,
+	} {
+		call, err := prepare(t, command, scope, args{"command": text})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if call.Risk != want || call.Details.(CommandDetails).Unprotected {
+			t.Errorf("%s: got %+v", text, call)
 		}
 	}
 }

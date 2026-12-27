@@ -7,7 +7,9 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"unicode"
 )
 
 // ErrOutside means a path leaves the folder the agent may touch.
@@ -84,6 +86,25 @@ func isSecretPath(name string) bool {
 		}
 	}
 	return !matchesAny(base, harmlessPatterns) && (matchesAny(base, secretNames) || matchesAny(base, secretPatterns))
+}
+
+// skippedGit finds the options that keep a search out of .git. They are common and read nothing.
+var skippedGit = regexp.MustCompile(`(--exclude(-dir)?=|(!|-not)\s+-(path|name)\s+|!)['"]?(\./|\*/|\*\*/)?\.git(/\*{0,2})?['"]?(\s|$|[;|&)])` +
+	`|-path\s+['"]?(\./|\*/)?\.git['"]?\s+-prune\b|--exclude-dir=\{[\w.,-]*\}`)
+
+// MentionsSecret reports whether a command names a file that HoldsSecret would recognize, also
+// inside quotes, options and code. A name that the command builds or hides is not found.
+func MentionsSecret(command string) bool {
+	words := strings.FieldsFunc(skippedGit.ReplaceAllString(command, " "), func(char rune) bool {
+		return unicode.IsSpace(char) || strings.ContainsRune("\"'`\\;&|<>(){}[]=@,:$!#", char)
+	})
+	for _, word := range words {
+		// The shell completes a name such as .env*.
+		if isSecretPath(word) || isSecretPath(strings.TrimRight(word, "*?")) {
+			return true
+		}
+	}
+	return false
 }
 
 func matchesAny(name string, patterns []string) bool {

@@ -11,7 +11,7 @@ export function ReviewerSection() {
   return (
     <CardSection
       title="Automatic reviewer"
-      note="A second model checks commands and file changes in the project. What looks safe runs without asking you. In doubt, you decide. Full access, apps, new sites and git push always ask you."
+      note="A second model checks commands and file changes in the project. What looks safe runs without asking you. In doubt, you decide. Commands outside the protected area, apps, new sites and git push still ask you. Agents with full access skip this check."
     >
       <CardRow title="Reviewer" description="It can be wrong. Each check uses tokens.">
         <ModelSelect label="Model of the reviewer" emptyLabel="Off" value={settings.reviewer_model} onChange={(reviewer_model) => update.mutate({ reviewer_model })} className="w-52" />

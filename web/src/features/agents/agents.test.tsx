@@ -109,7 +109,9 @@ it("liga a permissão total só depois de confirmar", async () => {
   await user.click(fullAccess);
   const dialog = screen.getByRole("dialog", { name: "Give this agent full access?" });
   expect(dialog).toHaveTextContent("Common delete commands, such as rm, and administrator commands");
-  expect(dialog).toHaveTextContent("It can still delete or overwrite project files in other ways.");
+  expect(dialog).toHaveTextContent("Terminal commands in the project, on a Mac");
+  expect(dialog).toHaveTextContent("Files with passwords or keys, when the agent names them");
+  expect(dialog).toHaveTextContent("A script can still delete or overwrite project files, or read passwords and files outside the project, without asking.");
   expect(within(dialog).getByText("Pushing to GitHub")).toBeInTheDocument();
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(fullAccess).not.toBeChecked();
