@@ -67,6 +67,9 @@ func playClaude(mode string, args []string) int {
 		signal.Notify(stop, syscall.SIGTERM)
 		<-stop
 		return 143
+	case "no-model":
+		fmt.Println(`{"type":"result","subtype":"success","is_error":true,"result":"There's an issue with the selected model (claude-opus-9). It may not exist or you may not have access to it."}`)
+		return 1
 	case "crash":
 		fmt.Fprintln(os.Stderr, "algo quebrou")
 		return 1
@@ -96,7 +99,7 @@ func playClaude(mode string, args []string) int {
 	event(`{"type":"message_stop"}`)
 	result := <-output
 
-	event(`{"type":"message_start","message":{"usage":{"input_tokens":9}}}`)
+	event(`{"type":"message_start","message":{"model":"claude-opus-5-6","usage":{"input_tokens":9}}}`)
 	event(`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`)
 	event(`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":%s}}`, quote(result+"|"+string(system)+"|"+string(prompt)+"|"+os.Getenv("ANTHROPIC_API_KEY")))
 	event(`{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2}}`)
@@ -339,5 +342,29 @@ func TestRealSearch(t *testing.T) {
 	t.Log(results)
 	if err != nil || !strings.Contains(results, "](https://") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestModelOutsideThePlanIsExplained(t *testing.T) {
+	err := newFakeClient(t, "no-model").RunLoop(t.Context(), testRequest, 5, &recorder{})
+	if !errors.Is(err, ErrModelUnavailable) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestAnswerTellsTheVersionThatWroteIt(t *testing.T) {
+	seen := &recorder{}
+	if err := newFakeClient(t, "ok").RunLoop(t.Context(), testRequest, 5, seen); err != nil {
+		t.Fatal(err)
+	}
+	if got := seen.answers[len(seen.answers)-1].Model; got != "claude-opus-5-6" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestVersionsHaveTheNamesOfTheProgram(t *testing.T) {
+	opus := Models()[1]
+	if newest, old := opus.Versions[0], opus.Versions[3]; newest.Name != "claude-opus-5-6" || newest.Label != "Opus 5.6" || old.Name != "claude-opus-4-8" {
+		t.Errorf("got %+v", opus.Versions)
 	}
 }

@@ -1,10 +1,13 @@
 import { ArrowUp, Plus, Square } from "lucide-react";
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { useVision } from "../../api/attachments";
+import { useChooseModel } from "../../api/team";
 import { isPhone } from "../../domain/phone";
 import type { Agent } from "../../domain/agent";
 import { describeBlindness } from "../../domain/attachment";
+import { ErrorNotice } from "../../shared/feedback/Notice";
 import { ChosenFile } from "./AttachmentPreview";
+import { ModelPicker } from "./ModelPicker";
 
 interface MessageComposerProps {
   agent: Agent;
@@ -17,6 +20,8 @@ interface MessageComposerProps {
   onAttach: (files: File[]) => void;
   onRemoveFile: (file: File) => void;
   isBusy: boolean;
+  /** O modelo que escreveu a última resposta. */
+  lastModel?: string;
   isPlanMode: boolean;
   onPlanModeChange: (isOn: boolean) => void;
   /** Devolve false quando a mensagem não saiu, para o texto não se perder. */
@@ -24,9 +29,10 @@ interface MessageComposerProps {
   onStop: () => void;
 }
 
-export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocused, files, fileProblem, onAttach, onRemoveFile, isBusy, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
+export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocused, files, fileProblem, onAttach, onRemoveFile, isBusy, lastModel, isPlanMode, onPlanModeChange, onSend, onStop }: MessageComposerProps) {
   const [draft, setDraft] = useState(initialDraft);
   const [isSending, setIsSending] = useState(false);
+  const chooseModel = useChooseModel(agent.id);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const input = inputRef?.current;
@@ -68,6 +74,11 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
 
   return (
     <form onSubmit={handleSubmit} className="px-4 pt-2 pb-4">
+      {chooseModel.error && (
+        <div className="pb-2">
+          <ErrorNotice error={chooseModel.error} />
+        </div>
+      )}
       {files.length > 0 && (
         <ul aria-label="Attached files" className="flex flex-wrap items-end gap-3 pt-2 pb-3">
           {files.map((file, index) => (
@@ -119,6 +130,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
           placeholder={`Message ${agent.name}`}
           className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:text-ink-muted"
         />
+        {!isPhone() && <ModelPicker agent={agent} lastModel={lastModel} onChoose={(choice) => chooseModel.mutate(choice)} />}
         {isBusy && (
           <button type="button" onClick={onStop} aria-label="Stop answer" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
             <Square size={14} fill="currentColor" aria-hidden="true" />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useDraft, useMessages, useThreadApprovals, useThreads } from "../../api/conversations";
+import { useDraft, useLastModel, useMessages, useThreadApprovals, useThreads } from "../../api/conversations";
 import { useLive } from "../../api/liveContext";
 import { usePlanMode } from "../../api/planMode";
 import { useAgentState } from "../../api/useAgentState";
@@ -51,6 +51,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
   const [draft, setDraft] = useState({ text: useStartingDraft(), version: 0 });
   const [startsInPlanMode, setStartsInPlanMode] = useState(false);
   const planMode = usePlanMode(thread?.id);
+  const lastModel = useLastModel(thread?.id, agent.id);
   const { sendMessage, error: sendError } = useSendMessage(agent.id, thread, startsInPlanMode);
   const error = sendError ?? planMode.error;
   const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -87,6 +88,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
           onAttach={attach}
           onRemoveFile={(file) => setChosen(({ files }) => ({ files: files.filter((other) => other !== file), problem: null }))}
           isBusy={thread?.busy ?? false}
+          lastModel={lastModel}
           isPlanMode={thread ? (thread.plan_mode ?? false) : startsInPlanMode}
           onPlanModeChange={(isOn) => (thread ? planMode.mutate(isOn) : setStartsInPlanMode(isOn))}
           onSend={async (text) => {

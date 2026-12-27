@@ -33,11 +33,29 @@ const (
 type Model struct {
 	Name  string `json:"name"`
 	Label string `json:"label"`
+	// Versions are the exact ones of a family, the newest first.
+	Versions []Model `json:"versions,omitempty"`
 }
 
 // Models are the names that Claude Code resolves to the newest version of each family.
+//
+// shortcut: the program does not list the versions, so a new one only shows up here with an
+// update of CubeTrail. The family itself already uses it. Read the list when the program has it.
 func Models() []Model {
-	return []Model{{"default", "Claude, chosen by your plan"}, {"opus", "Claude Opus"}, {"sonnet", "Claude Sonnet"}, {"haiku", "Claude Haiku"}}
+	return []Model{
+		{Name: "default", Label: "Claude, chosen by your plan"},
+		family("opus", "Opus", "5.6", "5.5", "5", "4.8"),
+		family("sonnet", "Sonnet", "5.6", "5.5", "5", "4.6"),
+		family("haiku", "Haiku", "5.5", "4.5"),
+	}
+}
+
+func family(name, label string, versions ...string) Model {
+	model := Model{Name: name, Label: "Claude " + label}
+	for _, version := range versions {
+		model.Versions = append(model.Versions, Model{Name: "claude-" + name + "-" + strings.ReplaceAll(version, ".", "-"), Label: label + " " + version})
+	}
+	return model
 }
 
 var (
@@ -45,6 +63,8 @@ var (
 	ErrNotInstalled = errors.New("Claude Code is not installed")
 	// ErrLoginInProgress means that the browser is already waiting for the user.
 	ErrLoginInProgress = errors.New("the Claude Code sign-in is already open in the browser")
+	// ErrModelUnavailable means that the plan of the user does not include the chosen model.
+	ErrModelUnavailable = errors.New("your Claude plan does not include this model, choose another one next to the send button")
 )
 
 // Status says whether agents can use the plan of the user.

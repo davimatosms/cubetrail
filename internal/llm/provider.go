@@ -67,6 +67,8 @@ type Response struct {
 	Text      string
 	ToolCalls []domain.ToolCall
 	Usage     domain.Usage
+	// Model is the exact one that answered, when the provider tells it.
+	Model string
 	// ProviderState is opaque data to send back with this answer, such as signed reasoning.
 	ProviderState json.RawMessage
 }

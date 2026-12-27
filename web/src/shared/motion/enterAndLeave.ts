@@ -58,8 +58,8 @@ export function animatePanel(panel: HTMLElement | null) {
 }
 
 /** Para usar dentro do `ref` de um menu. Ele cresce a partir do botão que o abriu. */
-export function animateMenu(menu: HTMLElement, align: "left" | "right") {
-  const motion: Motion = { from: "scale(0.94)", duration: 140, origin: `${align} top` };
+export function animateMenu(menu: HTMLElement, align: "left" | "right", opensUp = false) {
+  const motion: Motion = { from: "scale(0.94)", duration: 140, origin: `${align} ${opensUp ? "bottom" : "top"}` };
   enter(menu, motion);
   return () => leave(menu, motion);
 }

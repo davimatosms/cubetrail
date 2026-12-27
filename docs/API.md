@@ -99,7 +99,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 
 **Trabalho não salvo:** apagar agente, conversa ou cópia com mudanças fora de um commit responde `unsaved_work`. Para descartar, repita com `?discard_work=true`.
 
-Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` ou `event`), `agent_id`, `content`, `tool_calls`, `tool_call_id`, `status` (`complete`, `stopped` ou `failed`), `provider`, `model`, `tokens_in`, `tokens_out`, `cached_tokens` e `created_at`.
+Uma mensagem tem `id`, `position`, `thread_id`, `role` (`user`, `agent`, `tool` ou `event`), `agent_id`, `content`, `tool_calls`, `tool_call_id`, `status` (`complete`, `stopped` ou `failed`), `provider`, `model`, `tokens_in`, `tokens_out`, `cached_tokens` e `created_at`. Em uma resposta, `model` é a versão exata que respondeu, quando o provedor informa.
 
 ## Aprovações
 
@@ -129,7 +129,7 @@ Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, 
 | Rota | O que faz |
 |---|---|
 | `GET /api/claude-code` | `installed`, `signed_in` e `plan` |
-| `GET /api/claude-code/models` | Modelos: `[{name, label}]` |
+| `GET /api/claude-code/models` | Modelos: `[{name, label, versions}]`. `name` é o tipo, que usa sempre a versão mais nova. `versions` são as versões exatas, `[{name, label}]`, da mais nova para a mais antiga |
 | `GET /api/claude-code/usage` | Uso do plano na última resposta: `five_hours` e `week` (`used_percent`, `resets_at`) e `updated_at`. Falta o que ainda não se sabe ou já zerou |
 | `POST /api/claude-code/login` | Abre o login oficial |
 | `POST /api/claude-code/install` | Abre a página de instalação |

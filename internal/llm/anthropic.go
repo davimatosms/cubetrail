@@ -213,6 +213,7 @@ type anthropicEvent struct {
 	Type    string `json:"type"`
 	Index   int    `json:"index"`
 	Message struct {
+		Model string         `json:"model"`
 		Usage anthropicUsage `json:"usage"`
 	} `json:"message"`
 	ContentBlock anthropicBlock `json:"content_block"`
@@ -232,6 +233,7 @@ type anthropicStream struct {
 	blocks     []anthropicBlock
 	inputs     []string // Tool arguments, by block.
 	usage      domain.Usage
+	model      string
 	stopReason string
 	finished   bool
 }
@@ -268,6 +270,7 @@ func (p *Anthropic) Stream(ctx context.Context, request Request, onText func(str
 func (s *anthropicStream) add(event anthropicEvent, onText func(string)) error {
 	switch event.Type {
 	case "message_start":
+		s.model = event.Message.Model
 		s.addUsage(event.Message.Usage)
 	case "content_block_start":
 		if event.Index != len(s.blocks) {
@@ -317,7 +320,7 @@ func (s *anthropicStream) addUsage(usage anthropicUsage) {
 // response returns the tool calls only on success, because they may be cut in half.
 func (s *anthropicStream) response(prefix string, err error) (Response, error) {
 	var text strings.Builder
-	response := Response{Usage: s.usage}
+	response := Response{Usage: s.usage, Model: s.model}
 	state := anthropicState{Prefix: prefix}
 	for index, block := range s.blocks {
 		switch block.Type {

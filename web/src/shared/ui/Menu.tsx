@@ -7,11 +7,13 @@ interface MenuProps {
   triggerClassName?: string;
   align?: "left" | "right";
   listClassName?: string;
+  /** Para um botão no pé da janela. A lista não rola, para caber outra ao lado dela. */
+  opensUp?: boolean;
   children: ReactNode;
 }
 
 /** Botão que abre uma lista de ações. Escolher uma delas fecha a lista. */
-export function Menu({ label, trigger, triggerClassName = "", align = "left", listClassName = "w-72", children }: MenuProps) {
+export function Menu({ label, trigger, triggerClassName = "", align = "left", listClassName = "w-72", opensUp = false, children }: MenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -19,13 +21,13 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
   const attachList = useCallback(
     (list: HTMLDivElement) => {
       listRef.current = list;
-      const leave = animateMenu(list, align);
+      const leave = animateMenu(list, align, opensUp);
       return () => {
         listRef.current = null;
         leave();
       };
     },
-    [align],
+    [align, opensUp],
   );
 
   useEffect(() => {
@@ -39,7 +41,9 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
   }, [isOpen]);
 
   function getItems(): HTMLElement[] {
-    return [...(listRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    // Só a lista em que a pessoa está, porque pode haver outra dentro dela.
+    const list = document.activeElement?.closest("[role=menu]") ?? listRef.current;
+    return [...(list?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])].filter((item) => item.closest("[role=menu]") === list);
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -68,8 +72,11 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
           role="menu"
           aria-label={label}
           onKeyDown={handleKeyDown}
-          onClick={() => setIsOpen(false)}
-          className={`absolute top-full z-20 mt-1 max-h-96 ${listClassName} max-w-[80vw] overflow-y-auto rounded-card border border-line bg-card p-1.5 shadow-float ${align === "right" ? "right-0" : "left-0"}`}
+          onClick={() => {
+            triggerRef.current?.focus(); // A opção some com a lista, e o foco se perderia.
+            setIsOpen(false);
+          }}
+          className={`absolute z-20 ${opensUp ? "bottom-full mb-1" : "top-full mt-1 max-h-96 overflow-y-auto"} ${listClassName} max-w-[80vw] rounded-card border border-line bg-card p-1.5 shadow-float ${align === "right" ? "right-0" : "left-0"}`}
         >
           {children}
         </div>

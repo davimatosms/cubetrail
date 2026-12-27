@@ -251,6 +251,8 @@ func (r *runResult) err() error {
 	switch {
 	case r.Subtype == "error_max_turns":
 		return llm.ErrStepLimit
+	case r.IsError && (strings.Contains(r.Result, "issue with the selected model") || strings.Contains(r.Result, "requires usage credits")):
+		return ErrModelUnavailable
 	case r.IsError || r.Subtype != "success":
 		return fmt.Errorf("Claude Code did not finish: %s", cmpText(r.Result, r.Subtype))
 	}

@@ -53,6 +53,8 @@ export interface Message {
   /** A outra conversa de uma tarefa passada entre agentes. */
   linked_thread_id?: string;
   status: MessageStatus;
+  /** Em uma resposta, a versão exata que respondeu. */
+  model?: string;
   created_at: string;
 }
 

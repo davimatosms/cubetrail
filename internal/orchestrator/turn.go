@@ -197,6 +197,9 @@ func (r *Runner) startMessage(scope tools.Scope, selection models.Selection) dom
 func (r *Runner) finishMessage(ctx context.Context, message domain.Message, response llm.Response, streamErr error) error {
 	message.Content, message.ToolCalls, message.Usage = response.Text, response.ToolCalls, response.Usage
 	message.ProviderState = response.ProviderState
+	if response.Model != "" { // The name of a family becomes the version that answered.
+		message.Model = response.Model
+	}
 	message.Status = statusOf(ctx, streamErr)
 	err := r.appendMessage(context.WithoutCancel(ctx), message)
 	r.publish(events.MessageEnd, message.ThreadID, events.MessageEndPayload{

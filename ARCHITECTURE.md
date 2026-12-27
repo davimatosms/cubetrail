@@ -106,6 +106,7 @@ O backend deve impor controle de custos na arquitetura, sem depender apenas do p
    * Tarefas mecânicas, resumos de histórico e triagem -> modelo local (Ollama) ou modelo rápido/barato.
    * Arquitetura, debugging complexo e revisão final -> modelo frontier.
    * Sem escolha da pessoa, a conta conectada decide: pergunta simples vai para o modelo leve (`haiku` no Claude Code, o primeiro `mini` no ChatGPT) e o resto para o modelo do plano. O que a pessoa escolheu em Settings ou no agente vale sempre.
+   * No Claude, o tipo (`opus`) acompanha a versão mais nova, e uma versão exata (`claude-opus-5-5`) fica fixa. O Claude Code não lista as versões, então elas ficam em `internal/claudecode/client.go` e mudam com o app. Uma versão fora do plano é explicada na conversa.
 5. **Guardrails Anti-Loop (`internal/orchestrator/guard.go`):**
    * Quando um colega termina, falha ou devolve a tarefa, quem pediu recebe o resultado e continua sozinho (`delegation.go`). Com várias tarefas, continua depois da última. Se quem pediu estiver ocupado, o resultado espera.
    * Se a pessoa para o colega ou fecha o app, ninguém continua sozinho. A tarefa fica em `pending_tasks`, e o resultado volta quando a pessoa continuar a conversa do colega.
