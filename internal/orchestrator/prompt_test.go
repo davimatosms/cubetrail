@@ -165,3 +165,24 @@ func TestHistoryLimitFollowsTheModelAndTheBudget(t *testing.T) {
 		}
 	}
 }
+
+func TestTheSummaryLeavesOutLongOutputs(t *testing.T) {
+	long := strings.Repeat("z", 9_000)
+	old := []domain.Message{
+		{Role: domain.RoleUser, Content: "keep " + long},
+		{Role: domain.RoleAgent, ToolCalls: []domain.ToolCall{{Name: "write_file", Arguments: json.RawMessage(`{"path":"a.go","content":"` + long + `"}`)}}, ProviderState: json.RawMessage(long)},
+		{Role: domain.RoleTool, Content: "first line " + long + " last line"},
+	}
+	text := transcript("", shortenOutputs(old))
+	for _, want := range []string{"keep " + long, `"path":"a.go"`, "first line", "last line"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the summary lost %.20q", want)
+		}
+	}
+	if len(text) > len(long)+3*maxSummarizedOutput {
+		t.Errorf("the summary reads %d characters", len(text))
+	}
+	if !strings.Contains(old[2].Content, long) || !strings.Contains(string(old[1].ToolCalls[0].Arguments), long) {
+		t.Error("the history itself was cut")
+	}
+}

@@ -330,6 +330,8 @@ O histórico mais antigo vira resumo antes de cada chamada que não caberia no m
 
 Os valores da nuvem são mínimos seguros, não o máximo de cada modelo. O Ollama usa 4.096 em computadores com menos de 24 GB de memória de vídeo e corta em silêncio o que passar disso. O endereço compatível com a OpenAI não permite mudar esse valor por pedido: a pessoa aumenta nos ajustes do Ollama.
 
+O resumo lê só o começo e o fim dos resultados e dos pedidos de ferramentas, até 1.000 caracteres de cada, e tem no máximo 400 palavras. O motivo e as medições estão em [docs/ESTUDO-TOKENS.md](docs/ESTUDO-TOKENS.md).
+
 Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nele. A conversa mostra o aviso no ponto em que o resumo aconteceu, e as mensagens originais continuam lá.
 
 ## 21. Pinguim, 3D e movimento (V3)

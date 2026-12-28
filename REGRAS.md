@@ -13,6 +13,7 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 | [docs/API.md](docs/API.md) | Rotas, eventos e códigos de erro do servidor |
 | [docs/HISTORIA.md](docs/HISTORIA.md) | O que foi feito, as tecnologias e o porquê de cada decisão |
 | [docs/CONTEXTO-ENTRE-ADES.md](docs/CONTEXTO-ENTRE-ADES.md) | Como levar o contexto do projeto entre ADEs (rascunho) |
+| [docs/ESTUDO-TOKENS.md](docs/ESTUDO-TOKENS.md) | Para onde vão os tokens, com medições |
 | [docs/PLANO-DESIGN.md](docs/PLANO-DESIGN.md) | Plano e itens do design (V3) |
 | [docs/ANALISE-GROK.md](docs/ANALISE-GROK.md) | Análise que originou os itens V2 |
 | [Quadro](https://github.com/users/davimatosms/projects/3) | O backlog e a situação de cada item |

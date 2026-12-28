@@ -163,6 +163,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** o instalador já sai pelo site. Um passo a mais, em outro lugar, seria esquecido de novo.
 - **Custo:** quem tem a 0.1.10 ou uma anterior continua sem aviso e precisa atualizar à mão uma vez.
 
+### D-16 · Resumo curto, sem reler arquivos
+
+- **Contexto:** no uso real, os resumos automáticos eram 10% das chamadas, 41% dos tokens fora do cache e 46% dos tokens escritos.
+- **Escolha:** em 27/12/2026, o resumo passou a ler só o começo e o fim dos resultados de ferramentas e a ter no máximo 400 palavras (V5-09).
+- **Motivo:** com o Claude Haiku, a entrada de dois resumos caiu 81% e a saída, 43%, sem o agente lembrar menos. Aumentar o histórico parecia melhor, mas a simulação mostrou que gastaria mais.
+- **Custo:** um detalhe que só estava no meio de um resultado longo sai do resumo, e o agente precisa ler de novo. O [estudo](ESTUDO-TOKENS.md) traz os números e os limites.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |
