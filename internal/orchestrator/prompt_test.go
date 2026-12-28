@@ -133,6 +133,13 @@ func TestEveryRequestFitsInASmallModel(t *testing.T) {
 	}})
 	for index := range 12 {
 		message := domain.Message{ID: domain.NewID(), ThreadID: f.thread.ID, Role: domain.RoleUser, Content: strings.Repeat("x", 2_400), Status: domain.StatusComplete, CreatedAt: time.Now()}
+		// The summary does not shorten these two, but the request still has to fit.
+		if index == 0 {
+			message.Role, message.ToolCalls = domain.RoleAgent, []domain.ToolCall{{ID: "a", Name: "agent_ask", Arguments: json.RawMessage(`{"question":"` + strings.Repeat("q", 60_000) + `"}`)}}
+		}
+		if index == 1 {
+			message.Role, message.ToolCallID, message.Content = domain.RoleTool, "a", strings.Repeat("a", 60_000)
+		}
 		if index == 11 {
 			message.Role, message.ToolCallID, message.Content = domain.RoleTool, "c", strings.Repeat("y", 60_000)
 		}
@@ -184,5 +191,26 @@ func TestTheSummaryLeavesOutLongOutputs(t *testing.T) {
 	}
 	if !strings.Contains(old[2].Content, long) || !strings.Contains(string(old[1].ToolCalls[0].Arguments), long) {
 		t.Error("the history itself was cut")
+	}
+}
+
+func TestTheSummaryKeepsAnswersThatCannotBeReadAgain(t *testing.T) {
+	long := strings.Repeat("z", 9_000)
+	for _, name := range []string{"agent_ask", "ask_user", "subtasks_run"} {
+		arguments := `{"question":"` + long + `"}`
+		text := transcript("", shortenOutputs([]domain.Message{
+			{Role: domain.RoleAgent, ToolCalls: []domain.ToolCall{{ID: "1", Name: name, Arguments: json.RawMessage(arguments)}, {ID: "2", Name: "fs_read", Arguments: json.RawMessage(`{}`)}}},
+			{Role: domain.RoleTool, ToolCallID: "1", Content: "answer " + long},
+			{Role: domain.RoleTool, ToolCallID: "2", Content: "file " + long},
+			// Some models use the same ids again in the next step.
+			{Role: domain.RoleAgent, ToolCalls: []domain.ToolCall{{ID: "1", Name: "fs_read", Arguments: json.RawMessage(`{}`)}}},
+			{Role: domain.RoleTool, ToolCallID: "1", Content: "other " + long},
+		}))
+		if !strings.Contains(text, arguments) || !strings.Contains(text, "answer "+long) {
+			t.Errorf("%s: the summary lost part of the question or of the answer", name)
+		}
+		if strings.Contains(text, "file "+long) || strings.Contains(text, "other "+long) {
+			t.Errorf("%s: the summary reads a whole file", name)
+		}
 	}
 }

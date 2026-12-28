@@ -168,7 +168,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Contexto:** no uso real, os resumos automáticos eram 10% das chamadas, 41% dos tokens fora do cache e 46% dos tokens escritos.
 - **Escolha:** em 27/12/2026, o resumo passou a ler só o começo e o fim dos resultados de ferramentas e a ter no máximo 400 palavras (V5-09).
 - **Motivo:** com o Claude Haiku, a entrada de dois resumos caiu 81% e a saída, 43%, sem o agente lembrar menos. Aumentar o histórico parecia melhor, mas a simulação mostrou que gastaria mais.
-- **Custo:** um detalhe que só estava no meio de um resultado longo sai do resumo, e o agente precisa ler de novo. O [estudo](ESTUDO-TOKENS.md) traz os números e os limites.
+- **Custo:** um detalhe que só estava no meio de um resultado longo sai do resumo, e o agente precisa ler de novo. As respostas de colegas, da pessoa e de subtarefas não podem ser relidas, então deixaram de ser cortadas em 28/12/2026 (#134). O [estudo](ESTUDO-TOKENS.md) traz os números e os limites.
 
 ### D-17 · Atualizar pelo app, com assinatura própria
 
