@@ -40,7 +40,7 @@ export class FakeServer {
     this.on("GET /api/pages", { pages: [] });
     this.on("GET /api/phone", { host: "", phones: [], relay: { address: "", connected: false } });
     this.on("GET /api/hooks", { hooks: [], project: { file: ".cubetrail/hooks.json", status: "none", digest: "", error: "", hooks: [] } });
-    this.on("GET /api/version", { version: "", newer: null });
+    this.on("GET /api/version", { version: "", newer: null, update: { stage: "", done: 0, total: 0 } });
     this.on("GET /api/claude-code", { installed: false, signed_in: false });
     this.on("GET /api/claude-code/usage", {});
     this.on("GET /api/chatgpt", { signed_in: false, plan_allowed: false, signing_in: false, usage_page: "https://chatgpt.com" });

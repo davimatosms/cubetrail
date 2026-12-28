@@ -15,20 +15,18 @@ import (
 	"time"
 )
 
+// latestRelease is published together with the installer. A test build replaces it with -ldflags.
+var latestRelease = "https://cubetrail.vercel.app/version.json"
+
 const (
-	latestRelease = "https://cubetrail.vercel.app/version.json" // Published together with the installer.
-	downloadPage  = "https://cubetrail.vercel.app/"
 	checkInterval = 24 * time.Hour
 	retryInterval = 30 * time.Minute // The app often opens before the internet connects.
 	checkTimeout  = 10 * time.Second
 	maxAnswer     = 1 << 10
 )
 
-// Release is a version that the user can download.
-type Release struct {
-	Version string `json:"version"`
-	URL     string `json:"url"`
-}
+// DownloadPage is where the user finds the installer. The address never comes from the answer.
+const DownloadPage = "https://cubetrail.vercel.app/"
 
 // Checker asks the site at most once a day, and sends nothing about the user.
 type Checker struct {
@@ -86,10 +84,8 @@ func (c *Checker) latest(ctx context.Context) (*Release, error) {
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("check for updates: the site answered %d", response.StatusCode)
 	}
-	latest := Release{URL: downloadPage} // The address never comes from the answer.
-	if err := json.NewDecoder(io.LimitReader(response.Body, maxAnswer)).Decode(&struct {
-		Version *string `json:"version"`
-	}{&latest.Version}); err != nil {
+	var latest Release
+	if err := json.NewDecoder(io.LimitReader(response.Body, maxAnswer)).Decode(&latest); err != nil {
 		return nil, fmt.Errorf("check for updates: %w", err)
 	}
 	return &latest, nil

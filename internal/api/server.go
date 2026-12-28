@@ -56,6 +56,7 @@ type Options struct {
 	Apps         *apps.Manager
 	Downloads    *ollama.Downloads
 	Updates      *updates.Checker
+	Installer    *updates.Installer
 	SessionToken string
 	Phones       bool  // Without it, there are no phone routes and no connection with the relay.
 	PhonePort    int   // Local port that Tailscale offers to the phones.
@@ -83,6 +84,7 @@ type Server struct {
 	apps        *apps.Manager
 	downloads   *ollama.Downloads
 	updates     *updates.Checker
+	installer   *updates.Installer
 	openBrowser func(ctx context.Context, address string) error
 	guard       guard
 	dataDir     string
@@ -120,6 +122,7 @@ func NewServer(options Options) *Server {
 		apps:         options.Apps,
 		downloads:    options.Downloads,
 		updates:      options.Updates,
+		installer:    options.Installer,
 		openBrowser:  desktop.OpenBrowser,
 		dataDir:      options.DataDir,
 		offersPhones: options.Phones,

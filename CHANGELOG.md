@@ -5,6 +5,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 ## Next version
 
 - The new version notice works, and has its own card in the sidebar. It now asks the CubeTrail site. In 0.1.10 and earlier it never appeared, so update by hand once.
+- The Mac app updates itself: click the card to download, then restart. It waits for your agents and refuses a file that we did not sign.
 - Long conversations use fewer tokens. In our test, automatic summaries read 81% fewer and wrote 43% fewer. [How we measured](docs/ESTUDO-TOKENS.md) (in Portuguese).
 - In the browser, agents see whether a field is filled, never what is in it.
 - The model menu no longer covers the message field, and the field stays on one line in a narrow window.

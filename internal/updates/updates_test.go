@@ -37,7 +37,7 @@ func TestCheckerAsksOnceADay(t *testing.T) {
 	}
 
 	release, err, checker := check("0.1.0")
-	if err != nil || release == nil || release.Version != "0.2.0" || release.URL != downloadPage {
+	if err != nil || release == nil || release.Version != "0.2.0" {
 		t.Fatalf("release=%+v err=%v", release, err)
 	}
 	if again, err := checker.Newer(t.Context()); err != nil || again == nil || calls != 1 {
@@ -48,10 +48,6 @@ func TestCheckerAsksOnceADay(t *testing.T) {
 	}
 	if release, err, _ := check(""); err != nil || release != nil || calls != 2 {
 		t.Fatalf("source build: %+v, %v, calls=%d", release, err, calls)
-	}
-	answer = `{"version":"9.0.0","url":"https://attacker.example/x"}`
-	if release, err, _ := check("0.1.0"); err != nil || release == nil || release.URL != downloadPage {
-		t.Fatalf("used the address of the answer: %+v, %v", release, err)
 	}
 	for _, broken := range []string{`{}`, `{"version":null}`, `{"version":"<b>9</b>"}`, `not json`} {
 		answer = broken

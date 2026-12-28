@@ -30,7 +30,7 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 | 401 e 403 | `unauthenticated`, `forbidden_host`, `forbidden_origin`. No celular, também `unpaired`, `wrong_code` e `computer_only` |
 | 502 | `tailscale`: o Tailscale não respondeu, com o motivo em `message` |
 | 404 | `not_found`, `interface_not_built` |
-| 409 | `conflict`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete` |
+| 409 | `conflict`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete`, `update_unavailable` |
 | 413 e 415 | `too_large`, `unsupported_media_type` |
 | 500 | `internal`. O detalhe fica só no log |
 | 502 e 503 | `app_unavailable`, `ollama_unavailable` |
@@ -200,7 +200,9 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version` e `url`. Consulta o `version.json` do site no máximo uma vez por dia, ou 30 minutos depois de uma falha, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
+| `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version`, `url` e `can_install` (esta cópia consegue se trocar pela nova). `update` diz em que ponto está a atualização: `stage` (vazio, `downloading`, `ready`, `waiting` ou `failed`), `done` e `total`, em bytes. Consulta o `version.json` do site no máximo uma vez por dia, ou 30 minutos depois de uma falha, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
+| `POST /api/version/download` | Baixa e confere a versão nova. Não faz nada se já começou. Responde 409 se esta cópia não se atualiza ou se a versão não está assinada |
+| `POST /api/version/install` | `{now}`. Fecha o CubeTrail, troca o app e abre de novo. Com `now: false`, espera nenhum agente estar trabalhando. Responde 409 sem uma versão baixada |
 | `/api/phone…`, `/api/phones/{id}` e `/api/pair` | Adormecidas: respondem 404 no programa. Ver `infra/relay/README.md` |
 | `GET /api/phone` | `phones` pareados, com `connected`; `relay`, com `address` e `connected`; e `host`, o endereço no Tailscale. `address` ou `host` vazio é aquele caminho desligado |
 | `PUT /api/phone/relay` | Servidor de passagem dos celulares: `{address}`, com `https://`. Vazio desliga |

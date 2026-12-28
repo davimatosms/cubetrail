@@ -58,6 +58,7 @@ Construir uma **ADE (Agent Development Environment) Chat-First**, inspirada na e
 
 ```text
 cmd/ade/            Entrada: opções, montagem dos módulos e encerramento
+cmd/sign-release/   Assina o version.json de uma versão publicada
 internal/
 ├── api/            Rotas REST, WebSocket, segurança da sessão e entrega da interface
 ├── orchestrator/   Turno dos agentes: @menções, limites, aprovação, resumo do histórico
@@ -362,3 +363,14 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 - `settings.updated` avisa as duas janelas quando um ajuste muda.
 
 **Base visual.** Textos, cantos, sombras, cores e estados de botão saem de uma escala única, no `@theme` de `web/src/styles.css`. Os valores do Tailwind para texto, canto e sombra foram apagados: `text-sm` e `rounded-xl` não existem mais. Os espaços usam os passos de 4 px do Tailwind. `visualBase.test.ts` falha se aparecer um valor solto. Um link com cara de botão usa `BUTTON_LINK`. O contorno do foco pelo teclado é azul.
+
+## 22. Atualização do app no Mac (V5-13)
+
+O código está em `internal/updates`. O `version.json` do site traz `version`, `sha256`, `size` e `signature`.
+
+1. **Assinatura.** `Release.isTrusted` confere a assinatura Ed25519 sobre versão, SHA-256 e tamanho. Sem ela, o cartão só leva ao site. Uma versão igual ou mais antiga não é oferecida.
+2. **Download.** O endereço é fixo no programa e nunca vem da resposta. O arquivo vai para `updates/`, na pasta de dados, e precisa ter o tamanho e o SHA-256 assinados.
+3. **Conferência.** O app novo é copiado para o lado do atual, com nome oculto. O `codesign` confere se está inteiro, e a versão e o identificador precisam ser os esperados.
+4. **Troca.** Um processo separado fecha o app, espera a janela e o servidor terminarem, troca as pastas e abre o novo. Se a troca falha, o antigo volta ao lugar. As sobras são apagadas na próxima abertura.
+
+Uma cópia aberta do instalador, sem permissão de escrita na pasta ou fora do Mac não se atualiza e mostra o link do site. Os endereços e a chave pública só mudam em uma compilação de teste, com `-ldflags`.

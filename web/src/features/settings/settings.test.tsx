@@ -138,11 +138,47 @@ it("edita a memória da equipe", async () => {
   await waitFor(() => expect(server.requests).toEqual([{ route: "PUT /api/memory", body: { content: "- Uses tabs!" } }]));
 });
 
-it("mostra a versão instalada e avisa da mais nova", async () => {
-  const url = "https://cubetrail.vercel.app/";
-  renderApp(new FakeServer().on("GET /api/version", { version: "0.1.0", newer: { version: "0.2.0", url } }), "/settings");
-  expect(await screen.findByRole("link", { name: "New version Download 0.2.0" })).toHaveAttribute("href", url);
+const URL_DO_SITE = "https://cubetrail.vercel.app/";
+const comVersao = (canInstall: boolean, stage = "", server = new FakeServer()) =>
+  server.on("GET /api/version", { version: "0.1.0", newer: { version: "0.2.0", url: URL_DO_SITE, can_install: canInstall }, update: { stage, done: 9_000_000, total: 20_000_000 } });
+
+it("mostra a versão instalada e leva ao site quando esta cópia não se atualiza", async () => {
+  renderApp(comVersao(false), "/settings");
+  expect(await screen.findByRole("link", { name: "New version Download 0.2.0" })).toHaveAttribute("href", URL_DO_SITE);
   expect(screen.getByText(/CubeTrail 0\.1\.0/)).toBeInTheDocument();
+});
+
+it("baixa a versão nova só depois do clique", async () => {
+  const server = comVersao(true).on("POST /api/version/download", undefined);
+  const user = renderApp(server, "/settings");
+  const button = await screen.findByRole("button", { name: "New version Update to 0.2.0" });
+  expect(server.requests).toEqual([]);
+  comVersao(true, "downloading", server);
+  await user.click(button);
+  expect(await screen.findByText("9 of 20 MB")).toBeInTheDocument();
+  expect(screen.getByRole("progressbar", { name: "Downloading 0.2.0" })).toHaveAttribute("aria-valuenow", "45");
+  expect(server.requests.map(({ route }) => route)).toEqual(["POST /api/version/download"]);
+});
+
+it("reinicia sem perguntar quando nenhum agente trabalha", async () => {
+  const server = comVersao(true, "ready").on("POST /api/version/install", undefined);
+  const user = renderApp(server, "/settings");
+  await user.click(await screen.findByRole("button", { name: "Restart to update 0.2.0 is ready" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/version/install", body: { now: false } }]));
+});
+
+it("pergunta antes de interromper um agente", async () => {
+  const server = comVersao(true, "waiting").on("POST /api/version/install", undefined);
+  const user = renderApp(server, "/settings");
+  await user.click(await screen.findByRole("button", { name: "Restart to update Waiting for the agents" }));
+  expect(server.requests).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Restart now" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/version/install", body: { now: true } }]));
+});
+
+it("oferece o site quando a atualização falha", async () => {
+  renderApp(comVersao(true, "failed"), "/settings");
+  expect(await screen.findByRole("link", { name: "Update failed Download from the site" })).toHaveAttribute("href", URL_DO_SITE);
 });
 
 it("mantém o revisor automático desligado até a pessoa escolher um modelo", async () => {

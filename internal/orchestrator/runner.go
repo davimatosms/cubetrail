@@ -197,6 +197,13 @@ func (r *Runner) IsBusy(threadID string) bool {
 	return r.active[threadID] != nil
 }
 
+// IsAnyBusy tells whether agents are working on any thread.
+func (r *Runner) IsAnyBusy() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.active) > 0
+}
+
 // Stop interrupts the turn of a thread and waits for it to end. It does nothing when idle.
 func (r *Runner) Stop(threadID string) {
 	r.mu.Lock()

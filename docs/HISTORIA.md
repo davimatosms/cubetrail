@@ -170,6 +170,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** com o Claude Haiku, a entrada de dois resumos caiu 81% e a saída, 43%, sem o agente lembrar menos. Aumentar o histórico parecia melhor, mas a simulação mostrou que gastaria mais.
 - **Custo:** um detalhe que só estava no meio de um resultado longo sai do resumo, e o agente precisa ler de novo. O [estudo](ESTUDO-TOKENS.md) traz os números e os limites.
 
+### D-17 · Atualizar pelo app, com assinatura própria
+
+- **Contexto:** a cada versão, a pessoa precisava baixar e instalar de novo. O Arara, do mesmo autor, já se atualiza sozinho.
+- **Escolha:** em 28/12/2026, o app do Mac passou a baixar, conferir e trocar a si mesmo depois de um clique (V5-13). Cada versão é assinada com Ed25519.
+- **Motivo:** só o SHA-256 não protege, porque quem invadir o site troca o arquivo e o código juntos. A assinatura não depende do site nem da Apple. Escrevemos a troca em vez de usar o Sparkle para não somar uma dependência ao app.
+- **Custo:** a chave precisa de backup. Se ela se perder, todos instalam à mão uma vez. Quem tem a 0.1.10 ou uma anterior ainda faz isso uma última vez.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |
