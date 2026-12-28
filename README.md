@@ -64,12 +64,16 @@
 
 ## How it is built
 
-```mermaid
-flowchart TD
-  UI["React + TypeScript<br>the interface"] <-->|REST + WebSocket| GO["Go<br>agents, limits, approvals and tools"]
-  GO --> DB[("SQLite")]
-  GO --> MCP["Apps through MCP"]
-  GO --> AI["Claude, ChatGPT, Ollama or API key"]
+```text
+React + TypeScript    the interface, inside the same program
+        │
+        │  REST + WebSocket
+        │
+Go                    agents, limits, approvals and tools
+        │
+        ├── SQLite
+        ├── MCP apps
+        └── Claude, ChatGPT, Ollama or API key
 ```
 
 One program and one database file. [Architecture](ARCHITECTURE.md) explains how it works, and [History and decisions](docs/HISTORIA.md) explains why.
