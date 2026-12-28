@@ -63,6 +63,8 @@ func fakeOllama(t *testing.T) *httptest.Server {
 // app is the real program, running as the user would run it.
 type app struct {
 	input   io.Closer
+	reader  io.Closer // The end of the output that belongs to whoever opened the program.
+	drained chan struct{}
 	t       *testing.T
 	process *exec.Cmd
 	output  *lockedBuffer
@@ -75,9 +77,13 @@ var sessionAddress = regexp.MustCompile(`(http://127\.0\.0\.1:\d+)/auth\?token=(
 
 func startApp(t *testing.T, binary, dataDir, ollamaURL string) *app {
 	t.Helper()
-	a := &app{t: t, process: exec.Command(binary, "-data-dir", dataDir, "-port", "0", "-stop-with-input"), output: &lockedBuffer{}}
+	a := &app{t: t, process: exec.Command(binary, "-data-dir", dataDir, "-port", "0", "-stop-with-input"), output: &lockedBuffer{}, drained: make(chan struct{})}
 	a.process.Env = append(os.Environ(), "CUBETRAIL_OLLAMA_URL="+ollamaURL)
-	a.process.Stdout, a.process.Stderr = a.output, a.output
+	reader, err := a.process.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.reader, a.process.Stderr = reader, a.process.Stdout
 	input, err := a.process.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -87,6 +93,10 @@ func startApp(t *testing.T, binary, dataDir, ollamaURL string) *app {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = a.process.Process.Kill() }) // Does nothing after a normal end.
+	go func() {
+		defer close(a.drained)
+		_, _ = io.Copy(a.output, reader)
+	}()
 	for deadline := time.Now().Add(10 * time.Second); a.address == ""; time.Sleep(10 * time.Millisecond) {
 		if found := sessionAddress.FindStringSubmatch(a.output.String()); found != nil {
 			a.address, a.token = found[1], found[2]
@@ -112,8 +122,17 @@ func (a *app) stop() {
 	if err := ask(); err != nil {
 		a.t.Fatal(err)
 	}
+	a.waitEnd()
+}
+
+// waitEnd checks that the program ends well.
+func (a *app) waitEnd() {
+	a.t.Helper()
 	ended := make(chan error, 1)
-	go func() { ended <- a.process.Wait() }()
+	go func() {
+		<-a.drained
+		ended <- a.process.Wait()
+	}()
 	select {
 	case err := <-ended:
 		if err != nil {
@@ -193,7 +212,9 @@ func (a *app) history(threadID string) string {
 	return strings.Join(steps, " ")
 }
 
-func TestWholeProgram(t *testing.T) {
+// buildApp compiles the program and returns where it is.
+func buildApp(t *testing.T) string {
+	t.Helper()
 	if testing.Short() {
 		t.Skip("compiles the program")
 	}
@@ -204,6 +225,39 @@ func TestWholeProgram(t *testing.T) {
 	if output, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, output)
 	}
+	return binary
+}
+
+// TestKeepsTheAnswerWhenTheWindowDies closes the output before the input, as a window that is killed does.
+func TestKeepsTheAnswerWhenTheWindowDies(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no SIGPIPE")
+	}
+	binary, model, dataDir := buildApp(t), fakeOllama(t), t.TempDir()
+	a := startApp(t, binary, dataDir, model.URL)
+	a.call("PATCH", "/api/settings", fmt.Sprintf(`{"project_dir":%q,"simple_model":{"provider":"ollama","model":"roteiro"},"complex_model":{"provider":"ollama","model":"roteiro"},"notifications":{"needs_approval":false,"failure":false,"schedule_done":false}}`, t.TempDir()))
+	coder := a.call("POST", "/api/agents", `{"name":"Coder","role":"Writes code","color":"blue","accessory":"headphones"}`)["id"].(string)
+	threadID := a.call("POST", "/api/threads", fmt.Sprintf(`{"agent_id":%q,"title":"Teste"}`, coder))["id"].(string)
+	a.send("user.message", threadID, `{"content":"Pense e espere"}`)
+	a.waitFor("message.delta")
+	for _, end := range []io.Closer{a.reader, a.input} {
+		if err := end.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.waitEnd()
+
+	a = startApp(t, binary, dataDir, model.URL)
+	messages := a.call("GET", "/api/threads/"+threadID+"/messages", "")["messages"].([]any)
+	last := messages[len(messages)-1].(map[string]any)
+	if last["role"] != "agent" || last["status"] != "stopped" || last["content"] != "Pensando" {
+		t.Errorf("got %v", last)
+	}
+	a.stop()
+}
+
+func TestWholeProgram(t *testing.T) {
+	binary := buildApp(t)
 	model, dataDir, project := fakeOllama(t), t.TempDir(), t.TempDir()
 	note := filepath.Join(project, "nota.txt")
 	reset := func() {

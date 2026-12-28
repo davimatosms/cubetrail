@@ -48,6 +48,10 @@ var version string
 const offersPhones = false
 
 func main() {
+	// When the window dies, writing to its closed pipe would kill the server before it saves the answers.
+	// Not signal.Ignore: the commands of the agents would inherit it.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
