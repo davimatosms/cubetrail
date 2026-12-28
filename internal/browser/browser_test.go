@@ -84,6 +84,50 @@ func TestBrowserReadsTypesAndClicks(t *testing.T) {
 	}
 }
 
+// TestBrowserKeepsEditableContentPrivate writes "secret" wherever a person could have typed.
+func TestBrowserKeepsEditableContentPrivate(t *testing.T) {
+	const content = `<title>Editor</title><style>* { transition: all 1s } div { min-height: 20px } b { visibility: visible }</style><p>Before</p>
+		<div EDITABLE>secret</div>
+		<div EDITABLE aria-label="Note">secret</div>
+		<div EDITABLE aria-label="Blank"></div>
+		<div EDITABLE aria-label="Outer">secret <div EDITABLE aria-label="Inner">secret</div><a href="/secret">secret</a><span contenteditable="false">secret <button>secret</button></span></div>
+		<div role="button">Open <b EDITABLE>secret</b></div>
+		<label>Title <span EDITABLE>secret</span><input></label>
+		<p contenteditable="false">After</p>`
+	want := []string{
+		"[1] field: no name (filled)", "[2] field: Note (filled)", "[3] field: Blank (empty)", "[4] field: Outer (filled)", "[5] field: Inner (filled)", "[6] link: no name", "[7] button: no name",
+		"[8] button: Open", "[9] field: no name (filled)", "[10] field: no name (filled)", "[11] field: Title (empty)",
+	}
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, strings.ReplaceAll(content, "EDITABLE", r.URL.Query().Get("format")))
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	for _, format := range []string{`contenteditable="true"`, `contenteditable`, `contenteditable=""`, `contenteditable="plaintext-only"`, `contenteditable="TRUE"`} {
+		address, _ := url.Parse(site.URL + "?format=" + url.QueryEscape(format))
+		if _, err := browser.Open(t.Context(), "t1", address); err != nil {
+			t.Fatal(err)
+		}
+		// The second reading shows that the first one left the page as it was.
+		for range 2 {
+			page, err := browser.Read(t.Context(), "t1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(page.Elements, want) {
+				t.Errorf("%s: got %q", format, page.Elements)
+			}
+			if strings.Contains(page.Text, "secret") || !strings.Contains(page.Text, "Before") || !strings.Contains(page.Text, "Open") || !strings.Contains(page.Text, "After") {
+				t.Errorf("%s: got text %q", format, page.Text)
+			}
+		}
+		if element, err := browser.Find(t.Context(), "t1", 1); err != nil || element.Name != "" {
+			t.Errorf("%s: got %+v, %v", format, element, err)
+		}
+	}
+}
+
 func TestBrowserDoesNotReachTheInternalNetwork(t *testing.T) {
 	var reached []string
 	site := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { reached = append(reached, r.Host) }))

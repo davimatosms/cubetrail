@@ -5,6 +5,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 ## Next version
 
 - Clicking restart twice no longer starts two updates at the same time.
+- In the browser, agents no longer receive what is written in rich text editors, only whether they are filled.
 
 ## 0.1.11 (December 28, 2026)
 
