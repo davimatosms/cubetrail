@@ -95,7 +95,7 @@ func TestBrowserKeepsEditableContentPrivate(t *testing.T) {
 		<label>Title <span EDITABLE>secret</span><input></label>
 		<p contenteditable="false">After</p>`
 	want := []string{
-		"[1] field: no name (filled)", "[2] field: Note (filled)", "[3] field: Blank (empty)", "[4] field: Outer (filled)", "[5] field: Inner (filled)", "[6] link: no name", "[7] button: no name",
+		"[1] field: no name (filled)", "[2] field: Note (filled)", "[3] field: Blank (empty)", "[4] field: Outer (filled)", "[5] field: no name (filled)", "[6] link: no name", "[7] button: no name",
 		"[8] button: Open", "[9] field: no name (filled)", "[10] field: no name (filled)", "[11] field: Title (empty)",
 	}
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -125,6 +125,75 @@ func TestBrowserKeepsEditableContentPrivate(t *testing.T) {
 		if element, err := browser.Find(t.Context(), "t1", 1); err != nil || element.Name != "" {
 			t.Errorf("%s: got %+v, %v", format, element, err)
 		}
+	}
+}
+
+// TestBrowserKeepsEditorsPrivateInAnyPage has pages that show or describe what is inside an editor in other ways.
+func TestBrowserKeepsEditorsPrivateInAnyPage(t *testing.T) {
+	const area = `<p>Before</p><div>Near <i>text</i><div id="a" contenteditable>x <b>secret</b></div>end</div><p>After</p>`
+	const controls = `<button aria-label="secret">secret</button><button name="secret"></button><button title="secret"></button>
+		<input type="button" value="secret"><input type="submit" value="secret"><input placeholder="secret"><textarea name="secret">secret</textarea>
+		<a href="/secret" title="secret"><img alt="secret" width="9" height="9"></a><input type="image" alt="secret" name="secret" width="9" height="9">
+		<select aria-label="secret"><option>secret</option></select>`
+	inside := []string{
+		"button: no name", "button: no name", "button: no name", "button: no name", "button: no name", "field: no name (empty)", "field: no name (filled)",
+		"link: no name", "button: no name", "choice: no name",
+	}
+	editor := []string{"field: no name (filled)"}
+	tests := []struct {
+		name, content, text string
+		elements            []string
+	}{
+		{"inline style", strings.Replace(area, "<b>", `<b style="visibility: visible !important">`, 1), "Before Near text end After", editor},
+		{"specific rule", `<style>#a#a b { visibility: visible !important }</style>` + area, "Before Near text end After", editor},
+		{"layer", `<style>@layer page { b { visibility: visible !important } }</style>` + area, "Before Near text end After", editor},
+		{"what is not shown stays out", `<p hidden>gone</p><script>"gone"</script><textarea>gone</textarea><div style="visibility: hidden">gone<b style="visibility: visible">Shown</b></div>` + area, "Shown Before Near text end After", append([]string{"field: no name (filled)"}, editor...)},
+		{"lines and cells", `<div>One<br>two<table><tr><td>three</td><td>four</td></tr></table><pre>five
+six</pre>` + area + `</div>`, "One two three four five six Before Near text end After", editor},
+		{"shadow", `<div><template shadowrootmode="open"><slot name="shown"></slot></template>gone<div slot="shown">Shown</div>` + strings.Replace(area, "<div>", `<div slot="shown">`, 1) + `</div>`, "Shown Near text end", editor},
+		{"controls", `<p>Before</p><div contenteditable aria-label="Note">` + controls + `</div>`, "Before", append([]string{"field: Note (filled)"}, inside...)},
+		{"design mode", `<p>secret</p>` + controls + `<div contenteditable aria-label="secret">secret</div><script>document.designMode = "on"</script>`, "", append(append([]string{"field: no name (filled)"}, inside...), "field: no name (filled)")},
+		{"empty design mode", `<body style="height: 90px"><script>document.designMode = "on"</script>`, "", []string{"field: no name (empty)"}},
+	}
+	var content string
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<!doctype html><title>Editor</title>"+content)
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	address, _ := url.Parse(site.URL)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			content = test.content
+			page, err := browser.Open(t.Context(), "t1", address)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text := strings.Join(strings.Fields(page.Text), " "); text != test.text {
+				t.Errorf("got text %q", text)
+			}
+			var elements []string
+			for _, line := range page.Elements {
+				_, element, _ := strings.Cut(line, "] ")
+				elements = append(elements, element)
+			}
+			if !slices.Equal(elements, test.elements) {
+				t.Errorf("got %q", elements)
+			}
+			for index, element := range elements {
+				if element != "choice: no name" {
+					continue
+				}
+				found, err := browser.Find(t.Context(), "t1", index+1)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := browser.Type(t.Context(), "t1", index+1, found, "other"); err == nil || strings.Contains(err.Error(), "secret") {
+					t.Errorf("got %v", err)
+				}
+			}
+		})
 	}
 }
 

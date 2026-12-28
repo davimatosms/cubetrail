@@ -7,28 +7,37 @@
   };
   // What is inside these areas can be something the person typed, so it never leaves the page.
   const EDITABLE = '[contenteditable=""],[contenteditable=true i],[contenteditable=plaintext-only i]';
-  // Hides the areas from innerText without moving anything. The transitions of the page would delay it.
+  const isAllEditable = () => document.designMode === "on";
+  const isPrivate = (element) => isAllEditable() || Boolean(element && element.closest(EDITABLE));
+  const isShown = (text) => {
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getClientRects().length > 0 && getComputedStyle(text.parentElement).visibility === "visible";
+  };
+  // Goes around the areas instead of hiding them: the styles of the page could show them again.
   const textOf = (element) => {
-    if (element.closest(EDITABLE)) return "";
-    if (!element.querySelector(EDITABLE)) return element.innerText;
-    const still = `:is(${EDITABLE}), :is(${EDITABLE}) * { transition: none !important }`;
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(`${still} :is(${EDITABLE}), :is(${EDITABLE}) * { visibility: hidden !important }`);
-    document.adoptedStyleSheets.push(sheet);
-    try {
-      return element.innerText;
-    } finally {
-      sheet.replaceSync(still);
-      for (const area of document.querySelectorAll(EDITABLE)) getComputedStyle(area).visibility; // Shows them before the transitions return.
-      document.adoptedStyleSheets.splice(document.adoptedStyleSheets.indexOf(sheet), 1);
+    if (isPrivate(element)) return "";
+    if ("innerText" in element && !element.querySelector(EDITABLE)) return element.innerText;
+    const keepsSpaces = getComputedStyle(element).whiteSpace.startsWith("pre");
+    let text = "";
+    for (const child of element.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE && isShown(child)) text += keepsSpaces ? child.data : child.data.replace(/\s+/g, " ");
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      const { display } = getComputedStyle(child);
+      if (display === "none" || display === "") continue;
+      const edge = display === "table-cell" ? "\t" : /^(inline|contents|ruby)/.test(display) ? "" : "\n";
+      text += child.matches("br") ? "\n" : edge + textOf(child) + edge;
     }
+    return text;
   };
   const describe = (element) => {
+    if (isPrivate(element.parentElement)) return ""; // The name of the area itself comes from the page.
     const label = element.getAttribute("aria-label") || (element.labels && element.labels[0] && textOf(element.labels[0]));
     const text = element.matches("input[type=submit],input[type=button]") ? element.value : element.matches("input,select,textarea") ? "" : textOf(element);
     return clean(label || text || element.placeholder || element.title || element.name).slice(0, 120);
   };
   const kindOf = (element) => {
+    if (element === document.body && isAllEditable()) return "field";
     if (element.matches("a")) return "link";
     if (element.matches("select")) return "choice";
     if (element.matches("input[type=password]")) return "password field";
@@ -46,8 +55,8 @@
   globalThis.cubetrail = {
     elements: [],
     read() {
-      this.elements = [...document.querySelectorAll(`a[href],button,input:not([type=hidden]),select,textarea,[role=button],${EDITABLE}`)].filter(isVisible).slice(0, 200);
-      const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${stateOf(element)}${element.matches("a") && !element.closest(EDITABLE) ? ` (${element.href.slice(0, 300)})` : ""}`);
+      this.elements = [...document.querySelectorAll(`a[href],button,input:not([type=hidden]),select,textarea,[role=button],${EDITABLE}${isAllEditable() ? ",body" : ""}`)].filter(isVisible).slice(0, 200);
+      const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${stateOf(element)}${element.matches("a") && !isPrivate(element) ? ` (${element.href.slice(0, 300)})` : ""}`);
       return { title: document.title, url: location.href, text: (document.body ? textOf(document.body) : "").replace(/\n{3,}/g, "\n\n"), elements: lines };
     },
     find(number) {
@@ -72,6 +81,7 @@
     choose(number, text) {
       const element = this.elements[number - 1];
       const option = [...element.options].find((option) => clean(option.text) === clean(text));
+      if (!option && isPrivate(element)) return [];
       if (!option) return [...element.options].map((option) => clean(option.text)).slice(0, 50);
       element.value = option.value;
       element.dispatchEvent(new Event("input", { bubbles: true }));
