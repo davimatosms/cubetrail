@@ -85,6 +85,15 @@ it("mantém o foco e faz um só pedido ao reiniciar com cliques repetidos", asyn
   expect(server.requests).toEqual([{ route: INSTALL, body: { now: false } }]);
 });
 
+it("deixa tentar de novo quando o pedido de reiniciar falha", async () => {
+  const server = atStage("ready").on(INSTALL, new FakeError(500, "internal", "no"));
+  const user = renderApp(server, "/agents/coder");
+  await user.click(await findRestart());
+  await screen.findByRole("alert");
+  await user.click(await findRestart());
+  await waitFor(() => expect(server.requests.map(({ route }) => route)).toEqual([INSTALL, INSTALL]));
+});
+
 it.each([
   ["Restart now", true],
   ["Restart when done", false],
