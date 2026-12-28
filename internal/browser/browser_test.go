@@ -34,7 +34,7 @@ func TestBrowserReadsTypesAndClicks(t *testing.T) {
 			return
 		}
 		_, _ = io.WriteString(w, `<title>Form</title><form><label>Name <input name="name" value="old"></label>
-			<label>City <select name="city"><option>Rome</option><option>Oslo</option></select></label><button>Send</button></form><script>alert("stop")</script>`)
+			<label>City <select name="city"><option>Rome</option><option>Oslo</option></select></label><button>Send</button><input type="password" aria-label="Key"><input type="checkbox" aria-label="Agree" checked></form><script>alert("stop")</script>`)
 	}))
 	t.Cleanup(site.Close)
 	browser := newTestBrowser(t, &net.Dialer{})
@@ -46,7 +46,7 @@ func TestBrowserReadsTypesAndClicks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"[1] field: Name", "[2] choice: City Rome Oslo", "[3] button: Send"}; page.Title != "Form" || len(page.Elements) != 3 || page.Elements[0] != want[0] || page.Elements[2] != want[2] {
+	if want := []string{"[1] field: Name (filled)", "[3] button: Send", "[4] password field: Key (empty)", "[5] checkbox: Agree (checked)"}; page.Title != "Form" || len(page.Elements) != 5 || page.Elements[0] != want[0] || !slices.Equal(page.Elements[2:], want[1:]) {
 		t.Fatalf("got %+v", page)
 	}
 	find := func(number int) Element {
@@ -56,8 +56,11 @@ func TestBrowserReadsTypesAndClicks(t *testing.T) {
 		}
 		return element
 	}
-	if _, err := browser.Type(t.Context(), "t1", 1, find(1), "Ana"); err != nil {
-		t.Fatal(err)
+	if page, err := browser.Type(t.Context(), "t1", 1, find(1), ""); err != nil || page.Elements[0] != "[1] field: Name (empty)" {
+		t.Fatalf("got %+v, %v", page.Elements, err)
+	}
+	if page, err := browser.Type(t.Context(), "t1", 1, find(1), "Ana"); err != nil || page.Elements[0] != "[1] field: Name (filled)" {
+		t.Fatalf("got %+v, %v", page.Elements, err)
 	}
 	if _, err := browser.Type(t.Context(), "t1", 2, find(2), "Oslo"); err != nil {
 		t.Fatal(err)

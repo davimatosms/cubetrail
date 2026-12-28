@@ -18,11 +18,18 @@
     if (element.matches("input:not([type=submit]):not([type=button]):not([type=image]),textarea,[contenteditable=true]")) return "field";
     return "button";
   };
+  // Only tells whether there is something: it can be private, such as a code or a card number.
+  const stateOf = (element) => {
+    const kind = kindOf(element);
+    if (kind === "checkbox") return element.checked ? " (checked)" : " (not checked)";
+    if (kind !== "field" && kind !== "password field") return "";
+    return (element.isContentEditable ? element.innerText.trim() : element.value) ? " (filled)" : " (empty)";
+  };
   globalThis.cubetrail = {
     elements: [],
     read() {
       this.elements = [...document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[contenteditable=true]")].filter(isVisible).slice(0, 200);
-      const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${element.matches("a") ? ` (${element.href.slice(0, 300)})` : ""}`);
+      const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${stateOf(element)}${element.matches("a") ? ` (${element.href.slice(0, 300)})` : ""}`);
       return { title: document.title, url: location.href, text: (document.body ? document.body.innerText : "").replace(/\n{3,}/g, "\n\n"), elements: lines };
     },
     find(number) {
