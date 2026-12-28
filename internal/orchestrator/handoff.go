@@ -92,9 +92,9 @@ func (r *Runner) WriteHandoff(ctx context.Context, threadID, version string) (Ha
 	if err != nil {
 		return Handoff{}, err
 	}
-	recent := slices.DeleteFunc(spoken, func(message domain.Message) bool { return message.Position <= thread.SummarizedUntil })
+	// The automatic summary stays out, because it also tells what the tools read.
 	response, err := selection.Provider.Stream(ctx, llm.Request{Model: selection.Model, Messages: []llm.Message{
-		system, {Role: llm.RoleUser, Content: handoffRequest(domain.HideSecrets(thread.Summary), recent, limit*bytesPerToken)},
+		system, {Role: llm.RoleUser, Content: handoffRequest(spoken, limit*bytesPerToken)},
 	}}, func(string) {})
 	if response.Usage.Total() > 0 {
 		spent := domain.AgentUsage{AgentID: agent.ID, Provider: selection.ProviderName, Model: selection.Model, Usage: response.Usage}
@@ -134,20 +134,22 @@ func spokenMessages(messages []domain.Message) []domain.Message {
 		if !isSpoken || strings.TrimSpace(message.Content) == "" && len(message.Attachments) == 0 {
 			continue
 		}
-		message.Content = domain.HideSecrets(message.Content)
+		// HideSecrets goes last, because it can leave part of a password with symbols.
+		content, _ := domain.HideDocumentSecrets(message.Content)
+		message.Content = domain.HideSecrets(content)
 		message.ToolCalls, message.ProviderState = nil, nil
 		spoken = append(spoken, message)
 	}
 	return spoken
 }
 
-// handoffRequest keeps the summary and the newest messages that fit in limit characters.
-func handoffRequest(summary string, messages []domain.Message, limit int) string {
-	summary = tools.Truncate(summary, limit/2)
-	left := limit - len(summary)
+// handoffRequest keeps the newest messages that fit in limit characters, as they are written in
+// the request.
+func handoffRequest(messages []domain.Message, limit int) string {
+	left := limit - len(handoffCutNotice+"\n\n") - len(transcript("", nil))
 	first := len(messages)
 	for first > 0 {
-		size := len(messages[first-1].Content)
+		size := writtenSize(messages[first-1])
 		if size > left {
 			break
 		}
@@ -157,14 +159,20 @@ func handoffRequest(summary string, messages []domain.Message, limit int) string
 	kept := slices.Clone(messages[first:])
 	if first > 0 && len(kept) == 0 {
 		last := messages[len(messages)-1]
-		last.Content = tools.Truncate(last.Content, left)
+		left -= writtenSize(last) - len(last.Content)
+		last.Content = tools.Truncate(last.Content, max(0, left))
 		kept, first = append(kept, last), first-1
 	}
-	text := transcript(summary, kept)
+	text := transcript("", kept)
 	if first > 0 {
 		text = handoffCutNotice + "\n\n" + text
 	}
 	return text
+}
+
+// writtenSize counts the content with the speaker and the attachments around it.
+func writtenSize(message domain.Message) int {
+	return len(transcript("", []domain.Message{message})) - len(transcript("", nil))
 }
 
 // describeParticipants writes the role and the instructions of who worked in the conversation.

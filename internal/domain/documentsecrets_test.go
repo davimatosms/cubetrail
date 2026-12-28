@@ -39,3 +39,49 @@ func TestHideDocumentSecrets(t *testing.T) {
 		}
 	}
 }
+
+func TestHideDocumentSecretsFindsWhereTheValueEnds(t *testing.T) {
+	for text, expected := range map[string]string{
+		"postgres://me:p@ss81word@host/db":                "postgres://me:[hidden]@host/db",
+		"postgres://me@corp:p@ss81word@host/db":           "postgres://me@corp:[hidden]@host/db",
+		"postgres://me:[hidden]@ss81word@host/db":         "postgres://me:[hidden]@host/db",
+		"https://a:Zx81@one.com/x https://b:aB77@two.com": "https://a:[hidden]@one.com/x https://b:[hidden]@two.com",
+
+		"pass: Zx81aB":       "pass: [hidden]",
+		"PWD=Zx81aB":         "PWD=[hidden]",
+		"DB_PASS=Zx81aB":     "DB_PASS=[hidden]",
+		"db-pwd: Zx81aB":     "db-pwd: [hidden]",
+		"run --pass Zx81 -v": "run --pass [hidden] -v",
+
+		"password=Zx81;aB77qwert":        "password=[hidden]",
+		"password=Zx81&aB77qwert":        "password=[hidden]",
+		"password=Zx81|aB77qwert":        "password=[hidden]",
+		"password=Zx81&&aB77qwert":       "password=[hidden]",
+		"password=[hidden];aB77qwert":    "password=[hidden]",
+		"login --password Zx81;aB77 --v": "login --password [hidden] --v",
+
+		"API_KEY=Zx81; npm test":                    "API_KEY=[hidden]; npm test",
+		"API_KEY=Zx81 && npm test | tee log":        "API_KEY=[hidden] && npm test | tee log",
+		"API_KEY=Zx81&&npm test":                    "API_KEY=[hidden]&&npm test",
+		"API_KEY=Zx81||./retry.sh":                  "API_KEY=[hidden]||./retry.sh",
+		"https://a.com/?token=Zx81&page=2&sort=asc": "https://a.com/?token=[hidden]&page=2&sort=asc",
+		"/?page=2&token=Zx81&api_key=aB77&sort=asc": "/?page=2&token=[hidden]&api_key=[hidden]&sort=asc",
+		"Password=Zx81;Database=shop":               "Password=[hidden];Database=shop",
+	} {
+		hidden, count := HideDocumentSecrets(text)
+		if hidden != expected || count != strings.Count(expected, hiddenSecret) {
+			t.Errorf("%q became %q, with %d hidden", text, hidden, count)
+		}
+		if again, _ := HideDocumentSecrets(hidden); again != hidden {
+			t.Errorf("%q changed again to %q", hidden, again)
+		}
+	}
+	for _, text := range []string{
+		"bypass=true", "bypass: yes", "compass: north", "the tests pass", "pass_through=true",
+		"http://localhost:3000/a", "https://me@example.com:8080/a", "a=1;b=2 && c|d", "/?page=2&sort=asc",
+	} {
+		if hidden, count := HideDocumentSecrets(text); hidden != text || count != 0 {
+			t.Errorf("%q became %q, with %d hidden", text, hidden, count)
+		}
+	}
+}

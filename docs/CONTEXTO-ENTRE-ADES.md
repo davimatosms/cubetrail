@@ -52,7 +52,7 @@ Commands that prove the project works.
 
 ## Sair do CubeTrail
 
-No menu da conversa, no alto da tela, escolha **Export context**. O app escreve o texto com uma chamada à sua IA e mostra para você ler e editar. Só depois você salva no projeto ou baixa. Ele esconde o que parece chave ou senha, mas pode deixar passar alguma. No celular, o botão não aparece.
+No menu da conversa, no alto da tela, escolha **Export context**. O app escreve o texto com uma chamada à sua IA e mostra para você ler e editar. Só depois você salva no projeto ou baixa. Em conversas muito longas, o começo pode ficar de fora: confira se falta algo importante. O app esconde o que parece chave ou senha, mas pode deixar passar alguma. No celular, o botão não aparece.
 
 O texto parte de uma conversa só. Para juntar mais do projeto, peça a um agente que o conheça:
 

@@ -180,9 +180,9 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 ### D-18 · Exportar o contexto com revisão da pessoa
 
 - **Contexto:** o [formato do HANDOFF.md](CONTEXTO-ENTRE-ADES.md) já existia, mas a pessoa precisava pedir o arquivo a um agente com um texto pronto.
-- **Escolha:** em 28/12/2026, o menu da conversa ganhou "Export context" (V5-11). O modelo escreve o texto em uma chamada, sem ferramentas. O app monta o formato, esconde as chaves que reconhece e mostra tudo para a pessoa editar. Só então ela baixa ou salva na raiz do projeto.
+- **Escolha:** em 28/12/2026, o menu da conversa ganhou "Export context" (V5-11). O modelo escreve o texto em uma chamada, sem ferramentas. O app monta o formato, esconde as chaves que reconhece e mostra tudo para a pessoa editar. Só então ela baixa ou salva na raiz do projeto. Fechar sem salvar nem baixar pede confirmação. O resumo automático da conversa não entra, porque também conta o que as ferramentas leram.
 - **Motivo:** o arquivo vai para outro app e pode ir para o Git. Nenhum filtro reconhece toda chave, então a última leitura é da pessoa.
-- **Custo:** cada exportação gasta uma chamada de IA. Trazer o contexto de outro app continua manual.
+- **Custo:** cada exportação gasta uma chamada de IA. O começo de uma conversa muito longa pode ficar de fora, e o modelo recebe o pedido de avisar isso no texto. Trazer o contexto de outro app continua manual.
 
 ## 5. O que deu errado e o que mudou
 

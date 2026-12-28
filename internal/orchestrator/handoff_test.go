@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -91,10 +92,6 @@ func TestHandoffOfALongConversationMakesOneCall(t *testing.T) {
 		sent = request.Messages[1].Content
 		return llm.Response{Text: handoffAnswer}, nil
 	}))
-	f.save(t, domain.Message{Role: domain.RoleUser, Content: "summarized-message"})
-	if err := f.store.SaveSummary(t.Context(), f.thread.ID, "the-summary", f.messages(t)[0].Position); err != nil {
-		t.Fatal(err)
-	}
 	for _, name := range []string{"oldest-message", "middle", "newest-message"} {
 		f.save(t, domain.Message{Role: domain.RoleUser, Content: name + strings.Repeat(" word", 30_000)})
 	}
@@ -105,16 +102,64 @@ func TestHandoffOfALongConversationMakesOneCall(t *testing.T) {
 	if calls != 1 {
 		t.Fatalf("got %d calls", calls)
 	}
-	for text, expected := range map[string]bool{"the-summary": true, "last-words": true, handoffCutNotice: true, "oldest-message": false, "summarized-message": false} {
+	for text, expected := range map[string]bool{"last-words": true, handoffCutNotice: true, "oldest-message": false} {
 		if strings.Contains(sent, text) != expected {
 			t.Errorf("%q in the request should be %v", text, expected)
 		}
 	}
 }
 
+func TestHandoffOfACompactedConversationLeavesTheSummaryOut(t *testing.T) {
+	sent := ""
+	f := newFixture(t, scriptedModel(func(_ context.Context, request llm.Request, _ func(string)) (llm.Response, error) {
+		sent = request.Messages[1].Content
+		return llm.Response{Text: "## State\n" + sent}, nil // The worst model copies all that it receives.
+	}))
+	f.save(t, domain.Message{Role: domain.RoleUser, Content: "before-the-summary"})
+	f.save(t, domain.Message{Role: domain.RoleAgent, AgentID: "coder", Content: "answer-before"})
+	f.save(t, domain.Message{Role: domain.RoleTool, ToolCallID: "1", Content: "tool-data"})
+	messages := f.messages(t)
+	if err := f.store.SaveSummary(t.Context(), f.thread.ID, "The file has tool-data", messages[len(messages)-1].Position); err != nil {
+		t.Fatal(err)
+	}
+	f.save(t, domain.Message{Role: domain.RoleUser, Content: "after-the-summary"})
+	result, err := f.runner.WriteHandoff(t.Context(), f.thread.ID, "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for text, expected := range map[string]bool{"before-the-summary": true, "answer-before": true, "after-the-summary": true, "tool-data": false, handoffCutNotice: false} {
+		if strings.Contains(sent, text) != expected {
+			t.Errorf("%q in the request should be %v", text, expected)
+		}
+		if strings.Contains(result.Content, text) != expected {
+			t.Errorf("%q in the file should be %v", text, expected)
+		}
+	}
+}
+
+func TestHandoffHidesTheWholePasswordFromTheModel(t *testing.T) {
+	for _, message := range []string{"password=Zx81;aB77qwert", "postgres://me:p@ss81word@host/db"} {
+		spoken := spokenMessages([]domain.Message{{Role: domain.RoleUser, Content: message}})
+		for _, part := range []string{"Zx81", "aB77", "ss81"} {
+			if strings.Contains(spoken[0].Content, part) {
+				t.Errorf("%q became %q", message, spoken[0].Content)
+			}
+		}
+	}
+}
+
 func TestHandoffRequestCutsTheOnlyMessageThatDoesNotFit(t *testing.T) {
-	text := handoffRequest("", []domain.Message{{Role: domain.RoleUser, Content: "start" + strings.Repeat("x", 5_000) + "end"}}, 1_000)
-	if len(text) > 1_200 || !strings.Contains(text, "start") || !strings.Contains(text, "end") {
+	text := handoffRequest([]domain.Message{{Role: domain.RoleUser, Content: "start" + strings.Repeat("x", 5_000) + "end"}}, 1_000)
+	if len(text) > 1_000 || !strings.Contains(text, "start") || !strings.Contains(text, "end") {
+		t.Fatalf("got %d characters: %s", len(text), text)
+	}
+}
+
+func TestHandoffRequestCountsNamesAndAttachments(t *testing.T) {
+	message := domain.Message{Role: domain.RoleAgent, AgentID: "coder", Content: "ok", Attachments: []domain.Attachment{{Name: "a-long-file-name.png"}}}
+	const limit = 2_000
+	text := handoffRequest(slices.Repeat([]domain.Message{message}, 1_000), limit)
+	if len(text) > limit || len(text) < limit-2*writtenSize(message) || !strings.HasPrefix(text, handoffCutNotice) {
 		t.Fatalf("got %d characters: %s", len(text), text)
 	}
 }

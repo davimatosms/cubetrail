@@ -19,7 +19,9 @@ interface Handoff {
 export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClose: () => void }) {
   const { data: settings } = useSettings();
   const [text, setText] = useState("");
+  const [downloadedText, setDownloadedText] = useState("");
   const [isReplacing, setIsReplacing] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
   const noteId = useId();
   const writing = useRef<AbortController>(null);
   useEffect(() => () => writing.current?.abort(), []);
@@ -36,6 +38,19 @@ export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClo
     onSuccess: onClose,
     onError: (error) => setIsReplacing(hasErrorCode(error, "file_exists")),
   });
+
+  function handleDownload() {
+    download(text);
+    setDownloadedText(text);
+  }
+
+  /** O texto só existe aqui, então fechar pergunta antes. Numa pergunta, fechar volta ao texto. */
+  function handleClose() {
+    if (isLeaving) return setIsLeaving(false);
+    if (isReplacing) return setIsReplacing(false);
+    if (text.trim() === "" || text === downloadedText) return onClose();
+    setIsLeaving(true);
+  }
 
   // Cada etapa tem a sua chave, para o foco ir ao lugar certo quando ela aparece.
   function renderStep() {
@@ -79,6 +94,21 @@ export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClo
         </div>
       );
     }
+    if (isLeaving) {
+      return (
+        <div key="leave" className="flex flex-col gap-4">
+          <p className="text-ink-muted">You did not save or download it. Writing it again uses another request to your AI.</p>
+          <Actions>
+            <Button variant="secondary" onClick={() => setIsLeaving(false)} autoFocus>
+              Keep it
+            </Button>
+            <Button variant="danger" onClick={onClose}>
+              Discard
+            </Button>
+          </Actions>
+        </div>
+      );
+    }
     if (isReplacing) {
       return (
         <div key="replace" className="flex flex-col gap-4">
@@ -106,10 +136,10 @@ export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClo
             Read it before you save. Remove anything private.
           </p>
         )}
-        <TextArea label={FILE_NAME} aria-describedby={noteId} value={text} onChange={(event) => setText(event.target.value)} autoFocus />
+        <TextArea label={FILE_NAME} aria-describedby={noteId} value={text} readOnly={save.isPending} onChange={(event) => setText(event.target.value)} autoFocus />
         {save.isError && !hasErrorCode(save.error, "file_exists") && <ErrorNotice error={save.error} />}
         <Actions>
-          <Button variant="secondary" disabled={isBlank} onClick={() => download(text)}>
+          <Button variant="secondary" disabled={isBlank} onClick={handleDownload}>
             Download
           </Button>
           {settings?.project_dir && (
@@ -122,8 +152,9 @@ export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClo
     );
   }
 
+  const title = isLeaving ? "Discard this text?" : isReplacing ? `Replace ${FILE_NAME}?` : "Export context";
   return (
-    <Dialog title={isReplacing ? `Replace ${FILE_NAME}?` : "Export context"} onClose={onClose}>
+    <Dialog title={title} onClose={handleClose}>
       {/* Sempre na tela, porque o leitor de tela só avisa o que muda num lugar que já existe. */}
       <p role="status" className={write.isPending ? "text-ink-muted" : "sr-only"}>
         {write.isPending && `Writing ${FILE_NAME}…`}

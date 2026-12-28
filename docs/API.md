@@ -76,7 +76,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
-| `POST /api/threads/{id}/handoff` | Escreve o contexto para outro app, com uma chamada ao modelo: `content` e `hidden_keys`, quantas possíveis chaves foram escondidas. Não grava nada. Fechar a conexão interrompe. Sem mensagens, `nothing_to_export` |
+| `POST /api/threads/{id}/handoff` | Escreve o contexto para outro app, com uma chamada ao modelo: `content` e `hidden_keys`, quantas possíveis chaves foram escondidas. Usa só o que a pessoa e os agentes escreveram, sem o resumo automático nem os resultados das ferramentas. Se a conversa não couber, ficam as mensagens mais novas. Não grava nada. Fechar a conexão interrompe. Sem mensagens, `nothing_to_export` |
 | `PUT /api/project/handoff` | Grava `{content, replace}` em `HANDOFF.md`, na raiz do projeto, com até 1 MB. Se o arquivo existe, só com `replace: true`; senão, `file_exists`. Sem projeto, `no_project` |
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |

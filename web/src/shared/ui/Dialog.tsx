@@ -27,7 +27,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
 }
 
 /** A janela sem conteúdo. Precisa de um nome acessível. */
-export function DialogFrame({ onClose, className, ...props }: Omit<ComponentProps<"dialog">, "onClose"> & { onClose: () => void }) {
+export function DialogFrame({ onClose, onKeyDown, className, ...props }: Omit<ComponentProps<"dialog">, "onClose"> & { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // Antes de pintar a tela, para o diálogo não piscar, e antes de sair da página, para copiá-lo.
@@ -46,9 +46,21 @@ export function DialogFrame({ onClose, className, ...props }: Omit<ComponentProp
     <dialog
       {...props}
       ref={dialogRef}
+      // O navegador só deixa impedir o primeiro Esc. Tratar a tecla evita que ele feche sozinho.
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        if (!event.repeat) onClose();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
+      }}
+      // Com o foco fora da janela, a tecla não passa por ela. Se ainda existe, volta a abrir.
+      onClose={(event) => {
+        const dialog = event.currentTarget;
+        if (event.target === dialog && dialog.isConnected && !dialog.open) dialog.showModal();
       }}
       className={`max-h-[calc(100dvh-2rem)] border border-line bg-panel text-ink backdrop:bg-black/70 ${className}`}
     />
