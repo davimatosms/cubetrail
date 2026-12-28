@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8">
+<!-- Mockup do README como o GitHub mostra. ?claro usa o tema claro. -->
+<style>
+:root{--f:#0d1117;--t:#f0f6fc;--m:#9198a1;--b:#3d444d;--c:#151b23;--l:#4493f8}
+.claro{--f:#fff;--t:#1f2328;--m:#59636e;--b:#d1d9e0;--c:#f6f8fa;--l:#0969da}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;width:1000px;padding:40px 50px}
+img{max-width:100%}.banner{border-radius:12px;display:block}h2{font-size:24px;margin:34px 0 14px;padding-bottom:7px;border-bottom:1px solid var(--b)}
+p{margin:0 0 14px}a{color:var(--l);text-decoration:none}.centro{text-align:center}.sel{display:flex;gap:6px;justify-content:center;margin:20px 0 14px}
+.sel span{font-size:12px;border-radius:4px;overflow:hidden;color:#fff;display:flex}.sel i{font-style:normal;background:#555;padding:2px 8px}.sel b{font-weight:500;padding:2px 8px}
+table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid var(--b);padding:9px 13px;text-align:left;vertical-align:top}.g td{width:50%}
+pre{background:var(--c);border-radius:6px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,monospace;margin:0 0 14px}
+.nota{border-left:4px solid #9e6a03;padding:4px 14px;margin:0 0 14px}.nota b{color:#d29922}.print{border-radius:10px;border:1px solid var(--b);display:block}
+code{background:var(--c);border-radius:5px;padding:2px 5px;font-size:13.5px}
+</style><body>
+<img class="banner" src="banner.jpg">
+<div class="sel"><span><i>release</i><b style="background:#1C66EE">0.1.10</b></span><span><i>platform</i><b style="background:#444">macOS</b></span><span><i>license</i><b style="background:#1C9E8F">MIT</b></span></div>
+<p class="centro" style="font-size:19px"><b>An AI team that works on your project, from one conversation.</b><br>Free, open source, and running on your computer.</p>
+<p class="centro"><a>Download for Mac</a> · <a>How it works</a> · <a>Decisions</a> · <a>Contributing</a> · <a>Português</a></p>
+<img class="print" src="../telas/do-app/real/01-conversation.png">
+<h2>Why CubeTrail</h2>
+<table class="g"><tr><td><b>Use the AI you already have</b><br>Sign in with your Claude or ChatGPT plan. Local models and API keys also work.</td><td><b>You decide what runs</b><br>See every changed line and command before it happens. Full access is off until you turn it on.</td></tr>
+<tr><td><b>A team, not a chatbot</b><br>Agents split the work, hand it over and pick it up again when a colleague finishes.</td><td><b>Your project stays yours</b><br>No CubeTrail account and no server of ours. Only the AI you choose receives what the agents read.</td></tr></table>
+<h2>See it work</h2>
+<table class="g"><tr><td><img src="../telas/do-app/real/05-activity.png"><br><b>Activity</b>: who is working and who needs you</td><td><img src="../telas/do-app/real/15-plan.png"><br><b>Plan mode</b>: agree on the plan before any change</td></tr>
+<tr><td><img src="../telas/do-app/real/26-task-1-handed.png"><br><b>Team</b>: an agent hands a task to a colleague</td><td><img src="../telas/do-app/real/18-browser-1-click.png"><br><b>Browser</b>: agents use pages, you approve the clicks</td></tr></table>
+<h2>Install</h2>
+<p>1. <a>Download CubeTrail.dmg</a> and drag the penguin to Applications.<br>2. Open it and choose <b>Done</b> in the warning.<br>3. Go to System Settings, Privacy &amp; Security, and choose <b>Open Anyway</b>.</p>
+<div class="nota"><b>Note</b><br>CubeTrail is not notarized by Apple yet, so macOS asks once per version.</div>
+<h2>How it is built</h2>
+<pre>React + TypeScript        the interface, inside the same program
+        │  REST + WebSocket
+Go                        agents, limits, approvals and tools
+        │
+SQLite   ·   MCP apps   ·   Claude, ChatGPT, Ollama or API key</pre>
+<p>One program, one database file. <a>Architecture</a> explains how it works, and <a>History and decisions</a> explains why.</p>
+<h2>Build from source</h2>
+<pre>git clone https://github.com/davimatosms/cubetrail.git
+cd cubetrail
+(cd web && npm install && npm run build)
+go build -o bin/ade ./cmd/ade && ./bin/ade</pre>
+<h2>Documentation</h2>
+<table><tr><th>Document</th><th>Read it to</th></tr><tr><td><a>History and decisions</a></td><td>See what was built and why</td></tr><tr><td><a>Architecture</a></td><td>Understand how the parts work</td></tr><tr><td><a>API</a></td><td>Use the server routes and events</td></tr><tr><td><a>Contributing</a></td><td>Send your first change</td></tr></table>
+<p class="centro" style="color:var(--m);margin-top:30px">MIT License · Made by Davi Matos</p>
+<script>if(location.search=="?claro")document.body.classList.add("claro")</script>
