@@ -3,6 +3,7 @@ package domain
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHideDocumentSecrets(t *testing.T) {
@@ -47,6 +48,19 @@ func TestHideDocumentSecretsFindsWhereTheValueEnds(t *testing.T) {
 		"postgres://me:[hidden]@ss81word@host/db":         "postgres://me:[hidden]@host/db",
 		"https://a:Zx81@one.com/x https://b:aB77@two.com": "https://a:[hidden]@one.com/x https://b:[hidden]@two.com",
 
+		"postgres://me:p@ss/81word@host/db":              "postgres://me:[hidden]@host/db",
+		"postgres://a:Zx/81@one/x,postgres://b:aB@two/x": "postgres://a:[hidden]@one/x,postgres://b:[hidden]@two/x",
+		"http://a://b:Zx81@one.com":                      "http://a://b:[hidden]@one.com",
+
+		"password => Zx81aB":       "password => [hidden]",
+		"'password' => 'Zx81 aB',": "'password' => [hidden],",
+		"password := \"Zx81aB\"":   "password := [hidden]",
+		"password:=Zx81aB":         "password:=[hidden]",
+
+		"Authorization: Bearer abcdefghijkl":          "Authorization: Bearer [hidden]",
+		"curl -H 'authorization: basic abcdefghijkl'": "curl -H 'authorization: basic [hidden]'",
+		`{"Authorization": "Bearer abcdefghijkl"}`:    `{"Authorization": "Bearer [hidden]"}`,
+
 		"pass: Zx81aB":       "pass: [hidden]",
 		"PWD=Zx81aB":         "PWD=[hidden]",
 		"DB_PASS=Zx81aB":     "DB_PASS=[hidden]",
@@ -79,9 +93,24 @@ func TestHideDocumentSecretsFindsWhereTheValueEnds(t *testing.T) {
 	for _, text := range []string{
 		"bypass=true", "bypass: yes", "compass: north", "the tests pass", "pass_through=true",
 		"http://localhost:3000/a", "https://me@example.com:8080/a", "a=1;b=2 && c|d", "/?page=2&sort=asc",
+		"https://example.com:8080/a@b", "http://[::1]:8080/a@b", "password =>", "password :=\n",
 	} {
 		if hidden, count := HideDocumentSecrets(text); hidden != text || count != 0 {
 			t.Errorf("%q became %q, with %d hidden", text, hidden, count)
+		}
+	}
+}
+
+// The time must grow with the text, not with its square. The slow version took over a minute.
+func TestHideDocumentSecretsIsFastWithLongTexts(t *testing.T) {
+	const size, limit = 128 << 10, 10 * time.Second
+	for _, part := range []string{
+		"token=a&", "token=a;", "PASSWORD=abc&&", "--token a&", "://a:b@", "://a:b/", "token=\"", "Authorization: Bearer ",
+	} {
+		start := time.Now()
+		HideDocumentSecrets(strings.Repeat(part, size/len(part)))
+		if spent := time.Since(start); spent > limit {
+			t.Errorf("%q repeated took %s", part, spent)
 		}
 	}
 }
