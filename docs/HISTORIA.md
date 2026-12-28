@@ -8,17 +8,17 @@ O que foi feito, com quais tecnologias e por quê. Para quem está vendo o proje
 
 ## 1. O projeto em números
 
-Contagem de 27/12/2026, no commit `34cdf93`.
+Contagem de 28/12/2026, no commit `fb9b927`.
 
 | Medida | Valor |
 |---|---|
-| Período | 22 a 27/12/2026 |
-| Commits | 176 |
-| Código Go, sem testes | 23.799 linhas |
-| Testes em Go | 11.761 linhas, 330 funções de teste |
-| Interface em TypeScript, sem testes | 12.203 linhas |
-| Testes da interface | 165 |
-| Versão publicada | 0.1.10 |
+| Período | 22 a 28/12/2026 |
+| Commits | 197 |
+| Código Go, sem testes | 24.347 linhas |
+| Testes em Go | 12.018 linhas, 337 funções de teste |
+| Interface em TypeScript, sem testes | 12.343 linhas |
+| Testes da interface | 169 |
+| Versão publicada | 0.1.11 |
 
 O código foi escrito com agentes de IA. O dono do projeto definiu o produto, aprovou os planos e o design e autorizou cada publicação.
 
@@ -34,7 +34,7 @@ Linhas e commits mostram tamanho, não qualidade. O que sustenta a qualidade sã
 | 25/12 | Aplicativo e instalador | Instalador `.dmg` com visual próprio e site na Vercel |
 | 26/12 | V3 | Pinguim com estados, acampamento em 3D, telas vazias, ilha em volta da câmera e escala visual única. Plano em [PLANO-DESIGN.md](PLANO-DESIGN.md) |
 | 26 e 27/12 | V4 | Economia de tokens, permissão total, retomada entre agentes e seletor de modelo |
-| 27/12 em diante | V5 | Preparação do lançamento e documentação |
+| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versão 0.1.11 em 28/12 |
 
 Dois itens da V2 continuam abertos: aplicativo assinado (V2-31) e Windows e Linux (V2-36). O detalhe de cada item está no [quadro](https://github.com/users/davimatosms/projects/3).
 

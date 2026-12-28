@@ -2,7 +2,7 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
-## Next version
+## 0.1.11 (December 28, 2026)
 
 - The new version notice works, and has its own card in the sidebar. It now asks the CubeTrail site. In 0.1.10 and earlier it never appeared, so update by hand once.
 - The Mac app updates itself: click the card to download, then restart. It waits for your agents and refuses a file that we did not sign.

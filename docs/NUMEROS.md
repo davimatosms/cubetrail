@@ -11,7 +11,7 @@ Resultados medidos, prontos para apresentar no LinkedIn e em outras redes. Só e
 | 26/12/2026 | Tokens fora do cache na segunda mensagem de uma conversa longa | 5.260 | 439 | **92% menos** | [História](HISTORIA.md) |
 | 26/12/2026 | Entrada de três respostas, com 40 ferramentas conectadas | 42.673 | 21.093 | **51% menos** | [História](HISTORIA.md) |
 
-Todos os testes usaram o Claude Haiku. Os dois primeiros são a média de 2 testes, com dois resumos seguidos em cada um. As melhorias de 27/12 chegam às pessoas na versão depois da 0.1.10.
+Todos os testes usaram o Claude Haiku. Os dois primeiros são a média de 2 testes, com dois resumos seguidos em cada um. As melhorias de 27/12 estão na versão 0.1.11, publicada em 28/12/2026.
 
 ## Frases prontas
 
