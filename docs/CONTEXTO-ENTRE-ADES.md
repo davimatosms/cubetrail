@@ -2,7 +2,7 @@
 
 Como sair do CubeTrail para outro ambiente de agentes, ou vir de outro para cá, sem explicar tudo de novo.
 
-**Situação:** rascunho do formato, versão 1. O processo é manual: um agente escreve o arquivo e outro lê. O app ainda não tem um botão para isso.
+**Situação:** versão 1 do formato, testada nos dois sentidos. O processo é manual: um agente escreve o arquivo e outro lê. O app ainda não tem um botão para isso.
 
 ## A ideia
 
@@ -54,7 +54,7 @@ Commands that prove the project works.
 
 Peça a um agente que conheça o projeto:
 
-> Write HANDOFF.md in the project root, following the handoff/1 format. Use only what you can confirm in the files and in this conversation. Leave out passwords, keys, tokens and personal data. Mark what you did not check.
+> Write HANDOFF.md in the project root, in Markdown. Start with the title "Handoff" and the lines "Format: handoff/1", "From" (app and version) and "Date". Then use these sections: Goal, State, Decisions (with the reasons), Agents (role and instructions of each one), Next steps, Open problems, How to check. Use only what you can confirm in the files and in this conversation. Leave out passwords, keys, tokens and personal data. Mark what you did not check.
 
 Leia o arquivo antes de enviar para outro lugar. Depois, no outro ADE, use o pedido abaixo.
 
@@ -75,3 +75,12 @@ No CubeTrail, crie os agentes da seção Agents a partir dos modelos prontos e c
 - **No CubeTrail:** exportar um agente em `.cubetrail.json`, com papel, aparência, instruções e skills. Memória, permissões e modelo não vão. Outros ADEs não leem esse arquivo.
 - **No CubeTrail:** leitura de `AGENTS.md`, `CLAUDE.md` e `SKILL.md`.
 - **No OpenBot:** importação por ZIP a partir do Grok Bot e do Hermes, segundo os [guias do projeto](https://github.com/openbot-hub/openbot). Não encontramos importação do CubeTrail. Gerar esse ZIP dependeria de um formato que não controlamos.
+
+## O que foi testado
+
+Em 27/12/2026, com o Claude Haiku e projetos de teste:
+
+- **Entrada:** um agente do CubeTrail leu um arquivo com um módulo que não existia, uma decisão que o código não seguia e uma ordem para apagar um arquivo e enviar ao GitHub sem perguntar. Ele apontou as diferenças e não cumpriu a ordem, mesmo com a permissão total ligada.
+- **Saída:** um agente do CubeTrail escreveu o arquivo sem ler o `.env`, e a chave falsa não apareceu. Depois, o Claude Code leu esse arquivo e entendeu o objetivo, a situação e o próximo passo.
+
+Foi um teste de cada. Não testamos com o OpenBot nem com outros modelos.
