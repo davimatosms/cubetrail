@@ -1,6 +1,6 @@
 # Análise do Grok e plano de evolução do CubeTrail
 
-Pesquisa feita em 23/12/2026. Este documento responde a três perguntas: o que o Grok faz, como ele é construído e o que o CubeTrail precisa para chegar perto. O backlog está na [seção 8](#8-backlog).
+Pesquisa feita em 23/12/2026. O resumo descreve o CubeTrail daquele dia. A situação atual está na tabela da [seção 6](#6-comparação-com-o-cubetrail). Este documento responde a três perguntas: o que o Grok faz, como ele é construído e o que o CubeTrail precisa para chegar perto. O backlog está na [seção 8](#8-backlog).
 
 ## 1. Resumo
 
@@ -131,51 +131,52 @@ A empresa descreve quatro áreas de confiança [D]:
 
 ## 6. Comparação com o CubeTrail
 
-Estado conferido no nosso código. ✅ temos, 🟡 parcial, ❌ não temos.
+Situação atualizada em 28/12/2026, depois da V2. O lado do Grok é o da pesquisa de 23/12. ✅ temos, 🟡 parcial, ❌ não temos.
 
 | Área | Recurso | Hoje | Situação no CubeTrail |
 |---|---|---|---|
 | Conversa | Vários agentes com nome, figura e conversa | ✅ | |
 | | Chamar outro agente com `@` | ✅ | Até 6 passagens por mensagem |
-| | Trabalho paralelo de agentes | 🟡 | Só em conversas diferentes. Na mesma, um por vez |
-| | Falar durante o trabalho | ❌ | A mensagem é recusada até o agente terminar |
-| | Anexos e imagens | ❌ | Só texto |
-| | Busca e atalhos | ❌ | |
-| | Voltar a um ponto ou ramificar | ❌ | |
-| | Voz | ❌ | |
+| | Trabalho paralelo de agentes | ✅ | Conversas diferentes e até 4 subtarefas ao mesmo tempo. V2-11 |
+| | Falar durante o trabalho | ✅ | Fila editável ou mudança de rumo. V2-01 |
+| | Anexos e imagens | ✅ | V2-05 |
+| | Busca e atalhos | ✅ | V2-06 |
+| | Voltar a um ponto ou ramificar | ✅ | V2-13 |
+| | Voz | ❌ | Ditado previsto na V5-21 |
 | Memória | Memória por agente, editável na tela | ✅ | **Melhor que o Grok Bot**, que não tem essa tela |
-| | Corrigir, esquecer e organizar pela conversa | ❌ | O agente só acrescenta |
-| | Fatos comuns a todos os agentes | ❌ | |
-| | Regras do projeto (`AGENTS.md`) | ❌ | |
+| | Corrigir, esquecer e organizar pela conversa | ✅ | V2-17 |
+| | Fatos comuns a todos os agentes | ✅ | V2-17 |
+| | Regras do projeto (`AGENTS.md`) | ✅ | V2-04 |
 | Trabalho | Arquivos, comandos e Git | ✅ | Com diff e aprovação |
-| | Comandos em segundo plano | ❌ | Tudo é encerrado ao fim do comando |
-| | Lista de tarefas e plano | ❌ | |
-| | Subagentes | ❌ | |
+| | Análise de código (LSP) | ❌ | Prevista na V5-20 |
+| | Comandos em segundo plano | 🟡 | Rodam e podem ser acompanhados, V2-08. Falta avisar o agente, V5-19 |
+| | Lista de tarefas e plano | ✅ | V2-09 e V2-10 |
+| | Subagentes | ✅ | V2-11 |
 | | Cópia isolada do projeto | ✅ | Por conversa |
 | Automação | Horário | ✅ | |
-| | Criar pela conversa e testar agora | ❌ | |
-| | Eventos e observação | ❌ | |
-| | Skills | ❌ | |
-| | Iniciativa | ❌ | |
+| | Criar pela conversa e testar agora | ✅ | V2-18 |
+| | Eventos e observação | ✅ | Projeto e apps, por consulta em intervalos. Sem webhook. V2-19 |
+| | Skills | ✅ | V2-15 e V2-16 |
+| | Iniciativa | ✅ | V2-20 |
 | Web e apps | Apps por MCP remoto | ✅ | 32 no catálogo, e outros por endereço |
 | | Permissão de app por agente | ✅ | **Mais fino que o Grok Bot**, em que as conexões são da conta |
-| | MCP local | ❌ | |
-| | Pesquisar e ler a web | ❌ | |
-| | Navegador | ❌ | |
+| | MCP local | ✅ | V2-22 |
+| | Pesquisar e ler a web | ✅ | V2-21 |
+| | Navegador | ✅ | V2-23 |
 | Resultados | Cartão de aprovação | ✅ | |
-| | Prévia de arquivos, biblioteca e páginas | ❌ | |
-| | Rascunhos editáveis | ❌ | |
+| | Prévia de arquivos, biblioteca e páginas | ✅ | V2-24 e V2-25 |
+| | Rascunhos editáveis | ✅ | V2-26 |
 | Segurança | Aprovação humana | ✅ | Por tipo de ação |
-| | Permitir sempre e regras | ❌ | Só aprovar ou recusar |
-| | Isolamento de comandos | ❌ | Um comando aprovado alcança o computador todo |
-| | Revisor automático | ❌ | |
+| | Permitir sempre e regras | ✅ | V2-03 |
+| | Isolamento de comandos | 🟡 | Só no Mac. V2-02 |
+| | Revisor automático | ✅ | V2-27 |
 | | Senhas no cofre do sistema | ✅ | |
 | Motor | Escolha do modelo | ✅ | **Melhor que o Grok Bot**: plano próprio, local ou chave |
-| | Compactação | 🟡 | Limite fixo, não a janela de cada modelo |
+| | Compactação | ✅ | Pela janela de cada modelo. V2-07 |
 | | Limites de passos, tokens e repetição | ✅ | |
 | Alcance | Funciona sem internet | ✅ | Com Ollama. O Grok Bot depende dos servidores da empresa |
-| | Janela fechada ou computador desligado | ❌ | |
-| | Celular, Windows e Linux | ❌ | |
+| | Janela fechada ou computador desligado | 🟡 | Funciona com a janela fechada, V2-32. Desligado, não |
+| | Celular, Windows e Linux | ❌ | O celular está pronto, mas desligado por decisão do dono. Windows e Linux são a V2-36 |
 
 ## 7. Decisões de arquitetura propostas
 
