@@ -2,7 +2,7 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
-## Next version
+## 0.1.12 (December 28, 2026)
 
 - Export context, in the conversation menu, writes a HANDOFF.md so another app can continue the work. You read and edit it before saving, and closing asks before losing the text. In very long conversations, the beginning may be left out.
 - Clicking restart twice no longer starts two updates at the same time.
