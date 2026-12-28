@@ -54,7 +54,7 @@ export const BASE = {
   "/onboarding": { done: true, project: { dir: "~/projects/my-app", valid: true, git: true, branch: "main", rules_files: ["AGENTS.md"] }, ready_providers: ["claude_code"], missing: [] },
   "/connections": { connections: [app("GitHub", ["coder", "reviewer", "devops"]), app("Google Calendar", ["architect"])] }, "/connections/catalog": { apps: catalogo.apps }, "/connections/login": { state: "idle" },
   "/skills": { skills: [] }, "/memory": { content: "## Project\n\n- The site is in the web folder\n- Run npm test before every commit" }, "/phone": { host: "", phones: [], relay: { address: "", connected: false } },
-  "/hooks": { hooks: [], project: { file: ".cubetrail/hooks.json", status: "none", digest: "", error: "", hooks: [] } }, "/version": { version: "0.1.5", newer: null },
+  "/hooks": { hooks: [], project: { file: ".cubetrail/hooks.json", status: "none", digest: "", error: "", hooks: [] } }, "/version": { version: "0.1.5", newer: null, update: { stage: "", done: 0, total: 0 } },
   "/claude-code": { installed: true, signed_in: true, plan: "pro" }, "/chatgpt": { signed_in: true, plan_allowed: true, signing_in: false, usage_page: "https://chatgpt.com" }, "/claude-code/models": { models: [] }, "/chatgpt/models": { models: [] },
   "/claude-code/usage": { five_hours: { used_percent: 14, resets_at: ha(-192) }, week: { used_percent: 34, resets_at: ha(-DIA - 88) }, updated_at: ha(2) },
   "/ollama": { state: "not_installed" }, "/ollama/models": { models: [] }, "/ollama/downloads": { downloads: [] }, "/providers": { providers: [] },
