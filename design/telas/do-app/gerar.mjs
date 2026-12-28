@@ -10,7 +10,7 @@ import { AGORA, BASE } from "./dados.mjs";
 
 const PASTA = process.argv[3], AQUI = new URL(PASTA ?? ".", import.meta.url), WEB = new URL("../../web/dist/", new URL("../", import.meta.url));
 const { CENAS, SCRIPT = "" } = await import(new URL(PASTA ? "cenas.mjs" : "dados.mjs", AQUI));
-const LARGURA = 1440, ALTURA = 872, BARRA = 28;
+const JANELA = [1440, 872], BARRA = 28;
 const TIPOS = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
 const espera = (ms) => new Promise((pronto) => setTimeout(pronto, ms));
 
@@ -194,7 +194,7 @@ async function desenha() {
     const s = getComputedStyle(elemento), b = elemento.getBoundingClientRect();
     if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0" || elemento.matches(".sr-only, script, style, option")) return;
     if (elemento.parentElement?.matches("details:not([open])") && elemento.tagName !== "SUMMARY") return;
-    if (!solto && (elemento.tagName === "DIALOG" || s.position === "fixed" || (s.position === "absolute" && +s.zIndex >= 10))) return void porCima.push(elemento);
+    if (!solto && (elemento.tagName === "DIALOG" || s.position === "fixed" || (s.position === "absolute" && (+s.zIndex >= 10 || elemento.matches("[role=menu]"))))) return void porCima.push(elemento);
     const limite = visivel(elemento.parentElement ?? elemento);
     if (s.display !== "contents" && !solto && b.width && b.height && (b.top >= limite.y1 || b.bottom <= limite.y0 || b.left >= limite.x1)) return;
     if (s.overflow !== "visible" && (b.width < 2 || b.height < 2)) return;
@@ -271,7 +271,7 @@ async function copia3d(manda, js) {
   }
 }
 
-async function gera([arquivo, caminho, mudancas = {}, acoes = []]) {
+async function gera([arquivo, caminho, mudancas = {}, acoes = [], [LARGURA, ALTURA] = JANELA]) {
   const { manda, js, fecha } = await abreAba();
   const tamanho = (height) => manda("Emulation.setDeviceMetricsOverride", { width: LARGURA, height, deviceScaleFactor: 1, mobile: false });
   await tamanho(ALTURA);

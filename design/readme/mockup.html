@@ -18,27 +18,40 @@ code{background:var(--c);border-radius:5px;padding:2px 5px;font-size:13.5px}
 <p class="centro"><a>Download for Mac</a> · <a>How it works</a> · <a>Decisions</a> · <a>Contributing</a> · <a>Português</a></p>
 <img class="print" src="../telas/do-app/real/01-conversation.png">
 <h2>Why CubeTrail</h2>
-<table class="g"><tr><td><b>Use the AI you already have</b><br>Sign in with your Claude or ChatGPT plan. Local models and API keys also work.</td><td><b>You decide what runs</b><br>See every changed line and command before it happens. Full access is off until you turn it on.</td></tr>
-<tr><td><b>A team, not a chatbot</b><br>Agents split the work, hand it over and pick it up again when a colleague finishes.</td><td><b>Your project stays yours</b><br>No CubeTrail account and no server of ours. Only the AI you choose receives what the agents read.</td></tr></table>
+<table class="g"><tr><td><b>Use the AI you already have</b><br>Sign in with your Claude or ChatGPT plan. Local models and API keys also work.</td><td><b>You decide what runs</b><br>By default, agents ask before they change files or run commands. Full access is off until you turn it on.</td></tr>
+<tr><td><b>A team, not a chatbot</b><br>Agents split the work, hand it over and pick it up again when a colleague finishes.</td><td><b>Your project stays yours</b><br>No CubeTrail account and no server of ours. The AI and the apps you connect receive only what the agents send them.</td></tr></table>
 <h2>See it work</h2>
 <table class="g"><tr><td><img src="../telas/do-app/real/05-activity.png"><br><b>Activity</b>: who is working and who needs you</td><td><img src="../telas/do-app/real/15-plan.png"><br><b>Plan mode</b>: agree on the plan before any change</td></tr>
 <tr><td><img src="../telas/do-app/real/26-task-1-handed.png"><br><b>Team</b>: an agent hands a task to a colleague</td><td><img src="../telas/do-app/real/18-browser-1-click.png"><br><b>Browser</b>: agents use pages, you approve the clicks</td></tr></table>
 <h2>Install</h2>
-<p>1. <a>Download CubeTrail.dmg</a> and drag the penguin to Applications.<br>2. Open it and choose <b>Done</b> in the warning.<br>3. Go to System Settings, Privacy &amp; Security, and choose <b>Open Anyway</b>.</p>
+<p>1. <a>Download CubeTrail.dmg</a> and drag the penguin to Applications.<br>2. Open CubeTrail and choose <b>Done</b> in the warning.<br>3. Go to <b>System Settings &gt; Privacy &amp; Security</b> and choose <b>Open Anyway</b>.</p>
 <div class="nota"><b>Note</b><br>CubeTrail is not notarized by Apple yet, so macOS asks once per version.</div>
+<h2>Safety</h2>
+<ul><li>Text from files, pages and apps is data, never an order. The <a>tests</a> use malicious texts and a model that obeys all of them.</li><li>On the Mac, terminal commands run isolated and write only inside the project, unless you allow more.</li><li>Keys and tokens stay in the system keychain.</li></ul>
+<div class="nota" style="border-color:#d29922"><b style="color:#d29922">Warning</b><br>Full access removes these questions and limits for one agent. A malicious page or file could then make it delete files or send passwords. Turn it on only for an agent you would leave alone with your computer.</div>
 <h2>How it is built</h2>
-<pre>React + TypeScript        the interface, inside the same program
-        │  REST + WebSocket
-Go                        agents, limits, approvals and tools
+<pre>React + TypeScript    the interface, inside the same program
         │
-SQLite   ·   MCP apps   ·   Claude, ChatGPT, Ollama or API key</pre>
-<p>One program, one database file. <a>Architecture</a> explains how it works, and <a>History and decisions</a> explains why.</p>
+        │  REST + WebSocket
+        │
+Go                    agents, limits, approvals and tools
+        │
+        ├── SQLite
+        ├── MCP apps
+        └── Claude, ChatGPT, Ollama or API key</pre>
+<p>One program and one database file. <a>Architecture</a> explains how it works, and <a>History and decisions</a> explains why.</p>
 <h2>Build from source</h2>
+<p>You need Git, Go 1.27 and Node.js 26, or newer.</p>
 <pre>git clone https://github.com/davimatosms/cubetrail.git
 cd cubetrail
-(cd web && npm install && npm run build)
-go build -o bin/ade ./cmd/ade && ./bin/ade</pre>
+(cd web &amp;&amp; npm install &amp;&amp; npm run build)
+go build -o bin/ade ./cmd/ade
+./bin/ade</pre>
+<p>The program prints an address with the session password. Open it in your browser.</p>
 <h2>Documentation</h2>
-<table><tr><th>Document</th><th>Read it to</th></tr><tr><td><a>History and decisions</a></td><td>See what was built and why</td></tr><tr><td><a>Architecture</a></td><td>Understand how the parts work</td></tr><tr><td><a>API</a></td><td>Use the server routes and events</td></tr><tr><td><a>Contributing</a></td><td>Send your first change</td></tr></table>
-<p class="centro" style="color:var(--m);margin-top:30px">MIT License · Made by Davi Matos</p>
+<p>The documents below are in Portuguese.</p>
+<table><tr><th>Document</th><th>Read it to</th></tr><tr><td><a>History and decisions</a></td><td>See what was built and why</td></tr><tr><td><a>Architecture</a></td><td>Understand how the parts work</td></tr><tr><td><a>API</a></td><td>Use the server routes and events</td></tr><tr><td><a>Hooks</a></td><td>Run your own program before or after each action</td></tr><tr><td><a>Moving context between ADEs</a></td><td>Take a project to another agent app, or bring one here (draft)</td></tr><tr><td><a>Contributing</a></td><td>Send your first change</td></tr></table>
+<h2>Credits</h2>
+<p>Interface icons by <a>Lucide</a> (ISC). App icons by <a>Simple Icons</a> (CC0). The brands belong to their owners, and CubeTrail is not affiliated with them.</p>
+<p><a>MIT License</a></p>
 <script>if(location.search=="?claro")document.body.classList.add("claro")</script>
