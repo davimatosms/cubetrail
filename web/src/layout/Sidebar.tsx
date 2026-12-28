@@ -86,9 +86,13 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
       {!isPhone() && <ul className="flex shrink-0 flex-col gap-0.5 pt-4">
         {newer && (
           <li>
-            <a href={newer.url} target="_blank" rel="noreferrer" className="flex h-10 items-center gap-3.5 rounded-field px-3 font-medium text-ink hover:bg-selected max-md:justify-center">
-              <Download size={20} aria-hidden="true" className="shrink-0" />
-              <span className="max-md:sr-only">Get version {newer.version}</span>
+            <a href={newer.url} target="_blank" rel="noreferrer" className="relative mb-2 flex items-center gap-3.5 rounded-field border border-line bg-card px-3 py-2.5 hover:bg-selected max-md:justify-center">
+              <Download size={20} aria-hidden="true" className="shrink-0 text-news" />
+              <span className="min-w-0 flex-1 max-md:sr-only">
+                <span className="block font-medium text-ink">New version</span>{" "}
+                <span className="block text-label text-ink-muted">Download {newer.version}</span>
+              </span>
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-news max-md:absolute max-md:top-1.5 max-md:right-3" />
             </a>
           </li>
         )}

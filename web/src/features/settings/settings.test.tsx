@@ -141,7 +141,7 @@ it("edita a memória da equipe", async () => {
 it("mostra a versão instalada e avisa da mais nova", async () => {
   const url = "https://cubetrail.vercel.app/";
   renderApp(new FakeServer().on("GET /api/version", { version: "0.1.0", newer: { version: "0.2.0", url } }), "/settings");
-  expect(await screen.findByRole("link", { name: "Get version 0.2.0" })).toHaveAttribute("href", url);
+  expect(await screen.findByRole("link", { name: "New version Download 0.2.0" })).toHaveAttribute("href", url);
   expect(screen.getByText(/CubeTrail 0\.1\.0/)).toBeInTheDocument();
 });
 

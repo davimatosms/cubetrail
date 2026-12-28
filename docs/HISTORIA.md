@@ -179,6 +179,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | Os mockups ficaram diferentes do app | As telas do design passaram a ser geradas a partir do app real |
 | A permissão total ainda parava o agente | Confirmar o que a pessoa espera de um nome antes de definir as exceções |
 | Nove páginas do FigCraft ficaram diferentes do app | As telas do app são desenhadas por um programa que abre a interface real, inclusive o seletor de modelo e a permissão total |
+| O aviso de versão nova entrou no app sem mockup | Desenhado e aprovado depois (V5-12). Toda mudança visual passa primeiro pelo FigCraft |
 | O design ficou dividido em dois arquivos do FigCraft | Um só arquivo de trabalho. A cópia pública é gerada por um programa, nunca editada |
 | O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
