@@ -101,6 +101,8 @@ O programa mostra um endereço com a senha da sessão. Abra-o no navegador.
 | [API](docs/API.md) | Usar as rotas e os eventos do servidor |
 | [Hooks](docs/HOOKS.md) | Rodar um programa seu antes ou depois de cada ação |
 | [Contexto entre ADEs](docs/CONTEXTO-ENTRE-ADES.md) | Levar um projeto para outro app de agentes, ou trazer para cá (rascunho) |
+| [Changelog](CHANGELOG.md) | Ver o que mudou em cada versão (em inglês) |
+| [Segurança](SECURITY.md) | Avisar uma falha de segurança em particular (em inglês) |
 | [Contribuir](CONTRIBUTING.md) | Enviar sua primeira mudança |
 
 ## Créditos

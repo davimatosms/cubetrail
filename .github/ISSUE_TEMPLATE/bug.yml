@@ -1,0 +1,42 @@
+name: Something is broken
+description: An error, a wrong result or a screen that looks off
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Remove passwords, keys and private code before you send it. For a security problem, read [SECURITY.md](https://github.com/davimatosms/cubetrail/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it happen?
+      placeholder: |
+        1. Open a conversation with…
+        2. Click…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CubeTrail version
+      description: At the end of the Settings page
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and chip
+      placeholder: macOS 15.2, Apple M2
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Which AI was the agent using?
+      options: [Claude plan, ChatGPT plan, Ollama, API key, Not sure]

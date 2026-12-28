@@ -1,0 +1,60 @@
+# Changelog
+
+What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
+
+## Next version
+
+- The new version notice works: it now asks the CubeTrail site. In 0.1.10 and earlier it never appeared, so update by hand once.
+- Long conversations use fewer tokens. In our test, automatic summaries read 81% fewer and wrote 43% fewer. [How we measured](docs/ESTUDO-TOKENS.md) (in Portuguese).
+- The model menu no longer covers the message field, and the field stays on one line in a narrow window.
+
+## 0.1.10 (December 27, 2026)
+
+- Full access lets an agent work until it finishes, without asking for anything.
+
+## 0.1.9 (December 27, 2026)
+
+- Full access, for one agent at a time.
+- Choose the model, by type and version, inside the conversation.
+- Simple questions use a lighter model of your plan.
+- Fewer tokens per message with Claude, and tools that load only when needed.
+- Agents continue by themselves at the token limit, and when a colleague finishes a task.
+- Commands that mention a password file always ask, unless the agent has full access.
+
+## 0.1.7 (December 26, 2026)
+
+- The penguin shows what each agent is doing.
+- The 3D camp, with the whole team, in Activity.
+- An island around the Mac camera shows who is working and who is waiting for you.
+- Approve or reject with the keyboard.
+- A guided first use, new empty screens and a setting to turn animations off.
+
+## 0.1.6 (December 26, 2026)
+
+- Times in the 24-hour format.
+
+## 0.1.5 (December 26, 2026)
+
+- You create your first agent from a template.
+- See how much of your plan is used, in Activity.
+- Tasks between agents appear in the conversation of the agent that receives them.
+
+## 0.1.4 (December 25, 2026)
+
+- Claude and ChatGPT come before local models.
+
+## 0.1.3 (December 25, 2026)
+
+- The model menu lists the models of Claude and of your API keys.
+
+## 0.1.2 (December 25, 2026)
+
+- Automatic mode uses your connected account when no local model is installed.
+
+## 0.1.1 (December 25, 2026)
+
+- The installer window has its own design.
+
+## 0.1.0 (December 25, 2026)
+
+- First installer for Mac.

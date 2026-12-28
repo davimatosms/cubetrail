@@ -103,6 +103,8 @@ The documents below are in Portuguese.
 | [API](docs/API.md) | Use the server routes and events |
 | [Hooks](docs/HOOKS.md) | Run your own program before or after each action |
 | [Moving context between ADEs](docs/CONTEXTO-ENTRE-ADES.md) | Take a project to another agent app, or bring one here (draft) |
+| [Changelog](CHANGELOG.md) | See what changed in each version (in English) |
+| [Security](SECURITY.md) | Report a security problem in private (in English) |
 | [Contributing](CONTRIBUTING.md) | Send your first change |
 
 ## Credits

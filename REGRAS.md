@@ -10,6 +10,8 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 | [docs/HOOKS.md](docs/HOOKS.md) | Como criar um hook |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitetura, banco, eventos e segurança |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Organização das pastas, código e commits |
+| [CHANGELOG.md](CHANGELOG.md) | O que mudou em cada versão, para quem usa. Anote em "Next version" |
+| [SECURITY.md](SECURITY.md) | Como avisar uma falha de segurança em particular |
 | [docs/API.md](docs/API.md) | Rotas, eventos e códigos de erro do servidor |
 | [docs/HISTORIA.md](docs/HISTORIA.md) | O que foi feito, as tecnologias e o porquê de cada decisão |
 | [docs/CONTEXTO-ENTRE-ADES.md](docs/CONTEXTO-ENTRE-ADES.md) | Como levar o contexto do projeto entre ADEs (rascunho) |
@@ -81,7 +83,7 @@ O detalhe está no [CONTRIBUTING.md](CONTRIBUTING.md). O essencial:
 
 | O quê | Idioma |
 |---|---|
-| Textos do app e do site e `README.md` | Inglês |
+| Textos do app e do site, `README.md`, `SECURITY.md`, `CHANGELOG.md` e modelos de issue | Inglês |
 | Nomes no código e comentários em Go | Inglês |
 | Comentários em TypeScript, CSS e SQL | Português |
 | Documentação, commits, issues e nomes dos testes da interface | Português |
