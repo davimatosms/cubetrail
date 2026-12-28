@@ -148,6 +148,8 @@ func TestBrowserKeepsEditorsPrivateInAnyPage(t *testing.T) {
 		{"specific rule", `<style>#a#a b { visibility: visible !important }</style>` + area, "Before Near text end After", editor},
 		{"layer", `<style>@layer page { b { visibility: visible !important } }</style>` + area, "Before Near text end After", editor},
 		{"what is not shown stays out", `<p hidden>gone</p><script>"gone"</script><textarea>gone</textarea><div style="visibility: hidden">gone<b style="visibility: visible">Shown</b></div>` + area, "Shown Before Near text end After", append([]string{"field: no name (filled)"}, editor...)},
+		{"code for browsers without scripts", `<p>Shown</p><noscript><img src="/x">gone</noscript>` + area, "Shown Before Near text end After", editor},
+		{"field outside with the name of a property", `<div contenteditable><form id="f" role="button" aria-label="secret">secret</form></div><input form="f" name="parentElement">`, "", []string{"field: no name (filled)", "button: no name", "field: parentElement (empty)"}},
 		{"lines and cells", `<div>One<br>two<table><tr><td>three</td><td>four</td></tr></table><pre>five
 six</pre>` + area + `</div>`, "One two three four five six Before Near text end After", editor},
 		{"shadow", `<div><template shadowrootmode="open"><slot name="shown"></slot></template>gone<div slot="shown">Shown</div>` + strings.Replace(area, "<div>", `<div slot="shown">`, 1) + `</div>`, "Shown Near text end", editor},
@@ -193,6 +195,43 @@ six</pre>` + area + `</div>`, "One two three four five six Before Near text end 
 					t.Errorf("got %v", err)
 				}
 			}
+		})
+	}
+}
+
+// TestBrowserReadsFormsWithFieldsNamedLikeProperties has fields that take the place of what the form offers to scripts.
+func TestBrowserReadsFormsWithFieldsNamedLikeProperties(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		field := `<input name="` + r.URL.Query().Get("name") + `">`
+		content := `<!doctype html><title>Form</title><form>Plain` + field + `</form>`
+		if r.URL.Query().Has("editor") {
+			content += `<form>Around` + field + `<div contenteditable>secret</div></form><form role="button">Open` + field + `</form><form contenteditable>secret` + field + `</form>`
+		}
+		_, _ = io.WriteString(w, content)
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	read := func(t *testing.T, query, text string, elements ...string) {
+		address, _ := url.Parse(site.URL + "?" + query)
+		page, err := browser.Open(t.Context(), "t1", address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(strings.Fields(page.Text), " "); got != text {
+			t.Errorf("got text %q", got)
+		}
+		if !slices.Equal(page.Elements, elements) {
+			t.Errorf("got %q", page.Elements)
+		}
+	}
+	t.Run("without editor", func(t *testing.T) {
+		read(t, "name=closest", "Plain", "[1] field: closest (empty)")
+	})
+	for _, name := range []string{"closest", "matches", "querySelector", "innerText", "childNodes", "nodeType", "checkVisibility", "parentElement", "getBoundingClientRect", "getAttribute", "title", "name", "placeholder"} {
+		t.Run(name, func(t *testing.T) {
+			field := "field: " + name + " (empty)"
+			read(t, "editor&name="+name, "Plain Around Open", "[1] "+field, "[2] "+field, "[3] field: no name (filled)", "[4] button: Open", "[5] "+field, "[6] field: no name (filled)", "[7] field: no name (empty)")
 		})
 	}
 }
