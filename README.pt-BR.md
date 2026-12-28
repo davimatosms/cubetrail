@@ -20,17 +20,29 @@
 
 ## Por que o CubeTrail
 
-| | |
-|---|---|
-| **Use a IA que você já tem**<br>Entre com seu plano do Claude ou do ChatGPT. Modelos locais e chaves de API também funcionam. | **Você decide o que roda**<br>Por padrão, os agentes perguntam antes de mudar arquivos ou rodar comandos. A permissão total só liga se você quiser. |
-| **Uma equipe, não um chatbot**<br>Os agentes dividem o trabalho, passam tarefas e retomam quando o colega termina. | **O projeto continua seu**<br>Sem conta no CubeTrail e sem servidor nosso. A IA e os apps que você conecta recebem só o que os agentes enviam. |
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Use a IA que você já tem</b><br>Entre com seu plano do Claude ou do ChatGPT. Modelos locais e chaves de API também funcionam.</td>
+    <td width="50%" valign="top"><b>Você decide o que roda</b><br>Por padrão, os agentes perguntam antes de mudar arquivos ou rodar comandos. A permissão total só liga se você quiser.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Uma equipe, não um chatbot</b><br>Os agentes dividem o trabalho, passam tarefas e retomam quando o colega termina.</td>
+    <td width="50%" valign="top"><b>O projeto continua seu</b><br>Sem conta no CubeTrail e sem servidor nosso. A IA e os apps que você conecta recebem só o que os agentes enviam.</td>
+  </tr>
+</table>
 
 ## Veja funcionando
 
-| | |
-|---|---|
-| ![Tela de atividade](design/telas/do-app/real/05-activity.png)<br>**Atividade:** quem trabalha e quem precisa de você | ![Um agente mostra um plano e espera](design/telas/do-app/real/15-plan.png)<br>**Modo plano:** combine o plano antes de qualquer mudança |
-| ![O Architect passa uma tarefa ao DevOps](design/telas/do-app/real/26-task-1-handed.png)<br>**Equipe:** um agente passa uma tarefa a um colega | ![Um agente pede para clicar em uma página](design/telas/do-app/real/18-browser-1-click.png)<br>**Navegador:** os agentes usam páginas, você aprova os cliques |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/05-activity.png" alt="Tela de atividade"><br><b>Atividade:</b> quem trabalha e quem precisa de você</td>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/15-plan.png" alt="Um agente mostra um plano e espera"><br><b>Modo plano:</b> combine o plano antes de qualquer mudança</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/26-task-1-handed.png" alt="O Architect passa uma tarefa ao DevOps"><br><b>Equipe:</b> um agente passa uma tarefa a um colega</td>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/18-browser-1-click.png" alt="Um agente pede para clicar em uma página"><br><b>Navegador:</b> os agentes usam páginas, você aprova os cliques</td>
+  </tr>
+</table>
 
 ## Instalar
 

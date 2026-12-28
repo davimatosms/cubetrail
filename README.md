@@ -20,17 +20,29 @@
 
 ## Why CubeTrail
 
-| | |
-|---|---|
-| **Use the AI you already have**<br>Sign in with your Claude or ChatGPT plan. Local models and API keys also work. | **You decide what runs**<br>By default, agents ask before they change files or run commands. Full access is off until you turn it on. |
-| **A team, not a chatbot**<br>Agents split the work, hand it over and pick it up again when a colleague finishes. | **Your project stays yours**<br>No CubeTrail account and no server of ours. The AI and the apps you connect receive only what the agents send them. |
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>Use the AI you already have</b><br>Sign in with your Claude or ChatGPT plan. Local models and API keys also work.</td>
+    <td width="50%" valign="top"><b>You decide what runs</b><br>By default, agents ask before they change files or run commands. Full access is off until you turn it on.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>A team, not a chatbot</b><br>Agents split the work, hand it over and pick it up again when a colleague finishes.</td>
+    <td width="50%" valign="top"><b>Your project stays yours</b><br>No CubeTrail account and no server of ours. The AI and the apps you connect receive only what the agents send them.</td>
+  </tr>
+</table>
 
 ## See it work
 
-| | |
-|---|---|
-| ![Activity screen](design/telas/do-app/real/05-activity.png)<br>**Activity:** who is working and who needs you | ![An agent shows a plan and waits](design/telas/do-app/real/15-plan.png)<br>**Plan mode:** agree on the plan before any change |
-| ![Architect hands a task to DevOps](design/telas/do-app/real/26-task-1-handed.png)<br>**Team:** an agent hands a task to a colleague | ![An agent asks to click on a page](design/telas/do-app/real/18-browser-1-click.png)<br>**Browser:** agents use pages, you approve the clicks |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/05-activity.png" alt="Activity screen"><br><b>Activity:</b> who is working and who needs you</td>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/15-plan.png" alt="An agent shows a plan and waits"><br><b>Plan mode:</b> agree on the plan before any change</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/26-task-1-handed.png" alt="Architect hands a task to DevOps"><br><b>Team:</b> an agent hands a task to a colleague</td>
+    <td width="50%" valign="top"><img src="design/telas/do-app/real/18-browser-1-click.png" alt="An agent asks to click on a page"><br><b>Browser:</b> agents use pages, you approve the clicks</td>
+  </tr>
+</table>
 
 ## Install
 
