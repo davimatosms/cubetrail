@@ -46,3 +46,5 @@ Deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use 
 ## Instalador do Mac
 
 `desktop/macos/build.sh 0.1.0` gera `site/public/download/CubeTrail.dmg`. Sem a assinatura da Apple, o Mac avisa na primeira abertura. Para tirar o aviso, é preciso ter a inscrição no Apple Developer Program e rodar com o nome do certificado em `SIGN_IDENTITY` e o perfil do `notarytool` em `NOTARY_PROFILE`.
+
+Ao publicar uma versão, troque o número em `site/index.html`, `site/public/version.json` e nos dois READMEs. O app lê o `version.json` do site para avisar quem está em uma versão antiga, então ele só pode ir ao ar junto com o instalador.

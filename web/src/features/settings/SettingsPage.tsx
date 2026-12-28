@@ -35,7 +35,7 @@ export function SettingsPage() {
           <AppearanceSection />
         </div>
       </div>
-      {version && <p className="mt-8 text-detail text-ink-muted">CubeTrail {version}. Once a day, it asks GitHub if there is a newer version. Nothing about you is sent.</p>}
+      {version && <p className="mt-8 text-detail text-ink-muted">CubeTrail {version}. Once a day, it asks the CubeTrail site if there is a newer version. Nothing about you is sent.</p>}
     </Page>
   );
 }

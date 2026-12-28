@@ -21,7 +21,7 @@ func TestIsNewer(t *testing.T) {
 }
 
 func TestCheckerAsksOnceADay(t *testing.T) {
-	calls, status, answer := 0, http.StatusOK, `{"tag_name":"v0.2.0","html_url":"https://github.com/davimatosms/cubetrail/releases/tag/v0.2.0"}`
+	calls, status, answer := 0, http.StatusOK, `{"version":"0.2.0"}`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		calls++
 		w.WriteHeader(status)
@@ -36,7 +36,7 @@ func TestCheckerAsksOnceADay(t *testing.T) {
 	}
 
 	release, err, checker := check("0.1.0")
-	if err != nil || release == nil || release.Version != "0.2.0" {
+	if err != nil || release == nil || release.Version != "0.2.0" || release.URL != downloadPage {
 		t.Fatalf("release=%+v err=%v", release, err)
 	}
 	if again, err := checker.Newer(t.Context()); err != nil || again == nil || calls != 1 {
@@ -48,12 +48,18 @@ func TestCheckerAsksOnceADay(t *testing.T) {
 	if release, err, _ := check(""); err != nil || release != nil || calls != 2 {
 		t.Fatalf("source build: %+v, %v, calls=%d", release, err, calls)
 	}
-	answer = `{"tag_name":"v9.0.0","html_url":"https://attacker.example/x"}`
-	if release, err, _ := check("0.1.0"); err == nil || release != nil {
-		t.Fatalf("accepted another address: %+v", release)
+	answer = `{"version":"9.0.0","url":"https://attacker.example/x"}`
+	if release, err, _ := check("0.1.0"); err != nil || release == nil || release.URL != downloadPage {
+		t.Fatalf("used the address of the answer: %+v, %v", release, err)
+	}
+	for _, broken := range []string{`{}`, `{"version":null}`, `{"version":"<b>9</b>"}`, `not json`} {
+		answer = broken
+		if release, _, _ := check("0.1.0"); release != nil {
+			t.Fatalf("accepted %s: %+v", broken, release)
+		}
 	}
 	status = http.StatusNotFound
-	if release, err, _ := check("0.1.0"); err != nil || release != nil {
-		t.Fatalf("no releases: %+v, %v", release, err)
+	if release, err, _ := check("0.1.0"); err == nil || release != nil {
+		t.Fatalf("missing file: %+v, %v", release, err)
 	}
 }

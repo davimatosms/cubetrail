@@ -156,6 +156,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** o estado é visto de relance, e o produto ganha identidade.
 - **Custo:** 3D gasta processamento. Ele roda a até 30 quadros por segundo, para fora da tela e pode ser desligado.
 
+### D-15 · O aviso de versão nova vem do site
+
+- **Contexto:** o app procurava a versão nova nas releases do GitHub, mas nenhuma foi criada. O aviso nunca aparecia.
+- **Escolha:** o app lê um `version.json` publicado no site junto com o instalador.
+- **Motivo:** o instalador já sai pelo site. Um passo a mais, em outro lugar, seria esquecido de novo.
+- **Custo:** quem tem a 0.1.10 ou uma anterior continua sem aviso e precisa atualizar à mão uma vez.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |
@@ -164,6 +171,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | O menu não mostrava os modelos do Claude (corrigido na 0.1.3) | Abrir o app instalado antes de publicar. Teste passando não substitui isso |
 | Os mockups ficaram diferentes do app | As telas do design passaram a ser geradas a partir do app real |
 | A permissão total ainda parava o agente | Confirmar o que a pessoa espera de um nome antes de definir as exceções |
+| O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
 
 ## 6. Limites conhecidos
