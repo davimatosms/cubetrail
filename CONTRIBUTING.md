@@ -38,3 +38,11 @@ Uma tela não importa arquivos de outra. O que as duas precisam vai para uma pas
 - Um commit por mudança lógica. O corpo explica o porquê quando não for óbvio.
 - `npm run check` precisa passar antes do push.
 - Mudança de banco, evento ou regra de segurança atualiza o `ARCHITECTURE.md` no mesmo commit. Mudança de rota ou evento atualiza o `docs/API.md`.
+
+## Trabalhar só na interface
+
+Deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
+
+## Instalador do Mac
+
+`desktop/macos/build.sh 0.1.0` gera `site/public/download/CubeTrail.dmg`. Sem a assinatura da Apple, o Mac avisa na primeira abertura. Para tirar o aviso, é preciso ter a inscrição no Apple Developer Program e rodar com o nome do certificado em `SIGN_IDENTITY` e o perfil do `notarytool` em `NOTARY_PROFILE`.

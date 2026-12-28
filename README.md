@@ -1,68 +1,70 @@
+<p align="center"><img src="design/readme/banner.jpg" alt="CubeTrail. Big climbs need good company. Four penguins walk on the snow in front of a mountain." width="100%"></p>
+
 <p align="center">
-  <img src="design/marca/cubetrail-logo-escuro.png" alt="CubeTrail" width="640">
+  <img src="https://img.shields.io/badge/release-0.1.10-1C66EE" alt="Version 0.1.10">
+  <img src="https://img.shields.io/badge/platform-macOS-444444" alt="macOS">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1C9E8F" alt="MIT license"></a>
 </p>
 
-<p align="center">Uma equipe de agentes de IA trabalhando no seu projeto, em uma conversa.</p>
+<p align="center"><b>An AI team that works on your project, from one conversation.</b><br>Free, open source, and running on your computer.</p>
 
-O CubeTrail é um ambiente de desenvolvimento com agentes (ADE) que roda no seu computador. Você conversa com agentes especializados, eles dividem o trabalho entre si e pedem sua aprovação antes de alterar arquivos ou rodar comandos.
+<p align="center">
+  <a href="https://cubetrail.vercel.app/download/CubeTrail.dmg">Download for Mac</a> ·
+  <a href="ARCHITECTURE.md">How it works</a> ·
+  <a href="docs/HISTORIA.md">Decisions</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="README.pt-BR.md">Português</a>
+</p>
 
-> **Estado atual:** em desenvolvimento, antes da primeira versão. O servidor e a interface funcionam juntos, e `desktop/macos/build.sh` gera o aplicativo para Mac. Ele ainda não foi publicado: por enquanto, é preciso compilar.
+![A conversation where the Coder agent asks to change a file, with the diff beside it](design/telas/do-app/real/01-conversation.png)
 
-![Conversa com o agente Coder](design/telas/conversa-v2.png)
+## Why CubeTrail
 
-## O que ele faz
-
-- **Conversar com vários agentes**, cada um com função, instruções, memória e permissões próprias.
-- **Mostrar o trabalho ao lado da conversa**, com as mudanças de código prontas para aprovar ou recusar.
-- **Usar a IA que você já tem:** seu plano pelo Claude Code ou ChatGPT, ou modelos locais pelo Ollama. Chave de API é opcional.
-- **Conectar apps por MCP**, como GitHub, Google Calendar, Slack, Notion e Trello.
-- **Rodar tarefas agendadas** enquanto o aplicativo está aberto.
-
-## Segurança
-
-Texto de arquivos, páginas e apps é tratado como dado. Como um modelo pode ser enganado, a proteção não depende dele: ações de risco sempre passam pela sua aprovação ou por uma regra sua. Os testes em `internal/orchestrator/injection_test.go` usam textos maliciosos e um modelo que obedece a todos, e conferem que nada acontece sem o pedido. Para cobrir um ataque novo, acrescente um arquivo em `internal/orchestrator/testdata/injections`.
-
-## A equipe
-
-![Arquiteto, Coder, Revisor e DevOps](design/telas/primeiro-uso-3-equipe.png)
-
-## Telas
-
-Imagens do design, que a interface segue.
-
-| Plugins | Agendadas |
+| | |
 |---|---|
-| ![Plugins](design/telas/plugins.png) | ![Agendadas](design/telas/agendadas.png) |
-| **Novo agente** | **Atividade** |
-| ![Novo agente](design/telas/novo-agente.png) | ![Atividade](design/telas/atividade.png) |
-| **Configurações** | **Primeiro uso** |
-| ![Configurações](design/telas/configuracoes.png) | ![Primeiro uso](design/telas/primeiro-uso-2-ia.png) |
+| **Use the AI you already have**<br>Sign in with your Claude or ChatGPT plan. Local models and API keys also work. | **You decide what runs**<br>By default, agents ask before they change files or run commands. Full access is off until you turn it on. |
+| **A team, not a chatbot**<br>Agents split the work, hand it over and pick it up again when a colleague finishes. | **Your project stays yours**<br>No CubeTrail account and no server of ours. The AI and the apps you connect receive only what the agents send them. |
 
-## Identidade visual
+## See it work
 
-<img src="design/marca/cubetrail-icone.png" alt="Pinguim dentro de um bloco de gelo" width="160">
-
-O mascote é um pinguim congelado em um bloco de gelo. Cada agente é o mesmo pinguim, com cor e acessório próprios.
-
-| Uso | Arquivo |
+| | |
 |---|---|
-| Ícone do aplicativo | [`cubetrail-icone.svg`](design/marca/cubetrail-icone.svg) |
-| Logo para fundo claro | [`cubetrail-logo-claro.svg`](design/marca/cubetrail-logo-claro.svg) |
-| Logo para fundo escuro | [`cubetrail-logo-escuro.svg`](design/marca/cubetrail-logo-escuro.svg) |
+| ![Activity screen](design/telas/do-app/real/05-activity.png)<br>**Activity:** who is working and who needs you | ![An agent shows a plan and waits](design/telas/do-app/real/15-plan.png)<br>**Plan mode:** agree on the plan before any change |
+| ![Architect hands a task to DevOps](design/telas/do-app/real/26-task-1-handed.png)<br>**Team:** an agent hands a task to a colleague | ![An agent asks to click on a page](design/telas/do-app/real/18-browser-1-click.png)<br>**Browser:** agents use pages, you approve the clicks |
 
-| Cor | Valor | Uso |
-|---|---|---|
-| Preto | `#000000` | Fundo |
-| Grafite | `#0E0E0E` | Painéis |
-| Branco | `#F2F2F2` | Texto e ação principal |
-| Laranja | `#FF9A4A` | Algo espera por você |
-| Verde | `#5FE0B0` | Conectado, concluído ou linha adicionada |
+## Install
 
-O nome usa a fonte Nunito, e a interface usa Inter.
+1. [Download CubeTrail.dmg](https://cubetrail.vercel.app/download/CubeTrail.dmg) and drag the penguin to Applications.
+2. Open CubeTrail and choose **Done** in the warning.
+3. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 
-## Como rodar
+> [!NOTE]
+> CubeTrail is not notarized by Apple yet, so macOS asks once per version.
 
-Precisa do Git, do Go 1.27 e do Node.js 26, ou mais novos.
+## Safety
+
+- Text from files, pages and apps is data, never an order. The [tests](internal/orchestrator/injection_test.go) use malicious texts and a model that obeys all of them.
+- On the Mac, terminal commands run isolated and write only inside the project, unless you allow more.
+- Keys and tokens stay in the system keychain.
+
+> [!WARNING]
+> Full access removes these questions and limits for one agent. A malicious page or file could then make it delete files or send passwords. Turn it on only for an agent you would leave alone with your computer.
+
+## How it is built
+
+```mermaid
+flowchart TD
+  UI["React + TypeScript<br>the interface"] <-->|REST + WebSocket| GO["Go<br>agents, limits, approvals and tools"]
+  GO --> DB[("SQLite")]
+  GO --> MCP["Apps through MCP"]
+  GO --> AI["Claude, ChatGPT, Ollama or API key"]
+```
+
+One program and one database file. [Architecture](ARCHITECTURE.md) explains how it works, and [History and decisions](docs/HISTORIA.md) explains why.
+
+## Build from source
+
+You need Git, Go 1.27 and Node.js 26, or newer.
 
 ```bash
 git clone https://github.com/davimatosms/cubetrail.git
@@ -72,47 +74,23 @@ go build -o bin/ade ./cmd/ade
 ./bin/ade
 ```
 
-O programa mostra um endereço com a senha da sessão: abra-o no navegador. O binário já inclui a interface e fica com cerca de 21 MB de memória em repouso.
+The program prints an address with the session password. Open it in your browser.
 
-Para trabalhar só na interface, deixe o servidor aberto com `./bin/ade -dev-origin http://localhost:5173` e use `npm run dev` em `web/`. `npm run check` roda lint, testes e build.
+## Documentation
 
-### Hooks
+The documents below are in Portuguese.
 
-Um hook é um programa seu que roda antes ou depois de cada ação dos agentes. Crie em Settings ou, para um projeto, em `.cubetrail/hooks.json`:
+| Document | Read it to |
+|---|---|
+| [History and decisions](docs/HISTORIA.md) | See what was built and why |
+| [Architecture](ARCHITECTURE.md) | Understand how the parts work |
+| [API](docs/API.md) | Use the server routes and events |
+| [Hooks](docs/HOOKS.md) | Run your own program before or after each action |
+| [Moving context between ADEs](docs/CONTEXTO-ENTRE-ADES.md) | Take a project to another agent app, or bring one here (draft) |
+| [Contributing](CONTRIBUTING.md) | Send your first change |
 
-```json
-{"hooks": [{"moment": "before", "tool": "shell_exec", "command": "./scripts/confere.sh"}]}
-```
+## Credits
 
-O programa recebe um JSON na entrada padrão, com `moment`, `agent`, `tool`, `title`, `arguments`, `dir` e, depois da ação, `outcome`. Antes da ação, qualquer código de saída diferente de zero a bloqueia. Depois, o agente recebe a mensagem de erro. O limite é de um minuto.
+Interface icons by [Lucide](https://lucide.dev) (ISC). App icons by [Simple Icons](https://simpleicons.org) (CC0). The brands belong to their owners, and CubeTrail is not affiliated with them.
 
-Os seus hooks começam na sua pasta pessoal e têm o seu acesso: use o caminho completo e guarde o programa fora do projeto, onde um agente não o altera. Os do projeto só rodam depois que você confia no conteúdo do arquivo, e ficam presos à pasta como os comandos dos agentes. Se o arquivo mudar, nenhuma ação roda até você revisar.
-
-### Instalador do Mac
-
-`desktop/macos/build.sh 0.1.0` gera `site/public/download/CubeTrail.dmg`. Sem a assinatura da Apple, o Mac avisa na primeira abertura. Para tirar o aviso, é preciso ter a inscrição no Apple Developer Program e rodar com o nome do certificado em `SIGN_IDENTITY` e o perfil do `notarytool` em `NOTARY_PROFILE`.
-
-O app instalado consulta as versões publicadas no GitHub uma vez por dia e avisa quando há uma mais nova.
-
-## Organização
-
-```text
-ARCHITECTURE.md   Decisões técnicas, banco de dados, eventos e fases
-docs/API.md       Rotas, comandos e eventos do servidor
-cmd/ade/          Entrada do servidor em Go
-internal/         Módulos do servidor
-web/              Interface (Vite, React, TypeScript e Tailwind)
-site/             Landing page estática
-CONTRIBUTING.md   Convenções de código e de commits
-design/marca/     Logo e ícone oficiais
-design/telas/     Telas em SVG e PNG, com os scripts que as geram
-design/CubeTrail.figcraft   Arquivo editável do design
-```
-
-## Créditos
-
-Ícones da interface: [Lucide](https://lucide.dev) (ISC). Ícones dos apps: [Simple Icons](https://simpleicons.org) (CC0). As marcas citadas pertencem aos seus donos, e o CubeTrail não tem vínculo com elas.
-
-## Licença
-
-[MIT](LICENSE)
+[MIT License](LICENSE)

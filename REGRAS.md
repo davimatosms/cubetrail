@@ -6,7 +6,8 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 
 | Arquivo | O que tem |
 |---|---|
-| [README.md](README.md) | O que é o CubeTrail e como rodar |
+| [README.md](README.md) | O que é o CubeTrail e como rodar. Mude junto o [README.pt-BR.md](README.pt-BR.md) |
+| [docs/HOOKS.md](docs/HOOKS.md) | Como criar um hook |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitetura, banco, eventos e segurança |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Organização das pastas, código e commits |
 | [docs/API.md](docs/API.md) | Rotas, eventos e códigos de erro do servidor |
@@ -77,7 +78,7 @@ O detalhe está no [CONTRIBUTING.md](CONTRIBUTING.md). O essencial:
 
 | O quê | Idioma |
 |---|---|
-| Textos do app e do site | Inglês |
+| Textos do app e do site e `README.md` | Inglês |
 | Nomes no código e comentários em Go | Inglês |
 | Comentários em TypeScript, CSS e SQL | Português |
 | Documentação, commits, issues e nomes dos testes da interface | Português |
