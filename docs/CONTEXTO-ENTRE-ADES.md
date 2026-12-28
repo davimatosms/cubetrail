@@ -2,7 +2,7 @@
 
 Como sair do CubeTrail para outro ambiente de agentes, ou vir de outro para cá, sem explicar tudo de novo.
 
-**Situação:** versão 1 do formato, testada nos dois sentidos. O processo é manual: um agente escreve o arquivo e outro lê. O app ainda não tem um botão para isso.
+**Situação:** versão 1 do formato, testada nos dois sentidos. O app escreve o arquivo por um botão. Para entrar, o processo é manual: um agente lê o arquivo.
 
 ## A ideia
 
@@ -52,7 +52,9 @@ Commands that prove the project works.
 
 ## Sair do CubeTrail
 
-Peça a um agente que conheça o projeto:
+No menu da conversa, no alto da tela, escolha **Export context**. O app escreve o texto com uma chamada à sua IA e mostra para você ler e editar. Só depois você salva no projeto ou baixa. Ele esconde o que parece chave ou senha, mas pode deixar passar alguma. No celular, o botão não aparece.
+
+O texto parte de uma conversa só. Para juntar mais do projeto, peça a um agente que o conheça:
 
 > Write HANDOFF.md in the project root, in Markdown. Start with the title "Handoff" and the lines "Format: handoff/1", "From" (app and version) and "Date". Then use these sections: Goal, State, Decisions (with the reasons), Agents (role and instructions of each one), Next steps, Open problems, How to check. Use only what you can confirm in the files and in this conversation. Leave out passwords, keys, tokens and personal data. Mark what you did not check.
 

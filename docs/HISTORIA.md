@@ -34,7 +34,7 @@ Linhas e commits mostram tamanho, não qualidade. O que sustenta a qualidade sã
 | 25/12 | Aplicativo e instalador | Instalador `.dmg` com visual próprio e site na Vercel |
 | 26/12 | V3 | Pinguim com estados, acampamento em 3D, telas vazias, ilha em volta da câmera e escala visual única. Plano em [PLANO-DESIGN.md](PLANO-DESIGN.md) |
 | 26 e 27/12 | V4 | Economia de tokens, permissão total, retomada entre agentes e seletor de modelo |
-| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versão 0.1.11 em 28/12 |
+| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versão 0.1.11 em 28/12. Depois dela, exportar o contexto pelo app |
 
 Dois itens da V2 continuam abertos: aplicativo assinado (V2-31) e Windows e Linux (V2-36). O detalhe de cada item está no [quadro](https://github.com/users/davimatosms/projects/3).
 
@@ -176,6 +176,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Escolha:** em 28/12/2026, o app do Mac passou a baixar, conferir e trocar a si mesmo depois de um clique (V5-13). Cada versão é assinada com Ed25519.
 - **Motivo:** só o SHA-256 não protege, porque quem invadir o site troca o arquivo e o código juntos. A assinatura não depende do site nem da Apple. Escrevemos a troca em vez de usar o Sparkle para não somar uma dependência ao app.
 - **Custo:** a chave precisa de backup. Se ela se perder, todos instalam à mão uma vez. Quem tem a 0.1.10 ou uma anterior ainda faz isso uma última vez.
+
+### D-18 · Exportar o contexto com revisão da pessoa
+
+- **Contexto:** o [formato do HANDOFF.md](CONTEXTO-ENTRE-ADES.md) já existia, mas a pessoa precisava pedir o arquivo a um agente com um texto pronto.
+- **Escolha:** em 28/12/2026, o menu da conversa ganhou "Export context" (V5-11). O modelo escreve o texto em uma chamada, sem ferramentas. O app monta o formato, esconde as chaves que reconhece e mostra tudo para a pessoa editar. Só então ela baixa ou salva na raiz do projeto.
+- **Motivo:** o arquivo vai para outro app e pode ir para o Git. Nenhum filtro reconhece toda chave, então a última leitura é da pessoa.
+- **Custo:** cada exportação gasta uma chamada de IA. Trazer o contexto de outro app continua manual.
 
 ## 5. O que deu errado e o que mudou
 

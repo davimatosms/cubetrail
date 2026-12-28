@@ -74,10 +74,14 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 // readJSON decodes exactly one JSON object and refuses unknown fields.
 func readJSON(w http.ResponseWriter, r *http.Request, target any) error {
+	return readJSONUpTo(w, r, target, maxBodyBytes)
+}
+
+func readJSONUpTo(w http.ResponseWriter, r *http.Request, target any, limit int64) error {
 	if mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mediaType != "application/json" {
 		return &apiError{Status: http.StatusUnsupportedMediaType, Code: "unsupported_media_type", Message: "send the body as application/json"}
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
 		var tooLarge *http.MaxBytesError

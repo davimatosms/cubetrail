@@ -14,8 +14,8 @@ export class ApiError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-export function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  return send(path, body === undefined ? { method } : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export function request<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  return send(path, body === undefined ? { method, signal } : { method, signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
 /** Envia o arquivo como está. O nome vai codificado, porque um cabeçalho não aceita acentos. */

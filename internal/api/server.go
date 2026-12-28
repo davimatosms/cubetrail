@@ -152,6 +152,7 @@ func NewServer(options Options) *Server {
 	server.registerSkillRoutes()
 	server.registerPageRoutes()
 	server.registerVersionRoutes()
+	server.registerHandoffRoutes()
 	if options.Phones {
 		server.registerPhoneRoutes()
 	}

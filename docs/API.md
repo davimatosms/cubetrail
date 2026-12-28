@@ -30,7 +30,7 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 | 401 e 403 | `unauthenticated`, `forbidden_host`, `forbidden_origin`. No celular, também `unpaired`, `wrong_code` e `computer_only` |
 | 502 | `tailscale`: o Tailscale não respondeu, com o motivo em `message` |
 | 404 | `not_found`, `interface_not_built` |
-| 409 | `conflict`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete`, `update_unavailable` |
+| 409 | `conflict`, `nothing_to_export`, `file_exists`, `no_project`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete`, `update_unavailable` |
 | 413 e 415 | `too_large`, `unsupported_media_type` |
 | 500 | `internal`. O detalhe fica só no log |
 | 502 e 503 | `app_unavailable`, `ollama_unavailable` |
@@ -76,6 +76,8 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `DELETE /api/threads/{id}` | Apaga. Ver "Trabalho não salvo" |
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
+| `POST /api/threads/{id}/handoff` | Escreve o contexto para outro app, com uma chamada ao modelo: `content` e `hidden_keys`, quantas possíveis chaves foram escondidas. Não grava nada. Fechar a conexão interrompe. Sem mensagens, `nothing_to_export` |
+| `PUT /api/project/handoff` | Grava `{content, replace}` em `HANDOFF.md`, na raiz do projeto, com até 1 MB. Se o arquivo existe, só com `replace: true`; senão, `file_exists`. Sem projeto, `no_project` |
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
 | `GET /api/files` | Arquivos feitos pelos agentes, do mais novo ao mais antigo. `agent_id` filtra. Envie `next_before` em `before` para continuar; zero é o fim |
