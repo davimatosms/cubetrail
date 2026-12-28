@@ -195,8 +195,8 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 
 - O aplicativo não é assinado pela Apple.
 - Só o Mac tem instalador e isolamento de comandos.
-- Com permissão total, 2 de 18 rodadas de teste deixaram uma etapa sem fazer. A causa está em aberto na V5-01.
-- Navegador, `git push` e agendamentos com permissão total só têm testes automáticos.
+- Com permissão total, 2 de 18 rodadas de teste deixaram uma etapa sem fazer. Na V5-01, uma tarefa de 9 etapas saiu completa nas 10 repetições, então a causa não foi encontrada.
+- Com permissão total, navegador, `git push` e agendamento foram provados no programa real, com o Claude Haiku. O push foi para um remoto local, e o agendamento rodou pelo botão. Faltam o push para o GitHub, o disparo pelo relógio e outros modelos.
 - A interface não foi conferida com o VoiceOver.
 
 ## 7. Como manter este documento
