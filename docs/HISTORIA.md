@@ -1,0 +1,187 @@
+# História e decisões do CubeTrail
+
+O que foi feito, com quais tecnologias e por quê. Para quem está vendo o projeto de fora e para quem vai continuar.
+
+- Como o sistema funciona hoje: [ARCHITECTURE.md](../ARCHITECTURE.md).
+- Como o trabalho é organizado: [REGRAS.md](../REGRAS.md).
+- Como atualizar este documento: [seção 7](#7-como-manter-este-documento).
+
+## 1. O projeto em números
+
+Contagem de 27/12/2026, no commit `34cdf93`.
+
+| Medida | Valor |
+|---|---|
+| Período | 22 a 27/12/2026 |
+| Commits | 176 |
+| Código Go, sem testes | 23.799 linhas |
+| Testes em Go | 11.761 linhas, 330 funções de teste |
+| Interface em TypeScript, sem testes | 12.203 linhas |
+| Testes da interface | 165 |
+| Versão publicada | 0.1.10 |
+
+O código foi escrito com agentes de IA. O dono do projeto definiu o produto, aprovou os planos e o design e autorizou cada publicação.
+
+Linhas e commits mostram tamanho, não qualidade. O que sustenta a qualidade são os testes, a revisão antes de Done e as medições citadas nas decisões.
+
+## 2. Linha do tempo
+
+| Data | Fase | O que foi entregue |
+|---|---|---|
+| 22 e 23/12 | Servidor (OS-01 a OS-40) | Agentes, conversas, ferramentas, aprovação humana, provedores de IA, apps por MCP, tarefas agendadas e binário único |
+| 23/12 | Interface e site (US) | Conversa, aprovações, configurações, agentes, plugins, atividade e a primeira landing page |
+| 23 a 25/12 | V2 | Isolamento de comandos, regras de permissão, subtarefas, skills, memória, navegador, hooks e registro de ações. O plano saiu da [análise do Grok](ANALISE-GROK.md) |
+| 25/12 | Aplicativo e instalador | Instalador `.dmg` com visual próprio e site na Vercel |
+| 26/12 | V3 | Pinguim com estados, acampamento em 3D, telas vazias, ilha em volta da câmera e escala visual única. Plano em [PLANO-DESIGN.md](PLANO-DESIGN.md) |
+| 26 e 27/12 | V4 | Economia de tokens, permissão total, retomada entre agentes e seletor de modelo |
+| 27/12 em diante | V5 | Preparação do lançamento e documentação |
+
+Dois itens da V2 continuam abertos: aplicativo assinado (V2-31) e Windows e Linux (V2-36). O detalhe de cada item está no [quadro](https://github.com/users/davimatosms/projects/3).
+
+## 3. Tecnologias
+
+| Tecnologia | Onde | Por que |
+|---|---|---|
+| Go | Servidor | Gera um único executável, usa pouca memória e cancela bem tarefas simultâneas. Cada agente roda na própria goroutine |
+| SQLite (`modernc.org/sqlite`) | Banco | É um arquivo no computador da pessoa, sem serviço para instalar. Esta versão não usa CGO, o que facilita compilar para outros sistemas |
+| WebSocket (`coder/websocket`) | Conversa ao vivo | O servidor envia texto, ações e pedidos de aprovação assim que acontecem |
+| MCP (`modelcontextprotocol/go-sdk`) | Apps conectados | É um protocolo aberto: um conector serve para muitos apps |
+| Cofre do sistema (`go-keyring`) | Credenciais | Chaves e tokens ficam fora do banco e dos logs |
+| React, TypeScript e Vite | Interface | A tela vira arquivos estáticos, que vão dentro do executável |
+| TanStack Query | Dados na interface | Guarda e atualiza o que vem do servidor sem um estado global próprio |
+| Tailwind CSS | Estilo | Cores, cantos e textos saem de uma escala única |
+| three.js | Pinguim em 3D | Só é carregado quando uma tela com 3D abre |
+| Swift | Aplicativo do Mac | Dá acesso à janela nativa e à área da câmera, sem levar um navegador junto |
+| Vite sem framework | Landing page | A página é estática e quase não precisa de JavaScript |
+
+## 4. Decisões
+
+Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda. Uma decisão trocada continua aqui, com a indicação de qual a substituiu.
+
+### D-01 · Tudo roda no computador da pessoa
+
+- **Contexto:** agentes leem código, arquivos e contas. Isso é sensível.
+- **Escolha:** servidor local, sem conta no CubeTrail e sem servidor nosso no meio.
+- **Motivo:** o projeto fica com a pessoa, e o produto pode ser gratuito.
+- **Custo:** as tarefas agendadas só rodam com o computador ligado e o app aberto. O que o agente lê ainda vai para o provedor de IA escolhido, exceto com modelo local.
+
+### D-02 · SQLite, e não banco vetorial
+
+- **Contexto:** era preciso guardar conversas, memória, permissões e buscas.
+- **Escolha:** um banco SQLite. A memória dos agentes fica em arquivos Markdown.
+- **Motivo:** os dados são relacionais e pequenos, a busca por texto resolve, e a pessoa consegue ler e corrigir a memória.
+- **Custo:** não há busca por significado.
+
+### D-03 · Conversa em primeiro lugar
+
+- **Contexto:** a maioria dos ambientes de desenvolvimento começa pelo editor.
+- **Escolha:** o app abre nos agentes, sem tela inicial. O trabalho aparece ao lado da conversa.
+- **Motivo:** a pessoa pede e decide. Os arquivos entram quando há algo a conferir.
+- **Custo:** não há editor de código completo dentro do app.
+
+### D-04 · Usar o plano de IA que a pessoa já tem
+
+- **Contexto:** exigir chave de API significa mais uma conta para pagar.
+- **Escolha:** Claude e ChatGPT pelo plano da pessoa vêm primeiro. Ollama é secundário e chave de API é opcional.
+- **Motivo:** começar não custa nada além do plano que já existe.
+- **Custo:** dependemos do programa oficial do Claude Code e do login do ChatGPT, que podem mudar.
+
+### D-05 · O Claude Code só responde; quem age é o CubeTrail
+
+- **Contexto:** o Claude Code tem ferramentas e permissões próprias.
+- **Escolha:** desligamos as ferramentas dele e oferecemos as nossas por um servidor MCP local.
+- **Motivo:** aprovações, limites e histórico ficam iguais em qualquer provedor.
+- **Custo:** recursos novos do Claude Code não chegam sozinhos.
+
+### D-06 · Toda ação passa por uma única porta
+
+- **Contexto:** arquivos, comandos, apps, subtarefas e rotinas podem causar estrago.
+- **Escolha:** todas passam por `Runner.executeTool`, na mesma ordem de regras. Negar sempre vence.
+- **Motivo:** uma proteção em um só lugar não é esquecida em uma ferramenta nova.
+- **Custo:** toda ferramenta precisa declarar o próprio risco.
+
+### D-07 · A segurança não depende do modelo
+
+- **Contexto:** um texto malicioso em uma página ou arquivo pode enganar qualquer modelo.
+- **Escolha:** no Mac, os comandos rodam isolados pelo sistema, e o que é arriscado pede aprovação. Os testes usam um modelo que obedece a todo ataque.
+- **Motivo:** a proteção precisa valer mesmo quando o modelo erra.
+- **Custo:** mais perguntas à pessoa. A Apple marca o `sandbox-exec` como obsoleto, então ele pode precisar de troca. A permissão total (D-13) abre mão desta proteção.
+
+### D-08 · Formatos abertos
+
+- **Contexto:** a pessoa pode já ter instruções escritas para outras ferramentas.
+- **Escolha:** ler `AGENTS.md`, `CLAUDE.md` e `SKILL.md`.
+- **Motivo:** ela aproveita o que tem e não fica presa ao CubeTrail.
+- **Custo:** seguimos formatos que não controlamos.
+
+### D-09 · Foco no Mac
+
+- **Contexto:** manter três sistemas divide o esforço.
+- **Escolha:** Mac primeiro. Windows e Linux ficaram parados em 25/12/2026.
+- **Motivo:** terminar bem um aplicativo antes de abrir outros.
+- **Custo:** quem usa outros sistemas precisa compilar e não tem isolamento de comandos.
+
+### D-10 · Lançar sem a assinatura da Apple
+
+- **Contexto:** a assinatura exige uma inscrição paga no programa de desenvolvedores.
+- **Escolha:** distribuir sem ela e ensinar, no site, a liberar o app.
+- **Motivo:** o projeto é gratuito e não tem receita.
+- **Custo:** o Mac mostra um aviso na primeira abertura de cada versão, e parte das pessoas pode desistir ali.
+
+### D-11 · Acesso pelo celular desligado
+
+- **Contexto:** o pareamento por QR code chegou a ser construído, com um servidor de passagem e criptografia de ponta a ponta.
+- **Escolha:** desligar em 25/12/2026. O código continua no repositório.
+- **Motivo:** quem controlasse o servidor poderia trocar a página entregue ao celular. O risco não valia para um produto local.
+- **Custo:** os agentes só são usados no computador. O que falta para religar está em [`infra/relay/README.md`](../infra/relay/README.md).
+
+### D-12 · Gastar menos tokens com medição, não com palpite
+
+- **Contexto:** cada mensagem reenviava a conversa inteira fora do cache.
+- **Escolha:** separar a conversa em blocos que o cache reaproveita, carregar ferramentas sob demanda e usar um modelo leve em perguntas simples.
+- **Motivo:** medimos com o Claude Haiku. Na segunda mensagem de uma conversa longa, os tokens fora do cache caíram de 5.260 para 439. Com 40 ferramentas conectadas, a entrada de três respostas caiu de 42.673 para 21.093.
+- **Custo:** com poucas ferramentas, carregar sob demanda gastava mais. Por isso só liga acima de 20.000 caracteres de descrições. São poucas medições, em um só modelo.
+
+### D-13 · Permissão total sem exceções
+
+- **Contexto:** a primeira versão (V4-06) ainda perguntava em ações de risco, e o agente parava no meio do trabalho.
+- **Escolha:** em 27/12/2026, a permissão total passou a liberar tudo, inclusive os limites de passos e de tokens (V4-09). Substitui a lista de exceções da V4-06.
+- **Motivo:** quem liga a chave quer autonomia de verdade.
+- **Custo:** um texto malicioso pode levar o agente a apagar arquivos ou enviar senhas. Por isso ela vem desligada, é ligada agente por agente e mostra o risco antes. O botão Stop, as regras de proibição, os hooks e o modo plano continuam valendo.
+
+### D-14 · Um pinguim com estados
+
+- **Contexto:** era difícil saber se um agente trabalhava, esperava ou tinha parado.
+- **Escolha:** cada agente é o mesmo pinguim, com cor e acessório próprios, e a animação segue o estado real.
+- **Motivo:** o estado é visto de relance, e o produto ganha identidade.
+- **Custo:** 3D gasta processamento. Ele roda a até 30 quadros por segundo, para fora da tela e pode ser desligado.
+
+## 5. O que deu errado e o que mudou
+
+| Problema | O que aprendemos |
+|---|---|
+| O modo automático insistia no Ollama, mesmo sem modelo instalado (corrigido na 0.1.2) | Testar também com a máquina de quem está começando, não só com a nossa |
+| O menu não mostrava os modelos do Claude (corrigido na 0.1.3) | Abrir o app instalado antes de publicar. Teste passando não substitui isso |
+| Os mockups ficaram diferentes do app | As telas do design passaram a ser geradas a partir do app real |
+| A permissão total ainda parava o agente | Confirmar o que a pessoa espera de um nome antes de definir as exceções |
+| Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
+
+## 6. Limites conhecidos
+
+- O aplicativo não é assinado pela Apple.
+- Só o Mac tem instalador e isolamento de comandos.
+- Com permissão total, 2 de 18 rodadas de teste deixaram uma etapa sem fazer. A causa está em aberto na V5-01.
+- Navegador, `git push` e agendamentos com permissão total só têm testes automáticos.
+- A interface não foi conferida com o VoiceOver.
+
+## 7. Como manter este documento
+
+Antes de mover um item para Done:
+
+1. A entrega muda o que a pessoa vê ou como o sistema funciona? Atualize a linha do tempo.
+2. Houve uma escolha entre caminhos? Crie a próxima decisão `D-NN`, com contexto, escolha, motivo e custo.
+3. A escolha substitui outra? Mantenha a antiga e diga qual a substituiu.
+4. Entrou ou saiu uma tecnologia? Atualize a seção 3.
+5. Atualize os números só ao publicar uma versão, com a data e o commit.
+
+Escreva só o que tem origem no código, em uma issue ou em uma medição. Nunca coloque dado pessoal, chave ou caminho do computador.

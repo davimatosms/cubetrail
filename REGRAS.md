@@ -10,6 +10,7 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitetura, banco, eventos e segurança |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Organização das pastas, código e commits |
 | [docs/API.md](docs/API.md) | Rotas, eventos e códigos de erro do servidor |
+| [docs/HISTORIA.md](docs/HISTORIA.md) | O que foi feito, as tecnologias e o porquê de cada decisão |
 | [docs/PLANO-DESIGN.md](docs/PLANO-DESIGN.md) | Plano e itens do design (V3) |
 | [docs/ANALISE-GROK.md](docs/ANALISE-GROK.md) | Análise que originou os itens V2 |
 | [Quadro](https://github.com/users/davimatosms/projects/3) | O backlog e a situação de cada item |
@@ -58,7 +59,7 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 
 3. Abrir o app e usar o que mudou, inclusive com erro, lista vazia e texto longo. Teste passando não substitui isso.
 4. Conferir teclado, leitor de tela e "Reduzir movimento" em mudança visual.
-5. Atualizar a documentação no mesmo commit.
+5. Atualizar a documentação no mesmo commit, inclusive [docs/HISTORIA.md](docs/HISTORIA.md) quando houver entrega ou decisão nova.
 6. Dizer o que não foi conferido. Nunca afirmar um teste que não rodou.
 
 ## 5. Código
