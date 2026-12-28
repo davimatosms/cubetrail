@@ -9,8 +9,8 @@ export interface NewerVersion {
 }
 
 export interface UpdateState {
-  /** Vazio antes de a pessoa pedir. `waiting` reinicia quando nenhum agente trabalha. */
-  stage: "" | "downloading" | "ready" | "waiting" | "failed";
+  /** Vazio antes de a pessoa pedir. `waiting` reinicia quando nenhum agente trabalha, e em `restarting` a troca já começou. */
+  stage: "" | "downloading" | "ready" | "waiting" | "restarting" | "failed";
   done: number;
   total: number;
 }
@@ -24,6 +24,7 @@ interface VersionInfo {
 
 const ONE_HOUR = 60 * 60 * 1000;
 const WHILE_UPDATING = 500;
+const CHANGING_STAGES: UpdateState["stage"][] = ["downloading", "restarting"];
 
 /** O servidor consulta o site no máximo uma vez por dia. */
 export function useVersion() {
@@ -31,7 +32,7 @@ export function useVersion() {
     queryKey: ["version"],
     queryFn: () => request<VersionInfo>("GET", "/version"),
     staleTime: ONE_HOUR,
-    refetchInterval: ({ state }) => (state.data?.update.stage === "downloading" ? WHILE_UPDATING : ONE_HOUR),
+    refetchInterval: ({ state }) => (state.data && CHANGING_STAGES.includes(state.data.update.stage) ? WHILE_UPDATING : ONE_HOUR),
   });
 }
 

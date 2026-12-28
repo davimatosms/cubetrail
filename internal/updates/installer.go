@@ -28,7 +28,8 @@ const (
 	StageNone        Stage = ""
 	StageDownloading Stage = "downloading"
 	StageReady       Stage = "ready"
-	StageWaiting     Stage = "waiting" // Restarts when no agent is working.
+	StageWaiting     Stage = "waiting"    // Restarts when no agent is working.
+	StageRestarting  Stage = "restarting" // The swap started, and CubeTrail is about to close.
 	StageFailed      Stage = "failed"
 )
 
@@ -75,7 +76,7 @@ type Installer struct {
 	app     string // Empty when this copy cannot update itself.
 	folder  string // For the disk image, inside the data folder.
 	isBusy  func() bool
-	restart func(app, staged, old string) error
+	restart func(app, staged, old string, failed func()) error
 	logger  *slog.Logger
 	ctx     context.Context
 	cancel  context.CancelFunc
@@ -179,19 +180,37 @@ func (i *Installer) Download(release Release) error {
 }
 
 // Install restarts CubeTrail into the new version. Unless now is true, it waits for the agents.
+// It does nothing when the restart already started.
 func (i *Installer) Install(now bool) error {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	switch {
+	case i.state.Stage == StageRestarting:
+		return nil
 	case i.state.Stage != StageReady && i.state.Stage != StageWaiting:
 		return ErrNotReady
 	case now || !i.isBusy():
-		return i.restart(i.app, i.stagedApp(), i.oldApp())
+		return i.startRestart()
 	case i.state.Stage == StageReady:
 		i.state.Stage = StageWaiting
 		i.work.Go(i.restartWhenIdle)
 	}
 	return nil
+}
+
+// startRestart needs the lock. The stage changes before the swap starts, because two swaps at
+// the same time could leave no app in place. After a failure, the user can try again.
+func (i *Installer) startRestart() error {
+	before := i.state.Stage
+	i.state.Stage = StageRestarting
+	err := i.restart(i.app, i.stagedApp(), i.oldApp(), func() {
+		i.logger.Error("the swap ended before CubeTrail closed")
+		i.setStage(StageReady)
+	})
+	if err != nil {
+		i.state.Stage = before
+	}
+	return err
 }
 
 func (i *Installer) restartWhenIdle() {
@@ -202,9 +221,14 @@ func (i *Installer) restartWhenIdle() {
 		case <-time.After(idleInterval):
 		}
 	}
-	if err := i.restart(i.app, i.stagedApp(), i.oldApp()); err != nil {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.state.Stage != StageWaiting {
+		return // The user did not want to wait anymore.
+	}
+	if err := i.startRestart(); err != nil {
 		i.logger.Error("could not restart into the update", "error", err)
-		i.setStage(StageFailed)
+		i.state.Stage = StageReady
 	}
 }
 
@@ -300,9 +324,17 @@ func runTool(ctx context.Context, name string, args ...string) error {
 }
 
 // restartInto leaves the swap to a process that outlives CubeTrail. The parent of this server
-// is the window of the app.
-func restartInto(app, staged, old string) error {
+// is the window of the app. It calls failed when the swap gives up and CubeTrail is still open.
+func restartInto(app, staged, old string, failed func()) error {
 	command := exec.Command("/bin/sh", "-c", swap, "sh", app, staged, old, strconv.Itoa(os.Getppid()), strconv.Itoa(os.Getpid()))
 	process.Detach(command)
-	return command.Start()
+	if err := command.Start(); err != nil {
+		return err
+	}
+	// Close does not wait for this: the swap only ends after CubeTrail closes.
+	go func() {
+		_ = command.Wait()
+		failed()
+	}()
+	return nil
 }

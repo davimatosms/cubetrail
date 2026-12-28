@@ -108,7 +108,7 @@ func TestInstallWaitsForTheAgents(t *testing.T) {
 	var isBusy atomic.Bool
 	var restarts atomic.Int32
 	i := newTestInstaller(t, isBusy.Load)
-	i.restart = func(string, string, string) error { restarts.Add(1); return nil }
+	i.restart = func(string, string, string, func()) error { restarts.Add(1); return nil }
 	if err := i.Install(true); !errors.Is(err, ErrNotReady) {
 		t.Fatalf("without a download: %v", err)
 	}
@@ -122,9 +122,58 @@ func TestInstallWaitsForTheAgents(t *testing.T) {
 	if restarts.Load() != 1 {
 		t.Fatalf("restarts after the agents finished: %d", restarts.Load())
 	}
+}
+
+func TestOnlyOneRestartAtATime(t *testing.T) {
+	var isBusy atomic.Bool
+	var restarts atomic.Int32
+	i := newTestInstaller(t, isBusy.Load)
+	i.restart = func(string, string, string, func()) error { restarts.Add(1); return nil }
+	for name, first := range map[string]bool{"two clicks": true, "when done, then now": false} {
+		restarts.Store(0)
+		isBusy.Store(true)
+		i.setStage(StageReady)
+		for _, now := range []bool{first, true, true, false} {
+			if err := i.Install(now); err != nil {
+				t.Errorf("%s: %v", name, err)
+			}
+		}
+		isBusy.Store(false)
+		i.work.Wait()
+		if restarts.Load() != 1 || i.State().Stage != StageRestarting {
+			t.Errorf("%s: %d restarts, state %+v", name, restarts.Load(), i.State())
+		}
+	}
+}
+
+func TestAFailedRestartCanBeTriedAgain(t *testing.T) {
+	var isBusy atomic.Bool
+	failure := errors.New("no shell")
+	i := newTestInstaller(t, isBusy.Load)
+	i.restart = func(string, string, string, func()) error { return failure }
+	i.setStage(StageReady)
+	if err := i.Install(true); !errors.Is(err, failure) || i.State().Stage != StageReady {
+		t.Fatalf("now: err=%v state=%+v", err, i.State())
+	}
 	isBusy.Store(true)
-	if err := i.Install(true); err != nil || restarts.Load() != 2 {
-		t.Fatalf("now: err=%v restarts=%d", err, restarts.Load())
+	if err := i.Install(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := i.Install(true); !errors.Is(err, failure) || i.State().Stage != StageWaiting {
+		t.Fatalf("now, while it waits: err=%v state=%+v", err, i.State())
+	}
+	isBusy.Store(false)
+	i.work.Wait()
+	if i.State().Stage != StageReady {
+		t.Fatalf("when done: state=%+v", i.State())
+	}
+	var failed func()
+	i.restart = func(_, _, _ string, whenFailed func()) error { failed = whenFailed; return nil }
+	if err := i.Install(true); err != nil || i.State().Stage != StageRestarting {
+		t.Fatalf("again: err=%v state=%+v", err, i.State())
+	}
+	if failed(); i.State().Stage != StageReady {
+		t.Fatalf("CubeTrail did not close: state=%+v", i.State())
 	}
 }
 

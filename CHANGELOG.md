@@ -2,6 +2,10 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
+## Next version
+
+- Clicking restart twice no longer starts two updates at the same time.
+
 ## 0.1.11 (December 28, 2026)
 
 - The new version notice works, and has its own card in the sidebar. It now asks the CubeTrail site. In 0.1.10 and earlier it never appeared, so update by hand once.

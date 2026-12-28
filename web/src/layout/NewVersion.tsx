@@ -45,12 +45,13 @@ export function NewVersion({ newer, update, workingAgents }: NewVersionProps) {
     );
   }
   const isWaiting = update.stage === "waiting";
+  const isRestarting = install.isPending || update.stage === "restarting";
   const restart = (now: boolean) => install.mutate(now, { onSuccess: () => setIsConfirming(false) });
   return (
     <>
       <button
         type="button"
-        disabled={install.isPending}
+        disabled={isRestarting}
         onClick={() => (workingAgents.length > 0 || isWaiting ? setIsConfirming(true) : restart(false))}
         className={`${CARD} hover:bg-selected`}
       >
@@ -65,10 +66,10 @@ export function NewVersion({ newer, update, workingAgents }: NewVersionProps) {
             <Button variant="secondary" onClick={() => setIsConfirming(false)}>
               Cancel
             </Button>
-            <Button variant="secondary" disabled={install.isPending} onClick={() => restart(true)}>
+            <Button variant="secondary" disabled={isRestarting} onClick={() => restart(true)}>
               Restart now
             </Button>
-            <Button disabled={install.isPending} onClick={() => restart(false)}>
+            <Button disabled={isRestarting} onClick={() => restart(false)}>
               Restart when done
             </Button>
           </div>

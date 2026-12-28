@@ -200,9 +200,9 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version`, `url` e `can_install` (esta cópia consegue se trocar pela nova). `update` diz em que ponto está a atualização: `stage` (vazio, `downloading`, `ready`, `waiting` ou `failed`), `done` e `total`, em bytes. Consulta o `version.json` do site no máximo uma vez por dia, ou 30 minutos depois de uma falha, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
+| `GET /api/version` | Versão instalada e, em `newer`, a mais nova, com `version`, `url` e `can_install` (esta cópia consegue se trocar pela nova). `update` diz em que ponto está a atualização: `stage` (vazio, `downloading`, `ready`, `waiting`, `restarting` ou `failed`), `done` e `total`, em bytes. Consulta o `version.json` do site no máximo uma vez por dia, ou 30 minutos depois de uma falha, sem enviar dados da pessoa. Compilado do código, `version` vem vazio e nada é consultado |
 | `POST /api/version/download` | Baixa e confere a versão nova. Não faz nada se já começou. Responde 409 se esta cópia não se atualiza ou se a versão não está assinada |
-| `POST /api/version/install` | `{now}`. Fecha o CubeTrail, troca o app e abre de novo. Com `now: false`, espera nenhum agente estar trabalhando. Responde 409 sem uma versão baixada |
+| `POST /api/version/install` | `{now}`. Fecha o CubeTrail, troca o app e abre de novo. Com `now: false`, espera nenhum agente estar trabalhando. Não faz nada quando a troca já começou. Responde 409 sem uma versão baixada |
 | `/api/phone…`, `/api/phones/{id}` e `/api/pair` | Adormecidas: respondem 404 no programa. Ver `infra/relay/README.md` |
 | `GET /api/phone` | `phones` pareados, com `connected`; `relay`, com `address` e `connected`; e `host`, o endereço no Tailscale. `address` ou `host` vazio é aquele caminho desligado |
 | `PUT /api/phone/relay` | Servidor de passagem dos celulares: `{address}`, com `https://`. Vazio desliga |

@@ -176,6 +176,11 @@ it("pergunta antes de interromper um agente", async () => {
   await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/version/install", body: { now: true } }]));
 });
 
+it("não deixa pedir outra troca enquanto o app reinicia", async () => {
+  renderApp(comVersao(true, "restarting"), "/settings");
+  expect(await screen.findByRole("button", { name: "Restart to update 0.2.0 is ready" })).toBeDisabled();
+});
+
 it("oferece o site quando a atualização falha", async () => {
   renderApp(comVersao(true, "failed"), "/settings");
   expect(await screen.findByRole("link", { name: "Update failed Download from the site" })).toHaveAttribute("href", URL_DO_SITE);
