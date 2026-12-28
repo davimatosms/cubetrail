@@ -76,7 +76,7 @@ export function Menu({ label, trigger, triggerClassName = "", align = "left", li
             triggerRef.current?.focus(); // A opção some com a lista, e o foco se perderia.
             setIsOpen(false);
           }}
-          className={`absolute z-20 ${opensUp ? "bottom-full mb-1" : "top-full mt-1 max-h-96 overflow-y-auto"} ${listClassName} max-w-[80vw] rounded-card border border-line bg-card p-1.5 shadow-float ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute z-20 ${opensUp ? "bottom-full mb-4" : "top-full mt-1 max-h-96 overflow-y-auto"} ${listClassName} max-w-[80vw] rounded-card border border-line bg-card p-1.5 shadow-float ${align === "right" ? "right-0" : "left-0"}`}
         >
           {children}
         </div>

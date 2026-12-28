@@ -26,7 +26,7 @@ export function ModelPicker({ agent, lastModel, onChoose }: ModelPickerProps) {
       label={`Model: ${label}`}
       align="right"
       opensUp
-      triggerClassName="flex h-9 max-w-44 items-center gap-1 rounded-full px-3 text-detail text-ink-muted hover:text-ink aria-expanded:text-ink"
+      triggerClassName="flex h-9 max-w-44 items-center gap-1 rounded-full px-3 text-detail text-ink-muted max-sm:px-1.5 hover:text-ink aria-expanded:bg-control aria-expanded:text-ink"
       trigger={
         <>
           <span className="truncate">{label}</span>
@@ -81,7 +81,7 @@ function ModelList({ agent, models, onChoose }: { agent: Agent; models: ModelOpt
           />
         );
       })}
-      <p className="mt-1.5 border-t border-line px-3 pt-2.5 pb-1 text-label text-ink-muted">Applies to this agent from the next message.</p>
+      <p className="mt-1.5 border-t border-line pt-2.5 pr-1 pb-1 pl-3 text-label text-ink-muted">Applies to this agent from the next message.</p>
     </>
   );
 }
@@ -139,7 +139,7 @@ function Family({ family, versions, isOpen, onOpen, onClose, isCurrent, onSelect
           aria-label={`${name} versions`}
           ref={focusFirstVersion}
           onKeyDown={handleKeyDown}
-          className="absolute right-full bottom-0 mr-2 w-58 rounded-card border border-line bg-card p-1.5 shadow-float max-sm:right-0 max-sm:mr-0 max-sm:w-full"
+          className="absolute right-full bottom-0 mr-2 w-58 rounded-card border border-line bg-card p-1.5 shadow-float max-sm:right-0 max-sm:mr-0 max-sm:min-h-full max-sm:w-full"
         >
           <button
             type="button"

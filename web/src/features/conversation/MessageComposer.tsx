@@ -91,7 +91,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
           <span className="size-2 shrink-0 rounded-full bg-attention" aria-hidden="true" /> {notice}
         </p>
       )}
-      <div className="flex items-end gap-2 rounded-large border border-line bg-card p-2 focus-within:border-ink-muted">
+      <div className="flex items-end gap-2 rounded-large border border-line bg-card p-2 max-sm:gap-1 focus-within:border-ink-muted">
         <input
           ref={fileInput}
           type="file"
@@ -113,7 +113,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
               aria-pressed={isPlanMode}
               onClick={() => onPlanModeChange(!isPlanMode)}
               title="The agent only reads until you approve its plan"
-              className={`h-9 shrink-0 rounded-full px-3 text-detail ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
+              className={`h-9 shrink-0 rounded-full px-3 text-detail max-sm:px-1.5 ${isPlanMode ? "bg-ink font-medium text-canvas" : "text-ink-muted hover:text-ink"}`}
             >
               Plan
             </button>
@@ -128,7 +128,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
           rows={1}
           aria-label={`Message ${agent.name}`}
           placeholder={`Message ${agent.name}`}
-          className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:text-ink-muted"
+          className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:truncate placeholder:text-ink-muted"
         />
         {!isPhone() && <ModelPicker agent={agent} lastModel={lastModel} onChoose={(choice) => chooseModel.mutate(choice)} />}
         {isBusy && (
