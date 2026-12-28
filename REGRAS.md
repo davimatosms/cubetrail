@@ -28,7 +28,7 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 3. **Aprovação.** O dono do projeto lê e aprova o plano.
 4. **Backlog.** Cada item vira uma issue no quadro.
 5. **Mockup.** Mudança visual é desenhada no FigCraft e aprovada antes do código.
-   - O arquivo de trabalho é só um, `~/Documents/CubeTrail.figcraft`. Toda tela nova entra nele, em inglês e com o próximo número.
+   - O arquivo de trabalho é só um, `~/Documents/CubeTrail.figcraft`. As páginas são temas, como "03 · Conversation". Tela nova entra no tema dela, em inglês, em uma linha com título. Tela trocada ou repetida vai para uma página "Archive".
    - `design/CubeTrail.figcraft` é uma cópia gerada por `python3 design/copia_publica.py <arquivo de trabalho>`. Nunca o edite. A cópia deixa de fora o que não pode ser público.
 6. **Desenvolvimento.** Um item por vez, seguindo o quadro.
 

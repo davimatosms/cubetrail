@@ -12,7 +12,7 @@ import re
 import sys
 import zipfile
 
-FORA = ("Archive", "25 · Launch posts")
+FORA = ("Archive", "12 · Launch post")
 DESTINO = pathlib.Path(__file__).parent / "CubeTrail.figcraft"
 
 
