@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useDownloadUpdate, useInstallUpdate, type NewerVersion, type UpdateState } from "../api/version";
 import { ErrorNotice } from "../shared/feedback/Notice";
 import { Button } from "../shared/ui/Button";
@@ -20,11 +20,14 @@ export function NewVersion({ newer, update, workingAgents }: NewVersionProps) {
   const download = useDownloadUpdate();
   const install = useInstallUpdate();
   const [isConfirming, setIsConfirming] = useState(false);
+  const cardRef = useKeptFocus();
+  // Um segundo clique pode vir antes de a tela mostrar que o pedido começou.
+  const isAsking = useRef(false);
 
   if (update.stage === "failed" || download.error || !newer.can_install) {
     const hasFailed = newer.can_install;
     return (
-      <a href={newer.url} target="_blank" rel="noreferrer" className={`${CARD} hover:bg-selected`}>
+      <a ref={cardRef} href={newer.url} target="_blank" rel="noreferrer" className={`${CARD} hover:bg-selected`}>
         {hasFailed ? <CardContent title="Update failed" detail="Download from the site" isDanger /> : <CardContent title="New version" detail={`Download ${newer.version}`} hasDot />}
       </a>
     );
@@ -32,27 +35,42 @@ export function NewVersion({ newer, update, workingAgents }: NewVersionProps) {
   if (update.stage === "downloading") {
     const percent = update.total ? Math.round((update.done / update.total) * 100) : 0;
     return (
-      <div className={`${CARD} md:pb-5`}>
+      <div ref={cardRef} tabIndex={-1} role="group" aria-label={`Downloading ${newer.version}`} className={`${CARD} md:pb-5`}>
         <CardContent title={`Downloading ${newer.version}`} detail={`${Math.floor(update.done / MEGABYTE)} of ${Math.ceil(update.total / MEGABYTE)} MB`} percent={percent} />
       </div>
     );
   }
   if (update.stage === "") {
+    const startDownload = () => {
+      if (isAsking.current) return;
+      isAsking.current = true;
+      download.mutate(undefined, { onSettled: () => (isAsking.current = false) });
+    };
     return (
-      <button type="button" disabled={download.isPending} onClick={() => download.mutate()} className={`${CARD} hover:bg-selected`}>
+      <button ref={cardRef} type="button" aria-disabled={download.isPending} onClick={startDownload} className={`${CARD} hover:bg-selected`}>
         <CardContent title="New version" detail={`Update to ${newer.version}`} hasDot />
       </button>
     );
   }
   const isWaiting = update.stage === "waiting";
   const isRestarting = install.isPending || update.stage === "restarting";
-  const restart = (now: boolean) => install.mutate(now, { onSuccess: () => setIsConfirming(false) });
+  const restart = (now: boolean) => {
+    if (isAsking.current || isRestarting) return;
+    isAsking.current = true;
+    install.mutate(now, { onSuccess: () => setIsConfirming(false), onSettled: () => (isAsking.current = false) });
+  };
+  const askToRestart = () => {
+    if (isRestarting) return;
+    if (workingAgents.length > 0 || isWaiting) setIsConfirming(true);
+    else restart(false);
+  };
   return (
     <>
       <button
+        ref={cardRef}
         type="button"
-        disabled={isRestarting}
-        onClick={() => (workingAgents.length > 0 || isWaiting ? setIsConfirming(true) : restart(false))}
+        aria-disabled={isRestarting}
+        onClick={askToRestart}
         className={`${CARD} hover:bg-selected`}
       >
         <CardContent title="Restart to update" detail={isWaiting ? "Waiting for the agents" : `${newer.version} is ready`} hasDot />
@@ -66,10 +84,10 @@ export function NewVersion({ newer, update, workingAgents }: NewVersionProps) {
             <Button variant="secondary" onClick={() => setIsConfirming(false)}>
               Cancel
             </Button>
-            <Button variant="secondary" disabled={isRestarting} onClick={() => restart(true)}>
+            <Button variant="secondary" aria-disabled={isRestarting} onClick={() => restart(true)}>
               Restart now
             </Button>
-            <Button disabled={isRestarting} onClick={() => restart(false)}>
+            <Button aria-disabled={isRestarting} onClick={() => restart(false)}>
               Restart when done
             </Button>
           </div>
@@ -77,6 +95,19 @@ export function NewVersion({ newer, update, workingAgents }: NewVersionProps) {
       )}
     </>
   );
+}
+
+/** Para o `ref` de cartões que se substituem: se o foco estava no que saiu, vai para o que entrou. */
+function useKeptFocus() {
+  const hadFocus = useRef(false);
+  return useCallback((card: HTMLElement | null) => {
+    if (!card) return;
+    if (hadFocus.current) card.focus();
+    // O React chama isto antes de tirar o cartão da página, quando ele ainda tem o foco.
+    return () => {
+      hadFocus.current = document.activeElement === card;
+    };
+  }, []);
 }
 
 function describeWork(agents: string[]) {

@@ -75,7 +75,7 @@
   :is([class*="overflow-auto"], [class*="overflow-y-auto"]):not(dialog) {
     position: relative;
   }
-  button:not(:disabled) {
+  button:not(:disabled, [aria-disabled="true"]) {
     cursor: pointer;
   }
   button,
@@ -87,11 +87,11 @@
       filter 120ms,
       scale 80ms;
   }
-  button:active:not(:disabled),
+  button:active:not(:disabled, [aria-disabled="true"]),
   a.button:active {
     scale: 0.98;
   }
-  :is(button, select):disabled {
+  :is(button, select):is(:disabled, [aria-disabled="true"]) {
     opacity: 0.5;
   }
   :focus-visible {

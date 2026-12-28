@@ -8,6 +8,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 - In the browser, agents no longer receive what is written in rich text editors, only whether they are filled.
 - Automatic summaries read the whole answers from you, colleagues and subtasks, which agents cannot get again.
 - Restarting to update while an agent is answering keeps what it already wrote.
+- With the keyboard, updating the app no longer loses your place.
 
 ## 0.1.11 (December 28, 2026)
 

@@ -177,8 +177,12 @@ it("pergunta antes de interromper um agente", async () => {
 });
 
 it("não deixa pedir outra troca enquanto o app reinicia", async () => {
-  renderApp(comVersao(true, "restarting"), "/settings");
-  expect(await screen.findByRole("button", { name: "Restart to update 0.2.0 is ready" })).toBeDisabled();
+  const server = comVersao(true, "restarting");
+  const user = renderApp(server, "/settings");
+  const button = await screen.findByRole("button", { name: "Restart to update 0.2.0 is ready" });
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  await user.click(button);
+  expect(server.requests).toEqual([]);
 });
 
 it("oferece o site quando a atualização falha", async () => {
