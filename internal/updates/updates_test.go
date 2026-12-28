@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestIsNewer(t *testing.T) {
@@ -61,5 +62,35 @@ func TestCheckerAsksOnceADay(t *testing.T) {
 	status = http.StatusNotFound
 	if release, err, _ := check("0.1.0"); err == nil || release != nil {
 		t.Fatalf("missing file: %+v, %v", release, err)
+	}
+}
+
+func TestCheckerTriesAgainSoonAfterAFailure(t *testing.T) {
+	calls, status := 0, http.StatusBadGateway
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(`{"version":"0.2.0"}`))
+	}))
+	defer server.Close()
+	checker := NewChecker("0.1.0")
+	checker.address = server.URL
+
+	if release, err := checker.Newer(t.Context()); err == nil || release != nil {
+		t.Fatalf("release=%+v err=%v", release, err)
+	}
+	if _, err := checker.Newer(t.Context()); err != nil || calls != 1 {
+		t.Fatalf("did not wait: calls=%d err=%v", calls, err)
+	}
+	if wait := time.Until(checker.nextCheck); wait > retryInterval {
+		t.Fatalf("waits %v after a failure", wait)
+	}
+	status, checker.nextCheck = http.StatusOK, time.Time{}
+	if release, err := checker.Newer(t.Context()); err != nil || release == nil {
+		t.Fatalf("release=%+v err=%v", release, err)
+	}
+	status, checker.nextCheck = http.StatusBadGateway, time.Time{}
+	if release, err := checker.Newer(t.Context()); err == nil || release == nil {
+		t.Fatalf("forgot the known release: %+v, %v", release, err)
 	}
 }

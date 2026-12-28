@@ -19,6 +19,7 @@ const (
 	latestRelease = "https://cubetrail.vercel.app/version.json" // Published together with the installer.
 	downloadPage  = "https://cubetrail.vercel.app/"
 	checkInterval = 24 * time.Hour
+	retryInterval = 30 * time.Minute // The app often opens before the internet connects.
 	checkTimeout  = 10 * time.Second
 	maxAnswer     = 1 << 10
 )
@@ -36,7 +37,7 @@ type Checker struct {
 	client  *http.Client
 
 	mu        sync.Mutex
-	checkedAt time.Time
+	nextCheck time.Time
 	newer     *Release
 }
 
@@ -45,25 +46,26 @@ func NewChecker(current string) *Checker {
 	return &Checker{Current: current, address: latestRelease, client: &http.Client{Timeout: checkTimeout}}
 }
 
-// Newer returns the latest release when it is newer than this one, or nil. A failure waits
-// for the next day too, so that a computer without internet does not keep trying.
+// Newer returns the latest release when it is newer than this one, or nil. After a failure it
+// waits less, and keeps the release that it already knew.
 func (c *Checker) Newer(ctx context.Context) (*Release, error) {
 	if c.Current == "" {
 		return nil, nil
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.checkedAt.IsZero() && time.Since(c.checkedAt) < checkInterval {
+	if time.Now().Before(c.nextCheck) {
 		return c.newer, nil
 	}
 	latest, err := c.latest(ctx)
 	if ctx.Err() != nil {
 		return nil, ctx.Err() // The page was closed, which says nothing about the site.
 	}
-	c.checkedAt, c.newer = time.Now(), nil
 	if err != nil {
-		return nil, err
+		c.nextCheck = time.Now().Add(retryInterval)
+		return c.newer, err
 	}
+	c.nextCheck, c.newer = time.Now().Add(checkInterval), nil
 	if isNewer(latest.Version, c.Current) {
 		c.newer = latest
 	}
