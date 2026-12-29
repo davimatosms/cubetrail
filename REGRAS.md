@@ -17,6 +17,7 @@ Para qualquer pessoa ou IA que for trabalhar neste repositório. Leia este arqui
 | [docs/CONTEXTO-ENTRE-ADES.md](docs/CONTEXTO-ENTRE-ADES.md) | Como levar o contexto do projeto entre ADEs |
 | [docs/NUMEROS.md](docs/NUMEROS.md) | Resultados medidos, para divulgar. Todo ganho novo com medição entra aqui |
 | [docs/ESTUDO-TOKENS.md](docs/ESTUDO-TOKENS.md) | Para onde vão os tokens, com medições |
+| [docs/PLANO-ANALISE-DE-CODIGO.md](docs/PLANO-ANALISE-DE-CODIGO.md) | Plano e medições da análise de código (V5-20) |
 | [docs/PLANO-DESIGN.md](docs/PLANO-DESIGN.md) | Plano e itens do design (V3) |
 | [docs/ANALISE-GROK.md](docs/ANALISE-GROK.md) | Análise que originou os itens V2 |
 | [Quadro](https://github.com/users/davimatosms/projects/3) | O backlog e a situação de cada item |
