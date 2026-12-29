@@ -373,4 +373,6 @@ O código está em `internal/updates`. O `version.json` do site traz `version`, 
 3. **Conferência.** O app novo é copiado para o lado do atual, com nome oculto. O `codesign` confere se está inteiro, e a versão e o identificador precisam ser os esperados.
 4. **Troca.** Um processo separado fecha o app, espera a janela e o servidor terminarem, troca as pastas e abre o novo. Se a troca falha, o antigo volta ao lugar. As sobras são apagadas na próxima abertura.
 
+**Permissões do macOS.** O app não tem certificado da Apple, então o Mac prende cada permissão ao código exato daquela versão. Depois da troca, as permissões dadas antes, como Documentos, Mesa, Downloads e Fotos, deixam de valer, e o Mac deve pedir cada uma de novo no primeiro uso. Conferido em 29/12/2026, da 0.1.11 para a 0.1.12: ao abrir o app, nenhum pedido apareceu.
+
 Uma cópia aberta do instalador, sem permissão de escrita na pasta ou fora do Mac não se atualiza e mostra o link do site. Os endereços e a chave pública só mudam em uma compilação de teste, com `-ldflags`.
