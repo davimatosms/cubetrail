@@ -167,7 +167,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 
 - **Contexto:** no uso real, os resumos automáticos eram 10% das chamadas, 41% dos tokens fora do cache e 46% dos tokens escritos.
 - **Escolha:** em 27/12/2026, o resumo passou a ler só o começo e o fim dos resultados de ferramentas e a ter no máximo 400 palavras (V5-09).
-- **Motivo:** com o Claude Haiku, a entrada de dois resumos caiu 81% e a saída, 43%, sem o agente lembrar menos. Aumentar o histórico parecia melhor, mas a simulação mostrou que gastaria mais.
+- **Motivo:** com o Claude Haiku, a entrada de dois resumos caiu 81% e a saída, 37%, na medição refeita em 28/12/2026, sem o agente lembrar menos. Aumentar o histórico parecia melhor, mas a simulação mostrou que gastaria mais.
 - **Custo:** um detalhe que só estava no meio de um resultado longo sai do resumo, e o agente precisa ler de novo. As respostas de colegas, da pessoa e de subtarefas não podem ser relidas, então deixaram de ser cortadas em 28/12/2026 (#134). O [estudo](ESTUDO-TOKENS.md) traz os números e os limites.
 
 ### D-17 · Atualizar pelo app, com assinatura própria
@@ -195,6 +195,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | Nove páginas do FigCraft ficaram diferentes do app | As telas do app são desenhadas por um programa que abre a interface real, inclusive o seletor de modelo e a permissão total |
 | O aviso de versão nova entrou no app sem mockup | Desenhado e aprovado depois (V5-12). Toda mudança visual passa primeiro pelo FigCraft |
 | O design ficou dividido em dois arquivos do FigCraft | Um só arquivo de trabalho. A cópia pública é gerada por um programa, nunca editada |
+| O filtro do "Export context" saiu na 0.1.12 sem reconhecer senha em frase ou tabela | Testar com o jeito que as pessoas escrevem, e não só com `nome: valor`. Corrigido depois (V5-11) |
 | O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
 
