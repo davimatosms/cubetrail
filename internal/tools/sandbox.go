@@ -103,7 +103,13 @@ func (s Sandbox) profile(ctx context.Context, dir string) string {
 		"(deny file-read* file-write* " + paths("subpath", secrets) + ")",
 	}
 	if isInside(dir, s.DataDir) { // The folder of an agent with a worktree of its own.
-		rules = append(rules, "(allow file-read* file-write* "+paths("subpath", []string{dir})+")")
+		// Git checks that each folder above it exists. Metadata does not show what is inside them.
+		var parents []string
+		for parent := filepath.Dir(dir); isInside(parent, s.DataDir); parent = filepath.Dir(parent) {
+			parents = append(parents, parent)
+		}
+		rules = append(rules, "(allow file-read* file-write* "+paths("subpath", []string{dir})+")",
+			"(allow file-read-metadata "+paths("literal", parents)+")")
 	}
 	rules = append(rules, "(deny file-write* "+paths("literal", []string{filepath.Join(dir, ".git")})+")")
 	if repository != "" {

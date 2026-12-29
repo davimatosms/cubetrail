@@ -90,6 +90,28 @@ func TestProtectedCommandUsesGitWithoutChangingWhatItRuns(t *testing.T) {
 	}
 }
 
+func TestProtectedWorktreeSeesOnlyThatItsParentsExist(t *testing.T) {
+	requireDarwin(t)
+	command, scope := protectedCommand(t), newRepository(t, map[string]string{"a.txt": ""})
+	data := command.Sandbox.DataDir
+	worktree := filepath.Join(data, "worktrees", "coder")
+	runGit(t, scope.Dir, "worktree", "add", "-q", worktree)
+	scope.Dir = worktree
+	for text, allowed := range map[string]bool{
+		"stat " + data + " " + data + "/worktrees": true, // Newer versions of Git do this.
+		"ls " + data:                 false,
+		"ls " + data + "/worktrees":  false,
+		"cat " + data + "/ade.db":    false,
+		"stat " + data + "/ade.db":   false,
+		"echo x > " + data + "/novo": false,
+	} {
+		output, err := runApproved(t, command, scope, text)
+		if (err == nil) != allowed {
+			t.Errorf("%s: allowed=%v, output %q, %v", text, !allowed, output, err)
+		}
+	}
+}
+
 func TestCommandThatNamesASecretAlwaysAsks(t *testing.T) {
 	requireDarwin(t)
 	command, scope := protectedCommand(t), newProject(t, nil)
