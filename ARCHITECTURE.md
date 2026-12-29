@@ -252,7 +252,7 @@ O protótipo rodou o binário oficial com a assinatura do usuário e confirmou q
 
 ## 15. Isolamento de Comandos (V2-02)
 
-No Mac, `shell_exec` roda dentro do `sandbox-exec`, com o perfil escrito em `internal/tools/sandbox.go`.
+No Mac, `shell_exec` roda dentro do `sandbox-exec`, com o perfil escrito em `internal/tools/sandbox.go`. Um agente com pasta própria, que fica dentro da pasta de dados, vê só que as pastas acima da dele existem, porque o Git confere isso. Ele não lista nem lê o que há nelas.
 
 * **Gravação:** só no projeto, no repositório Git dele, nas pastas temporárias e em um cache próprio (`~/Library/Caches/CubeTrail/commands`), para onde vão os downloads de npm, Go, Cargo e outros.
 * **Leitura:** livre, menos nas pastas de segredos (`.ssh`, `.aws`, chaves, navegadores) e nos dados do CubeTrail.
