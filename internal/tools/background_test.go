@@ -29,6 +29,9 @@ func TestBackgroundCommandRunsIsReadAndStops(t *testing.T) {
 	if err != nil || !strings.Contains(got, "running") || !strings.Contains(got, "ready") {
 		t.Fatalf("got %q, %v", got, err)
 	}
+	if !strings.Contains(got, "You will not be called") {
+		t.Errorf("an agent that nobody calls back was not told: %q", got)
+	}
 	child := waitForChild(t, scope)
 	id := commands.List("a")[0].ID
 

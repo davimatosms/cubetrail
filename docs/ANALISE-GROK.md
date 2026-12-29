@@ -149,7 +149,7 @@ Situação atualizada em 28/12/2026, depois da V2. O lado do Grok é o da pesqui
 | | Regras do projeto (`AGENTS.md`) | ✅ | V2-04 |
 | Trabalho | Arquivos, comandos e Git | ✅ | Com diff e aprovação |
 | | Análise de código (LSP) | ❌ | Prevista na V5-20 |
-| | Comandos em segundo plano | 🟡 | Rodam e podem ser acompanhados, V2-08. Falta avisar o agente, V5-19 |
+| | Comandos em segundo plano | ✅ | Rodam, podem ser acompanhados e chamam o agente quando terminam, V2-08 e V5-19 |
 | | Lista de tarefas e plano | ✅ | V2-09 e V2-10 |
 | | Subagentes | ✅ | V2-11 |
 | | Cópia isolada do projeto | ✅ | Por conversa |

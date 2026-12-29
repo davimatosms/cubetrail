@@ -49,6 +49,7 @@ type Runner struct {
 	mu       sync.Mutex
 	active   map[string]*activeTurn             // By thread ID.
 	subtasks map[string][]events.SubtaskPayload // In progress, by thread ID.
+	halted   map[string]bool                    // The last turn of the thread was stopped or failed.
 	closed   bool
 	turns    sync.WaitGroup
 }
@@ -74,7 +75,7 @@ type activeTurn struct {
 
 // NewRunner returns a runner ready to receive messages.
 func NewRunner(options Options) *Runner {
-	return &Runner{Options: options, approvals: newApprovalGate(options.Store, options.Hub), active: map[string]*activeTurn{}, subtasks: map[string][]events.SubtaskPayload{}}
+	return &Runner{Options: options, approvals: newApprovalGate(options.Store, options.Hub), active: map[string]*activeTurn{}, halted: map[string]bool{}, subtasks: map[string][]events.SubtaskPayload{}}
 }
 
 // Send delivers the user's message. When an agent is working, the message waits in the queue.
@@ -167,6 +168,9 @@ func (r *Runner) begin(ctx context.Context, threadID string, restricted turnLimi
 	go func() {
 		defer r.turns.Done()
 		tasks, err := r.runTurn(turnCtx, thread, queue, complexity, restricted)
+		r.mu.Lock()
+		r.halted[threadID] = err != nil
+		r.mu.Unlock()
 		finish()
 		if err == nil { // After a stop or a failure, the user decides what to do with the queue.
 			r.startNextQueued(threadID)

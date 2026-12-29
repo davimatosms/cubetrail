@@ -29,6 +29,7 @@ type chain struct {
 	mu       sync.Mutex
 	limits   *guard
 	handoffs int
+	returns  map[string]int // How many times the end of each background command made an agent go on.
 }
 
 // guard makes every conversation of the chain spend from the same budget.
@@ -50,6 +51,22 @@ func (c *chain) isExhausted(next domain.Agent) bool {
 	}
 	_, err := c.limits.budgetReached(next)
 	return err != nil
+}
+
+// canReturn tells whether the end of this command may make an agent go on once more.
+func (c *chain) canReturn(command string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.returns[command] < maxCommandReturns
+}
+
+func (c *chain) countReturn(command string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.returns == nil {
+		c.returns = map[string]int{}
+	}
+	c.returns[command]++
 }
 
 func (c *chain) countHandoffs(added int) error {

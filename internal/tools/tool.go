@@ -36,6 +36,8 @@ type Scope struct {
 	ReadOnly bool
 	// Attach puts a file in the result that the user sees. Set for each call.
 	Attach func(ctx context.Context, name string, content []byte) error
+	// CommandEnded is told when a background command ends without being stopped. It may block.
+	CommandEnded func(EndedCommand)
 }
 
 // Conversation is the one the user sees, where approvals and modes live.

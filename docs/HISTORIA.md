@@ -184,6 +184,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** o arquivo vai para outro app e pode ir para o Git. Nenhum filtro reconhece toda chave, então a última leitura é da pessoa.
 - **Custo:** cada exportação gasta uma chamada de IA. O começo de uma conversa muito longa pode ficar de fora, e o modelo recebe o pedido de avisar isso no texto. Trazer o contexto de outro app continua manual.
 
+### D-19 · O comando em segundo plano chama o agente
+
+- **Contexto:** o agente deixava um teste longo rodando e precisava consultar várias vezes para saber se tinha acabado.
+- **Escolha:** em 29/12/2026, o fim do comando passou a chamar o agente de novo, com o resultado (V5-19). Ele entra como resultado de ferramenta, depois da resposta em andamento.
+- **Motivo:** cada consulta é uma chamada de IA que relê a conversa. Como resultado de ferramenta, a saída do comando não se passa por um pedido da pessoa.
+- **Custo:** cada fim de comando gera ao menos uma chamada, mesmo quando a pessoa não está olhando. Por isso valem o limite de tokens do pedido, o máximo de 10 retornos do mesmo comando e a pausa depois de um Stop.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

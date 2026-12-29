@@ -33,7 +33,7 @@ func (r *Runner) runTurn(ctx context.Context, thread domain.Thread, queue []doma
 	for len(queue) > 0 {
 		agent := queue[0]
 		queue = queue[1:]
-		reply, err := r.answer(ctx, thread, agent, complexity, settings, limits, restricted.readOnly)
+		reply, err := r.answer(ctx, thread, agent, complexity, settings, limits, restricted)
 		if err != nil {
 			return nil, r.reportFailure(ctx, thread, agent, err)
 		}
@@ -72,7 +72,7 @@ func (r *Runner) announceHandoff(ctx context.Context, thread domain.Thread, auth
 }
 
 // answer runs the model until it stops asking for tools, and returns its last text.
-func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, complexity models.Complexity, settings domain.Settings, limits *guard, readOnly bool) (string, error) {
+func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.Agent, complexity models.Complexity, settings domain.Settings, limits *guard, restricted turnLimits) (string, error) {
 	selection, err := r.Models.Resolve(ctx, agent, complexity)
 	if err != nil {
 		return "", err
@@ -81,7 +81,8 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
-	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir, ReadOnly: readOnly}
+	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir, ReadOnly: restricted.readOnly}
+	scope.CommandEnded = func(ended tools.EndedCommand) { r.returnCommand(thread.ID, agent.ID, ended, restricted) }
 	appTools, err := r.Apps.ToolsFor(ctx, agent.ID)
 	if err != nil {
 		return "", err

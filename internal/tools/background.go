@@ -48,6 +48,7 @@ type BackgroundCommands struct {
 
 type backgroundEntry struct {
 	info    BackgroundCommand // Guarded by BackgroundCommands.mu.
+	isKnown bool              // The agent saw the end, or someone asked for it. Guarded by BackgroundCommands.mu.
 	command *exec.Cmd
 	output  lockedBuffer
 	done    chan struct{}
@@ -133,6 +134,11 @@ func (b *BackgroundCommands) Close() {
 }
 
 func (b *BackgroundCommands) end(entries []*backgroundEntry) {
+	b.mu.Lock()
+	for _, entry := range entries {
+		entry.isKnown = true
+	}
+	b.mu.Unlock()
 	for _, entry := range entries {
 		select {
 		case <-entry.done: // The PID may already belong to another program.
@@ -191,11 +197,11 @@ func (b *BackgroundCommands) start(scope Scope, shown string, variables []string
 	}
 	b.entries = append(b.entries, entry)
 	b.forgetOldest(scope.ThreadID)
-	go b.watch(entry, command)
+	go b.watch(entry, command, scope.CommandEnded)
 	return entry, nil
 }
 
-func (b *BackgroundCommands) watch(entry *backgroundEntry, command *exec.Cmd) {
+func (b *BackgroundCommands) watch(entry *backgroundEntry, command *exec.Cmd, tellEnd func(EndedCommand)) {
 	b.onChange(entry.info.ThreadID)
 	_ = command.Wait() // The exit code tells the rest.
 	process.KillLeftovers(command)
@@ -205,6 +211,32 @@ func (b *BackgroundCommands) watch(entry *backgroundEntry, command *exec.Cmd) {
 	b.mu.Unlock()
 	close(entry.done)
 	b.onChange(entry.info.ThreadID)
+	if ended := (EndedCommand{commands: b, entry: entry}); tellEnd != nil && !ended.IsKnown() {
+		tellEnd(ended)
+	}
+}
+
+// EndedCommand is a background command that ended without being stopped.
+type EndedCommand struct {
+	commands *BackgroundCommands
+	entry    *backgroundEntry
+}
+
+// Command is the text that the agent ran.
+func (e EndedCommand) Command() string { return e.entry.info.Command }
+
+// IsKnown tells whether the agent already saw that it ended.
+func (e EndedCommand) IsKnown() bool {
+	e.commands.mu.Lock()
+	defer e.commands.mu.Unlock()
+	return e.entry.isKnown
+}
+
+// Read returns the call that the agent would make to see the end, and its answer.
+func (e EndedCommand) Read() (domain.ToolCall, string) {
+	arguments, _ := json.Marshal(map[string]string{"id": e.entry.info.ID}) // Strings never fail.
+	return domain.ToolCall{ID: domain.NewID(), Name: ReadBackground{}.Spec().Name, Arguments: arguments},
+		"This command ended: " + e.entry.info.Command + "\n" + e.commands.report(e.entry)
 }
 
 // forgetOldest drops the ended commands beyond the limit. The caller holds the lock.
@@ -224,6 +256,7 @@ func (b *BackgroundCommands) forgetOldest(threadID string) {
 func (b *BackgroundCommands) report(entry *backgroundEntry) string {
 	b.mu.Lock()
 	info := entry.info
+	entry.isKnown = entry.isKnown || !info.Running
 	b.mu.Unlock()
 	state := "running"
 	if !info.Running {

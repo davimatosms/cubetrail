@@ -264,6 +264,16 @@ No Mac, `shell_exec` roda dentro do `sandbox-exec`, com o perfil escrito em `int
 
 A Apple marca o `sandbox-exec` como obsoleto, mas ele continua no sistema e é usado por outras ferramentas de agentes. Se for removido, os comandos falham em vez de rodar sem proteção.
 
+### Fim de um comando em segundo plano (V5-19)
+
+Quando o comando termina sozinho, com sucesso ou erro, o agente que o iniciou é chamado de novo (`internal/orchestrator/commandend.go`).
+
+- **Hora:** só com a conversa livre. Se há uma resposta em andamento, o resultado espera o fim dela.
+- **Formato:** entra na conversa como se o agente tivesse usado `shell_output`. A saída continua sendo resultado de ferramenta, nunca um pedido da pessoa.
+- **Limites:** a continuação gasta do mesmo limite de tokens e mantém as restrições do pedido que iniciou o comando. O mesmo comando chama o agente no máximo 10 vezes por pedido.
+- **Só anota, sem chamar:** quando a última resposta foi parada, falhou ou chegou a um limite. A pessoa decide se continua.
+- **Não avisa:** comando que o agente já viu terminar, que alguém parou, de conversa apagada ou quando o app fecha. Uma subtarefa também não é chamada, porque termina junto com a resposta dela.
+
 ## 16. Regras de Permissão (V2-03)
 
 A decisão fica em `domain.DecideByRules`, consultada em `Runner.executeTool` antes de qualquer pedido de aprovação. A ordem é:

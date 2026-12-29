@@ -56,7 +56,7 @@ type CommandDetails struct {
 func (RunCommand) Spec() Spec {
 	return Spec{
 		Name:    "shell_exec",
-		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands. Nothing keeps running after it ends, unless background is true: use it for servers and watchers, then follow them with shell_output and end them with shell_stop. Commands only write inside the project, and cannot reach credentials or other programs. If that blocks something the task really needs, call again with unprotected and the reason, and the user will decide" + shellNote(),
+		Summary: "Runs a shell command in the project folder and returns the output. Does not accept interactive commands. Nothing keeps running after it ends, unless background is true: use it for servers, watchers and long tasks. You are called again with the result when it ends, so never wait for it: go on with other work or finish your answer. shell_output shows it while it runs and shell_stop ends it. Commands only write inside the project, and cannot reach credentials or other programs. If that blocks something the task really needs, call again with unprotected and the reason, and the user will decide" + shellNote(),
 		Schema: json.RawMessage(`{"type":"object","properties":{
 			"command":{"type":"string"},
 			"timeout_seconds":{"type":"integer","description":"Default 120, maximum 600. Ignored in the background"},
@@ -144,7 +144,11 @@ func (t RunCommand) runInBackground(ctx context.Context, scope Scope, shown stri
 	if err := entry.wait(ctx, startupWatch); err != nil {
 		return "", err
 	}
-	return t.Background.report(entry), nil
+	output := t.Background.report(entry)
+	if scope.CommandEnded == nil { // The one who asked is gone when it ends, as in a subtask.
+		output += "\n[You will not be called when it ends. If you need the result, wait for it with shell_output]"
+	}
+	return output, nil
 }
 
 // runCommand returns the combined output. A non-zero exit is an error that still carries it.
