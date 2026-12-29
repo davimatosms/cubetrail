@@ -377,3 +377,87 @@ func TestBrowserReadsLinksInsidePictures(t *testing.T) {
 		t.Errorf("got %q, %v", page.URL, err)
 	}
 }
+
+// TestBrowserUsesFormsWithFieldsNamedLikeProperties clicks and types when the form itself is the button or the editor.
+func TestBrowserUsesFormsWithFieldsNamedLikeProperties(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		field := `<input type="hidden" name="` + r.URL.Query().Get("name") + `">`
+		_, _ = io.WriteString(w, `<!doctype html><title>Form</title><form role="button" onclick="document.title = 'Clicked'">Open`+field+`</form>
+			<form contenteditable aria-label="Note" style="height: 20px">`+field+`</form>
+			<button style="position: absolute; top: 300px; left: 0; width: 90px; height: 30px">Under</button>
+			<form style="position: absolute; top: 300px; left: 0; width: 90px; height: 30px; background: red">`+field+`</form>`)
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	for _, name := range []string{"plain", "isConnected", "scrollIntoView", "getBoundingClientRect", "contains", "focus", "select", "labels", "value"} {
+		t.Run(name, func(t *testing.T) {
+			address, _ := url.Parse(site.URL + "?name=" + name)
+			page, err := browser.Open(t.Context(), "t1", address)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"[1] button: Open", "[2] field: Note (empty)", "[3] button: Under"}; !slices.Equal(page.Elements, want) {
+				t.Fatalf("got %q", page.Elements)
+			}
+			find := func(number int) Element {
+				element, err := browser.Find(t.Context(), "t1", number)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return element
+			}
+			if _, err := browser.Click(t.Context(), "t1", 3, find(3)); err == nil || !strings.Contains(err.Error(), "covers this element") {
+				t.Errorf("clicking under a form gave %v", err)
+			}
+			if page, err := browser.Click(t.Context(), "t1", 1, find(1)); err != nil || page.Title != "Clicked" {
+				t.Errorf("clicking gave %q, %v", page.Title, err)
+			}
+			if page, err := browser.Type(t.Context(), "t1", 2, find(2), "text"); err != nil || page.Elements[1] != "[2] field: Note (filled)" {
+				t.Errorf("typing gave %q, %v", page.Elements, err)
+			}
+		})
+	}
+}
+
+// TestBrowserReadsAreasThatAreNotDrawn has closed areas, which nobody sees, and areas that are drawn only when the user gets to them.
+func TestBrowserReadsAreasThatAreNotDrawn(t *testing.T) {
+	const editor = `<div contenteditable aria-label="Note">secret</div>`
+	const inside = `direct<p>paragraph</p><span style="display: contents">contents</span>`
+	const far = `<div style="height: 9000px"></div><div style="content-visibility: auto">`
+	tests := []struct {
+		name, content, text string
+		elements            []string
+	}{
+		{"closed details", `<details>` + inside + `<summary>Summary</summary><button>Go <b contenteditable>secret</b></button>` + editor + `</details>`, "Before Summary After", []string{"[1] button: no name", "[2] field: no name (filled)", "[3] field: Note (filled)"}},
+		{"open details", `<details open><summary>Summary</summary>` + inside + editor + `</details>`, "Before Summary direct paragraph contents After", []string{"[1] field: Note (filled)"}},
+		{"hidden", `<div style="content-visibility: hidden">` + inside + editor + `</div>`, "Before After", []string{"[1] field: Note (filled)"}},
+		{"until found", `<div hidden="until-found">` + inside + editor + `</div>`, "Before After", []string{"[1] field: Note (filled)"}},
+		{"empty in a closed area", `<details><summary>Summary</summary><div contenteditable aria-label="Note" style="height: 9px"> <br></div></details>`, "Before Summary After", []string{"[1] field: Note (empty)"}},
+		{"far", far + inside + ` <button>Go</button></div>`, "Before direct paragraph contents Go After", []string{"[1] button: Go"}},
+		{"far with an editor", far + inside + editor + `<details><summary>Summary</summary>closed</details></div>`, "Before direct paragraph contents Summary After", []string{"[1] field: Note (filled)"}},
+	}
+	var content string
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<!doctype html><title>Areas</title><p>Before</p>"+content+"<p>After</p>")
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	address, _ := url.Parse(site.URL)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			content = test.content
+			page, err := browser.Open(t.Context(), "t1", address)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text := strings.Join(strings.Fields(page.Text), " "); text != test.text {
+				t.Errorf("got text %q", text)
+			}
+			if !slices.Equal(page.Elements, test.elements) {
+				t.Errorf("got %q", page.Elements)
+			}
+		})
+	}
+}

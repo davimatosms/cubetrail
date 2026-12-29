@@ -217,6 +217,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | O filtro do "Export context" saiu na 0.1.12 sem reconhecer senha em frase ou tabela | Testar com o jeito que as pessoas escrevem, e não só com `nome: valor`. Corrigido depois (V5-11) |
 | O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
 | Um único link dentro de uma imagem SVG impedia o agente de ler a página inteira (V5-23) | O mesmo nome de propriedade pode guardar tipos diferentes em HTML e em SVG. Testar os dois |
+| O agente não lia partes de páginas longas que o navegador só desenha ao rolar. Apareceu ao sondar outro defeito, o do editor "vazio" fora da tela (V5-24) | Sondar o que o navegador devolve em cada caso antes de corrigir. A causa pode ser maior que o sintoma |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
 
 ## 6. Limites conhecidos

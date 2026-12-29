@@ -23,16 +23,19 @@
   const CODE_EDITOR = ".monaco-editor,:is(.CodeMirror,.ace_editor):has(textarea:not([readonly],:disabled))";
   const AREA = `${EDITABLE},[role~=textbox i],[role~=searchbox i],${CODE_EDITOR}`;
   const takesText = (element) => getComputedStyle(element).webkitUserModify !== "read-only"; // A style is enough to make it editable.
+  // The page draws these only when the user gets near them, and until then innerText leaves them out.
+  const isWaiting = (element) => real(element, "checkVisibility")() && !real(element, "checkVisibility")({ contentVisibilityAuto: true }) || getComputedStyle(element).contentVisibility === "auto";
   const isAllEditable = () => document.designMode === "on" || takesText(document.documentElement);
-  let areas = new Set(), aroundAreas = new Set();
+  let areas = new Set(), walked = new Set(); // The text of the walked ones is put together here, one part at a time.
   const findAreas = () => {
-    areas = new Set([...document.querySelectorAll("*")].filter((element) => {
+    const all = [...document.querySelectorAll("*")];
+    areas = new Set(all.filter((element) => {
       if (matches(element, AREA) || real(element, "editContext")) return true;
       const parent = real(element, "parentElement");
       return parent && takesText(element) && !takesText(parent);
     }));
-    aroundAreas = new Set();
-    for (const area of areas) for (let around = real(area, "parentElement"); around && !aroundAreas.has(around); around = real(around, "parentElement")) aroundAreas.add(around);
+    walked = new Set();
+    for (const area of [...areas, ...all.filter(isWaiting)]) for (let around = real(area, "parentElement"); around && !walked.has(around); around = real(around, "parentElement")) walked.add(around);
   };
   const isPrivate = (element) => {
     if (isAllEditable()) return true;
@@ -40,24 +43,27 @@
     return false;
   };
   const isShown = (text) => {
+    const parent = real(text, "parentElement"), { display, visibility } = getComputedStyle(parent);
     const range = document.createRange();
     range.selectNodeContents(text);
-    return range.getClientRects().length > 0 && getComputedStyle(text.parentElement).visibility === "visible";
+    return range.getClientRects().length > 0 && visibility === "visible" && (display === "contents" || real(parent, "checkVisibility")());
   };
   // Goes around the areas instead of hiding them: the styles of the page could show them again.
-  const textOf = (element) => {
-    if (isPrivate(element)) return "";
-    if ("innerText" in element && !aroundAreas.has(element)) return real(element, "innerText");
+  const textOf = (element, isInWaiting = isWaiting(element)) => {
+    if (isPrivate(element) || getComputedStyle(element).contentVisibility === "hidden") return "";
+    if ("innerText" in element && !isInWaiting && !walked.has(element)) return real(element, "innerText");
+    const nodes = [...real(element, "childNodes")];
+    const summary = matches(element, "details:not([open])") && nodes.find((node) => real(node, "nodeType") === Node.ELEMENT_NODE && matches(node, "summary"));
     const keepsSpaces = getComputedStyle(element).whiteSpace.startsWith("pre");
     let text = "";
-    for (const child of real(element, "childNodes")) {
+    for (const child of summary === false ? nodes : nodes.filter((node) => node === summary)) {
       const type = real(child, "nodeType");
       if (type === Node.TEXT_NODE && isShown(child)) text += keepsSpaces ? child.data : child.data.replace(/\s+/g, " ");
       if (type !== Node.ELEMENT_NODE) continue;
       const { display } = getComputedStyle(child);
       if (display === "none" || display === "" || (display !== "contents" && !real(child, "checkVisibility")())) continue;
       const edge = display === "table-cell" ? "\t" : /^(inline|contents|ruby)/.test(display) ? "" : "\n";
-      text += matches(child, "br") ? "\n" : edge + textOf(child) + edge;
+      text += matches(child, "br") ? "\n" : edge + textOf(child, isInWaiting || isWaiting(child)) + edge;
     }
     return text;
   };
@@ -82,7 +88,8 @@
     if (kind === "checkbox") return element.checked ? " (checked)" : " (not checked)";
     if (kind !== "field" && kind !== "password field") return "";
     const written = matches(element, CODE_EDITOR) && real(element, "querySelector")(".view-lines,.CodeMirror-line,.ace_text-layer") || element; // Without the line numbers.
-    const text = matches(element, "input,textarea") ? element.value : (real(element, "editContext")?.text || (real(written, "innerText") ?? real(written, "textContent"))).replace(/\u200b/g, "").trim();
+    const isDrawn = real(written, "checkVisibility")({ contentVisibilityAuto: true }); // Otherwise innerText is empty.
+    const text = matches(element, "input,textarea") ? element.value : (real(element, "editContext")?.text || ((isDrawn ? real(written, "innerText") : null) ?? real(written, "textContent"))).replace(/\u200b/g, "").trim();
     return text ? " (filled)" : " (empty)";
   };
   globalThis.cubetrail = {
@@ -96,25 +103,25 @@
     },
     find(number) {
       const element = this.elements[number - 1];
-      if (!element || !element.isConnected) return null;
+      if (!element || !real(element, "isConnected")) return null;
       findAreas();
       return { kind: kindOf(element), name: describe(element), host: location.hostname };
     },
     target(number) {
       const element = this.elements[number - 1];
-      element.scrollIntoView({ block: "center", behavior: "instant" });
-      const box = element.getBoundingClientRect();
+      real(element, "scrollIntoView")({ block: "center", behavior: "instant" });
+      const box = real(element, "getBoundingClientRect")();
       const x = box.x + box.width / 2, y = box.y + box.height / 2;
       const top = document.elementFromPoint(x, y);
-      return { x, y, covered: !top || !(element.contains(top) || top.contains(element)) };
+      return { x, y, covered: !top || !(real(element, "contains")(top) || real(top, "contains")(element)) };
     },
     prepareTyping(number) {
       const element = this.elements[number - 1];
-      element.scrollIntoView({ block: "center", behavior: "instant" });
+      real(element, "scrollIntoView")({ block: "center", behavior: "instant" });
       const hasFocus = () => real(element, "contains")(real(document, "activeElement"));
       real(element, "focus")();
       if (!hasFocus()) real(element, "querySelector")("textarea,input")?.focus();
-      if (element.select) element.select();
+      if (matches(element, "input,textarea")) element.select();
       return hasFocus(); // Otherwise the text would go to another field.
     },
     choose(number, text) {

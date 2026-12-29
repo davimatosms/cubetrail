@@ -9,6 +9,8 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 - In the browser, more kinds of editors, such as code editors, only tell agents whether they are filled. A page can still repeat what you typed in its title or in other parts of it, and agents read those.
 - In the browser, an agent types only in the field you approved. If that field does not take the text, it stops.
 - In the browser, agents can read and use pages with links inside SVG pictures, such as charts and maps. Before, reading these pages failed.
+- In the browser, agents read the parts of a long page that are drawn only when you scroll to them, and leave out the text of closed sections.
+- In the browser, clicking and typing no longer fail in some unusual forms.
 - An agent goes on by itself when a background command ends, with the result or the error. Before, it had to keep checking.
 - The Tab key reaches every button and link in the Mac app, starting from the first setup screen. Before, it stopped only at text fields and lists.
 - Keyboard focus stays in place when you move between setup steps, send the first message, stop an answer, answer an approval or close a file change.
