@@ -37,6 +37,7 @@ type Scope struct {
 	// Attach puts a file in the result that the user sees. Set for each call.
 	Attach func(ctx context.Context, name string, content []byte) error
 	// CommandEnded is told when a background command ends without being stopped. It may block.
+	// Empty when the work is over with the answer, so the agent has to wait for the command.
 	CommandEnded func(EndedCommand)
 }
 

@@ -269,10 +269,11 @@ A Apple marca o `sandbox-exec` como obsoleto, mas ele continua no sistema e é u
 Quando o comando termina sozinho, com sucesso ou erro, o agente que o iniciou é chamado de novo (`internal/orchestrator/commandend.go`).
 
 - **Hora:** só com a conversa livre. Se há uma resposta em andamento, o resultado espera o fim dela.
+- **Quem espera:** o agente recebe esse aviso junto com a resposta do comando, e `shell_output` espera no máximo 10 segundos. Só com a regra na descrição da ferramenta, o Claude Haiku continuava esperando.
 - **Formato:** entra na conversa como se o agente tivesse usado `shell_output`. A saída continua sendo resultado de ferramenta, nunca um pedido da pessoa.
 - **Limites:** a continuação gasta do mesmo limite de tokens e mantém as restrições do pedido que iniciou o comando. O mesmo comando chama o agente no máximo 10 vezes por pedido.
 - **Só anota, sem chamar:** quando a última resposta foi parada, falhou ou chegou a um limite. A pessoa decide se continua.
-- **Não avisa:** comando que o agente já viu terminar, que alguém parou, de conversa apagada ou quando o app fecha. Uma subtarefa também não é chamada, porque termina junto com a resposta dela.
+- **Não avisa:** comando que o agente já viu terminar, que alguém parou, de conversa apagada ou quando o app fecha. Também não é chamado quem faz uma subtarefa, uma tarefa passada por um colega ou uma tarefa agendada: ali o fim da resposta é o fim do trabalho. Nesses casos, o agente é avisado de que precisa esperar, com até 1 minuto por consulta.
 
 ## 16. Regras de Permissão (V2-03)
 

@@ -157,6 +157,7 @@ func (r *Runner) startTask(ctx context.Context, from domain.Thread, author domai
 	if started.isReturn, err = r.linkTask(ctx, from.ID, to.ID, author.ID); err != nil {
 		return startedTask{}, err
 	}
+	restricted.isAwaited = true
 	started.outcome, err = r.begin(ctx, to.ID, restricted, func() (domain.Message, error) {
 		// It is the word of an agent, never a message of the user, who has not approved anything.
 		message, err := r.Store.AppendMessage(ctx, domain.Message{

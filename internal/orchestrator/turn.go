@@ -82,7 +82,9 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 		return "", err
 	}
 	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir, ReadOnly: restricted.readOnly}
-	scope.CommandEnded = func(ended tools.EndedCommand) { r.returnCommand(thread.ID, agent.ID, ended, restricted) }
+	if !restricted.isAwaited {
+		scope.CommandEnded = func(ended tools.EndedCommand) { r.returnCommand(thread.ID, agent.ID, ended, restricted) }
+	}
 	appTools, err := r.Apps.ToolsFor(ctx, agent.ID)
 	if err != nil {
 		return "", err

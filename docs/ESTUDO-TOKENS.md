@@ -86,3 +86,16 @@ O custo de hoje vale 100. Os pesos são: token novo 2, lido do cache 0,1 e escri
 **Conclusão:** nenhuma das três compensa o código e o risco de o agente esquecer algo. Nada mudou no app. Encolher resultados adia o resumo, mas a conversa maior volta mais vezes, e um efeito anula o outro.
 
 A simulação repete os tamanhos e os horários reais com outras regras. Ela não prevê mudanças no comportamento do agente e vale para o uso de uma pessoa.
+
+## Aviso de comando em segundo plano (V5-19)
+
+Medido em 29/12/2026 com o Claude Haiku: um comando de 75 segundos em segundo plano e uma pergunta sobre o resultado. Média de 2 testes por versão, com o cache já aquecido.
+
+| | Consultando | Sendo chamado |
+|---|---|---|
+| Chamadas ao modelo | 4 | 3 |
+| Tokens lidos | 26.144 | 19.581 |
+| Lidos fora do cache | 912 | 1.439 |
+| Tokens escritos | 340 | 378 |
+
+São 25% menos tokens lidos, mas mais tokens fora do cache. Com os pesos da simulação acima, o custo fica 9% maior nesse caso. Consultar custa uma chamada a mais por minuto de espera, então a economia só deve aparecer em comandos mais longos, o que não foi medido. O ganho certo é outro: a conversa fica livre enquanto o comando roda.

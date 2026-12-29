@@ -92,9 +92,8 @@ func TestCommandThatTheAgentSawEndDoesNotComeBack(t *testing.T) {
 		}
 		return llm.Response{Text: "Terminou"}, nil
 	})
-	if err := f.runToEnd(t, "teste"); err != nil {
-		t.Fatal(err)
-	}
+	f.send(t, "teste")
+	f.waitForText(t, "Terminou")
 	time.Sleep(300 * time.Millisecond)
 	if got := answers.Load(); got != 3 {
 		t.Errorf("the model was called %d times:\n%s", got, describe(f.messages(t)))
@@ -160,5 +159,41 @@ func TestCommandDoesNotGoAroundTheTokenLimit(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	if got := answers.Load(); got != 2 {
 		t.Errorf("the model was called %d times", got)
+	}
+}
+
+func TestWorkThatSomeoneAwaitsIsNotCalledBack(t *testing.T) {
+	var notices, calls atomic.Int32
+	f := newBackgroundFixture(t, func(_ context.Context, request llm.Request) (llm.Response, error) {
+		switch last := lastPrompt(request); {
+		case speaker(request) == "Coder" && last == "delegue":
+			return llm.Response{Text: "@devops rode os testes"}, nil
+		case isCommandEnd(request):
+			calls.Add(1)
+		case strings.Contains(last, "You will not be called"):
+			notices.Add(1)
+		case last == "agendado" || speaker(request) == "DevOps":
+			return startCommand(), nil
+		}
+		return llm.Response{Text: "ok"}, nil
+	})
+	devops, err := f.store.Agent(t.Context(), "devops")
+	if err != nil {
+		t.Fatal(err)
+	}
+	devops.FullAccess = true
+	if err := f.store.UpdateAgent(t.Context(), devops); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.runToEnd(t, "agendado"); err != nil { // As the scheduler does.
+		t.Fatal(err)
+	}
+	f.send(t, "delegue")
+	for deadline := time.Now().Add(20 * time.Second); notices.Load() < 2 && time.Now().Before(deadline); {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(3 * time.Second) // Both commands end.
+	if notices.Load() != 2 || calls.Load() != 0 {
+		t.Errorf("told to wait %d times, called back %d times", notices.Load(), calls.Load())
 	}
 }

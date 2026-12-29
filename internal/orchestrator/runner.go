@@ -91,19 +91,20 @@ func (r *Runner) Send(ctx context.Context, threadID, text string, attachmentIDs 
 // Start is Send for who needs to know how the turn ended, and never queues. The channel gives
 // nil, ErrStopped or the failure, once.
 func (r *Runner) Start(ctx context.Context, threadID, text string) (<-chan error, error) {
-	return r.start(ctx, threadID, text, nil, turnLimits{})
+	return r.start(ctx, threadID, text, nil, turnLimits{isAwaited: true})
 }
 
 // Suggest is Start for work that nobody asked for now: the agents can only read, and spend up
 // to the smaller of this budget and the one in the settings.
 func (r *Runner) Suggest(ctx context.Context, threadID, text string, tokenBudget int) (<-chan error, error) {
-	return r.start(ctx, threadID, text, nil, turnLimits{readOnly: true, tokenBudget: tokenBudget})
+	return r.start(ctx, threadID, text, nil, turnLimits{readOnly: true, tokenBudget: tokenBudget, isAwaited: true})
 }
 
 // turnLimits restrict one turn. The zero value adds nothing to the settings.
 type turnLimits struct {
 	readOnly    bool
 	tokenBudget int
+	isAwaited   bool          // Someone takes the end of the turn as the end of the work, as in a task or a schedule.
 	chain       *chain        // Empty when the turn answers the user.
 	resumes     *domain.Agent // Goes on with its work, now that it has the result of a colleague.
 }

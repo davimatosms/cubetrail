@@ -24,6 +24,8 @@ const (
 	// startupWatch catches the commands that fail as soon as they start.
 	startupWatch  = 1500 * time.Millisecond
 	maxOutputWait = time.Minute
+	// calledOutputWait is the maximum for an agent that is called when the command ends.
+	calledOutputWait = 10 * time.Second
 )
 
 // BackgroundCommand is a command that keeps running while the conversation goes on.
@@ -216,6 +218,27 @@ func (b *BackgroundCommands) watch(entry *backgroundEntry, command *exec.Cmd, te
 	}
 }
 
+func (e *backgroundEntry) hasEnded() bool {
+	select {
+	case <-e.done:
+		return true
+	default:
+		return false
+	}
+}
+
+// endNotice tells the agent what to do while the command runs. Models wait for the end when only
+// the description of the tool tells them not to.
+func endNotice(entry *backgroundEntry, scope Scope) string {
+	switch {
+	case entry.hasEnded():
+		return ""
+	case scope.CommandEnded == nil:
+		return "\n[You will not be called when it ends. If you need the result, wait for it with shell_output]"
+	}
+	return "\n[You will be called with the result when it ends. Do not wait for it with shell_output: go on with other work, or finish your answer now]"
+}
+
 // EndedCommand is a background command that ended without being stopped.
 type EndedCommand struct {
 	commands *BackgroundCommands
@@ -309,10 +332,14 @@ func (t ReadBackground) Prepare(_ context.Context, scope Scope, raw json.RawMess
 			return "", err
 		}
 		wait := time.Duration(min(max(arguments.WaitSeconds, 0), 60)) * time.Second
-		if err := entry.wait(ctx, min(wait, maxOutputWait)); err != nil {
+		limit := maxOutputWait
+		if scope.CommandEnded != nil {
+			limit = calledOutputWait
+		}
+		if err := entry.wait(ctx, min(wait, limit)); err != nil {
 			return "", err
 		}
-		return t.Commands.report(entry), nil
+		return t.Commands.report(entry) + endNotice(entry, scope), nil
 	}}, nil
 }
 

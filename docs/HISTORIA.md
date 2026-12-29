@@ -188,7 +188,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 
 - **Contexto:** o agente deixava um teste longo rodando e precisava consultar várias vezes para saber se tinha acabado.
 - **Escolha:** em 29/12/2026, o fim do comando passou a chamar o agente de novo, com o resultado (V5-19). Ele entra como resultado de ferramenta, depois da resposta em andamento.
-- **Motivo:** cada consulta é uma chamada de IA que relê a conversa. Como resultado de ferramenta, a saída do comando não se passa por um pedido da pessoa.
+- **Motivo:** a conversa fica livre enquanto o comando roda, e o agente não gasta uma chamada por minuto de espera. Em comandos de cerca de 1 minuto, o custo empata ([medição](ESTUDO-TOKENS.md)). Como resultado de ferramenta, a saída do comando não se passa por um pedido da pessoa.
 - **Custo:** cada fim de comando gera ao menos uma chamada, mesmo quando a pessoa não está olhando. Por isso valem o limite de tokens do pedido, o máximo de 10 retornos do mesmo comando e a pausa depois de um Stop.
 
 ## 5. O que deu errado e o que mudou
@@ -203,6 +203,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | O aviso de versão nova entrou no app sem mockup | Desenhado e aprovado depois (V5-12). Toda mudança visual passa primeiro pelo FigCraft |
 | O design ficou dividido em dois arquivos do FigCraft | Um só arquivo de trabalho. A cópia pública é gerada por um programa, nunca editada |
 | As duas próximas ideias para gastar menos tokens pareciam boas no papel, mas renderiam de 0% a 2% na simulação | Simular com os tamanhos do uso real antes de escrever código ([estudo](ESTUDO-TOKENS.md), V5-14 e V5-15) |
+| Os testes do aviso de comando passavam, mas o Claude Haiku real ignorava a regra e continuava esperando | Um teste com modelo falso não mostra se o modelo real usa a novidade. Medir com ele antes de fechar (V5-19) |
 | No app do Mac, o Tab pulava botões e links, e o primeiro uso não passava da primeira tela só com o teclado. No Chrome tudo funcionava | Conferir o teclado no WebKit, que é o motor do app, e não só no navegador (V5-17) |
 | Com o Git 2.56, um agente com pasta própria não conseguia usar o Git no modo protegido. Aqui, com o Git 2.50 da Apple, tudo passava | As verificações agora rodam também no GitHub, em um Mac com outras versões (V5-16) |
 | O filtro do "Export context" saiu na 0.1.12 sem reconhecer senha em frase ou tabela | Testar com o jeito que as pessoas escrevem, e não só com `nome: valor`. Corrigido depois (V5-11) |
