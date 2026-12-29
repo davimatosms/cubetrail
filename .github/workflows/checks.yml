@@ -1,0 +1,52 @@
+name: Checks
+
+on:
+  push:
+    branches: [main, "v*/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  server:
+    runs-on: macos-latest # The tests of the command sandbox and of the update run only on the Mac.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: files=$(gofmt -l cmd internal); echo "$files"; test -z "$files"
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  frontend:
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [web, site]
+    name: ${{ matrix.folder }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ${{ matrix.folder }}/package-lock.json
+      - run: npm ci
+      - run: npm run check
