@@ -158,6 +158,7 @@ async function desenha() {
       trecho.setEnd(no, i + 1);
       const c = trecho.getClientRects()[0];
       if (!c?.width || c.top >= limite.y1 - 2 || c.bottom <= limite.y0 + 2) continue;
+      if (dono.dataset.nome && c.bottom > limite.y1 + 2) continue; // O SVG não corta: uma linha pela metade passaria da borda do campo.
       let linha = linhas.at(-1);
       if (!linha || Math.abs(linha.y - c.top) > 3) linhas.push((linha = { y: c.top, x: c.left, texto: "" }));
       if (c.right > fim) linha.cortada = true;
