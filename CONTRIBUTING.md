@@ -37,6 +37,7 @@ Uma tela não importa arquivos de outra. O que as duas precisam vai para uma pas
 - Cada OS ou US do [quadro](https://github.com/users/davimatosms/projects/3) tem uma issue, e o commit a fecha com `Closes #N`.
 - Um commit por mudança lógica. O corpo explica o porquê quando não for óbvio.
 - `npm run check` precisa passar antes do push.
+- O GitHub repete essas verificações no servidor, na interface e no site em cada push para a `main` ou para uma branch `v*/...`, e em cada pull request ([checks.yml](.github/workflows/checks.yml)). Só junte na `main` com as três verdes.
 - Mudança de banco, evento ou regra de segurança atualiza o `ARCHITECTURE.md` no mesmo commit. Mudança de rota ou evento atualiza o `docs/API.md`.
 
 ## Trabalhar só na interface
