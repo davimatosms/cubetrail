@@ -52,6 +52,16 @@ func TestHideDocumentSecretsFindsWhereTheValueEnds(t *testing.T) {
 		"postgres://a:Zx/81@one/x,postgres://b:aB@two/x": "postgres://a:[hidden]@one/x,postgres://b:[hidden]@two/x",
 		"http://a://b:Zx81@one.com":                      "http://a://b:[hidden]@one.com",
 
+		"a senha é Gato#Azul":                          "a senha é [hidden]",
+		"A senha do banco de testes é `Zx81aB`.":       "A senha do banco de testes é `[hidden]`.",
+		"The password is Zx81$aB, and it works":        "The password is [hidden] and it works",
+		"the database password was \"Zx81 aB\" before": "the database password was [hidden] before",
+		"senha do banco: Zx81aB":                       "senha do banco: [hidden]",
+		"The password is: 48213377":                    "The password is: [hidden]",
+		"chave de API: Zx81aB":                         "chave de API: [hidden]",
+		"| API key | Zx81aB | prod |":                  "| API key | [hidden] | prod |",
+		"| **Senha do banco** | `Zx81aB` |":            "| **Senha do banco** | `[hidden]` |",
+
 		"password => Zx81aB":       "password => [hidden]",
 		"'password' => 'Zx81 aB',": "'password' => [hidden],",
 		"password := \"Zx81aB\"":   "password := [hidden]",
@@ -91,7 +101,9 @@ func TestHideDocumentSecretsFindsWhereTheValueEnds(t *testing.T) {
 		}
 	}
 	for _, text := range []string{
-		"bypass=true", "bypass: yes", "compass: north", "the tests pass", "pass_through=true",
+		"The password is required.", "a senha é obrigatória", "The token limit is 200000.", "token limit: 200000",
+		"| Token limit | 200000 |", "| Password | required |", "echo password | base64", "the token page is https://example.com/a1",
+		"The API key was removed in 9f86d08", "bypass=true", "bypass: yes", "compass: north", "the tests pass", "pass_through=true",
 		"http://localhost:3000/a", "https://me@example.com:8080/a", "a=1;b=2 && c|d", "/?page=2&sort=asc",
 		"https://example.com:8080/a@b", "http://[::1]:8080/a@b", "password =>", "password :=\n",
 	} {
@@ -105,6 +117,7 @@ func TestHideDocumentSecretsFindsWhereTheValueEnds(t *testing.T) {
 func TestHideDocumentSecretsIsFastWithLongTexts(t *testing.T) {
 	const size, limit = 128 << 10, 10 * time.Second
 	for _, part := range []string{
+		"password a b c ", "password is a ", "| token ", "| token | a ",
 		"token=a&", "token=a;", "PASSWORD=abc&&", "--token a&", "://a:b@", "://a:b/", "token=\"", "Authorization: Bearer ",
 	} {
 		start := time.Now()

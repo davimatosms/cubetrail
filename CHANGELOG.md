@@ -2,6 +2,10 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
+## Next version
+
+- Export context also hides passwords and keys written in a sentence or in a table row, such as "the password is ...". It cannot recognize every key, so read the text before you share it.
+
 ## 0.1.12 (December 28, 2026)
 
 - Export context, in the conversation menu, writes a HANDOFF.md so another app can continue the work. You read and edit it before saving, and closing asks before losing the text. In very long conversations, the beginning may be left out.

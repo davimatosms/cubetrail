@@ -6,9 +6,12 @@ import (
 )
 
 const (
-	secretName  = `(?:[\w-]*(?:password|passwd|senha|secret|token|credential|api[ _-]?key|access[ _-]?key|private[ _-]?key)[\w-]*|\b(?:[\w-]*[_-])?(?:pass|pwd))`
+	secretName  = `(?:[\w-]*(?:password|passwd|passphrase|senha|chave (?:de |da )?api|chave de acesso|chave (?:secreta|privada)|secret|token|credential|api[ _-]?key|access[ _-]?key|private[ _-]?key)[\w-]*|\b(?:[\w-]*[_-])?(?:pass|pwd))`
 	quotedValue = `"[^"\n]*"|'[^'\n]*'`
 	assignSign  = `(?:=>|:=|[=:])`
+	// "The password of the database is x", in English and in Portuguese.
+	spokenSign = "[\"'`*]*(?:[ \\t]+[\\pL\\d_-]+){0,4}?(?:[ \\t]*[:=]|[ \\t]+(?:is|was|é|eh|era)(?:[ \\t]*:|[ \\t]))[ \\t`*]*"
+	valueStart = quotedValue + "|[^\\s\"'`&;|*]"
 )
 
 // documentSecretPattern finds a possible key. The first group stays, and the second one is the
@@ -41,6 +44,17 @@ var documentSecretPatterns = []documentSecretPattern{
 	{
 		Regexp:  regexp.MustCompile("(?i)(--" + secretName + "[ \\t]+)(" + quotedValue + "|[^\\s\"'`&;|-])"),
 		findEnd: findValueEnd,
+	},
+	{
+		Regexp:  regexp.MustCompile("(?i)(" + secretName + spokenSign + ")(" + valueStart + ")"),
+		findEnd: findValueEnd,
+		isKey:   isSpokenKey,
+	},
+	{
+		// A table row: | API key | x |
+		Regexp:  regexp.MustCompile("(?i)(\\|[^|\\n]*" + secretName + "[^|\\n]*\\|[ \\t`*]*)(" + valueStart + ")"),
+		findEnd: findValueEnd,
+		isKey:   isSpokenKey,
 	},
 	{Regexp: regexp.MustCompile(`()(\b(?:sk-|sk_live_|rk_live_|gh[pousr]_|github_pat_|glpat-|xox[abeprs]-|AKIA|AIza|hf_|npm_|eyJ)[\w.-]{12,})`)},
 }
@@ -118,4 +132,17 @@ func isAuthorizationKey(name, value string) bool {
 	}
 	value = strings.TrimRight(value, ".")
 	return strings.Trim(value[min(1, len(value)):], "abcdefghijklmnopqrstuvwxyz-") != ""
+}
+
+// isSpokenKey tells a key from the common words of a sentence, such as in "the password is wrong".
+// shortcut: a password with only letters stays, use a list of common words if that shows up.
+func isSpokenKey(name, value string) bool {
+	value = strings.Trim(value, "\"'.,:!?()")
+	if len(value) < 6 || strings.Contains(value, "://") || strings.Contains(value, hiddenSecret) {
+		return false
+	}
+	if strings.Trim(value, "0123456789.,%") == "" {
+		return !strings.Contains(strings.ToLower(name), "token") // A count, such as "token limit: 200000".
+	}
+	return strings.ContainsAny(value, "0123456789#$%!@&+=^~")
 }
