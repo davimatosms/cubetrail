@@ -16,6 +16,7 @@ export function ProjectPicker({ project }: { project: Project }) {
   const [refusal, setRefusal] = useState<string | null>(null);
 
   function chooseFolder() {
+    if (choose.isPending) return;
     setRefusal(null);
     choose.mutate(undefined, {
       onSuccess: ({ dir, valid, reason }) => {
@@ -24,6 +25,14 @@ export function ProjectPicker({ project }: { project: Project }) {
         else setRefusal(reason ?? "This folder can't be used.");
       },
     });
+  }
+
+  function typePath() {
+    // Uma janela ainda aberta continua valendo: só o erro antigo sai.
+    if (choose.isError) choose.reset();
+    if (update.isError) update.reset();
+    setRefusal(null);
+    setIsTyping(true);
   }
 
   const failure = choose.error ?? update.error ?? (refusal ? new Error(refusal) : null);
@@ -35,10 +44,11 @@ export function ProjectPicker({ project }: { project: Project }) {
         description={describeProject(project)}
         isConnected={project.valid && project.git}
       >
-        <Button variant="secondary" onClick={() => setIsTyping(true)}>
+        <Button variant="secondary" onClick={typePath}>
           Type the path
         </Button>
-        <Button variant={project.dir ? "secondary" : "primary"} onClick={chooseFolder} disabled={choose.isPending}>
+        {/* aria-disabled, e não disabled, que tiraria o foco do teclado. */}
+        <Button variant={project.dir ? "secondary" : "primary"} onClick={chooseFolder} aria-disabled={choose.isPending}>
           {choose.isPending ? "Choose in the window" : project.dir ? "Change folder" : "Choose folder"}
         </Button>
       </CardRow>

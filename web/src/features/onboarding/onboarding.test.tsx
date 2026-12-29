@@ -31,6 +31,33 @@ it("leva quem é novo a criar o primeiro agente e abre a conversa dele", async (
   expect(server.requests[0]?.body).toMatchObject({ name: "Nico", color: "ice", accessory: "bowtie", permissions: { write_files: "ask" } });
 });
 
+it("mantém o foco no botão enquanto a janela de escolher a pasta está aberta", async () => {
+  let closeChooser = () => {};
+  const server = new FakeServer()
+    .on("GET /api/onboarding", { done: false, project: { dir: "", valid: false, git: false }, ready_providers: [], missing: ["project", "ai"] })
+    .on("POST /api/onboarding/choose-folder", () => new Promise((resolve) => (closeChooser = () => resolve({ dir: "", valid: false, git: false }))));
+  const user = renderApp(server, "/welcome");
+  await user.click(await screen.findByRole("button", { name: "Choose folder" }));
+  const waiting = await screen.findByRole("button", { name: "Choose in the window" });
+  expect(waiting).toHaveFocus();
+  expect(waiting).toBeEnabled();
+  await user.click(waiting);
+  expect(server.requests.map(({ route }) => route)).toEqual(["POST /api/onboarding/choose-folder"]);
+  closeChooser();
+  expect(await screen.findByRole("button", { name: "Choose folder" })).toHaveFocus();
+});
+
+it("tira o erro da janela quando a pessoa passa a digitar o caminho", async () => {
+  const server = new FakeServer()
+    .on("GET /api/onboarding", { done: false, project: { dir: "", valid: false, git: false }, ready_providers: [], missing: ["project", "ai"] })
+    .on("POST /api/onboarding/choose-folder", new FakeError(500, "internal", "the folder window failed"));
+  const user = renderApp(server, "/welcome");
+  await user.click(await screen.findByRole("button", { name: "Choose folder" }));
+  expect(await screen.findByText("the folder window failed")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Type the path" }));
+  expect(screen.queryByText("the folder window failed")).not.toBeInTheDocument();
+});
+
 it("não avança sem pasta, sem IA ou sem modelo", async () => {
   let onboarding = { done: false, project: { dir: "", valid: false, git: false }, ready_providers: [] as string[], missing: ["project", "ai"] };
   const server = new FakeServer()

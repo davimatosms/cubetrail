@@ -14,6 +14,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 - An agent goes on by itself when a background command ends, with the result or the error. Before, it had to keep checking.
 - The Tab key reaches every button and link in the Mac app, starting from the first setup screen. Before, it stopped only at text fields and lists.
 - Keyboard focus stays in place when you move between setup steps, send the first message, stop an answer, answer an approval or close a file change.
+- When you choose the project folder, the keyboard stays on the button after the window closes, and an old error goes away when you type the path instead.
 
 ## 0.1.12 (December 28, 2026)
 

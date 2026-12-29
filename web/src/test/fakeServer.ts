@@ -70,7 +70,7 @@ export class FakeServer {
       const body = init.body instanceof File ? init.body.name : init.body ? JSON.parse(String(init.body)) : undefined;
       if (route.split(" ")[0] !== "GET") server.requests.push({ route, body });
       const handler = server.handlers.get(route);
-      const result = handler ? handler(body, url) : new FakeError(404, "not_found", `sem resposta para ${route}`);
+      const result = handler ? await handler(body, url) : new FakeError(404, "not_found", `sem resposta para ${route}`);
       if (result instanceof FakeError) {
         return new Response(JSON.stringify({ error: { code: result.code, message: result.message, field: result.field } }), { status: result.status });
       }
