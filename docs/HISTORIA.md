@@ -202,6 +202,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | Nove páginas do FigCraft ficaram diferentes do app | As telas do app são desenhadas por um programa que abre a interface real, inclusive o seletor de modelo e a permissão total |
 | O aviso de versão nova entrou no app sem mockup | Desenhado e aprovado depois (V5-12). Toda mudança visual passa primeiro pelo FigCraft |
 | O design ficou dividido em dois arquivos do FigCraft | Um só arquivo de trabalho. A cópia pública é gerada por um programa, nunca editada |
+| A análise de código parecia economizar 39% com perguntas de busca, mas só 1% a 11% quando entraram tarefas de mudança e correção | Medir com tarefas parecidas com o uso real, não só com as que favorecem a ideia ([plano](PLANO-ANALISE-DE-CODIGO.md), V5-20) |
 | As duas próximas ideias para gastar menos tokens pareciam boas no papel, mas renderiam de 0% a 2% na simulação | Simular com os tamanhos do uso real antes de escrever código ([estudo](ESTUDO-TOKENS.md), V5-14 e V5-15) |
 | Os testes do aviso de comando passavam, mas o Claude Haiku real ignorava a regra e continuava esperando | Um teste com modelo falso não mostra se o modelo real usa a novidade. Medir com ele antes de fechar (V5-19) |
 | No app do Mac, o Tab pulava botões e links, e o primeiro uso não passava da primeira tela só com o teclado. No Chrome tudo funcionava | Conferir o teclado no WebKit, que é o motor do app, e não só no navegador (V5-17) |

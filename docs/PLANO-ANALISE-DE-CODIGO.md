@@ -1,6 +1,6 @@
 # Plano: análise de código (V5-20)
 
-Situação: **esperando a aprovação do dono**. Nenhum código do app foi escrito.
+Situação: **parado na etapa 1, em 29/12/2026**. O ganho sumiu nas tarefas mais próximas do uso real, e nenhum código do app foi escrito.
 
 ## O problema
 
@@ -26,7 +26,24 @@ O custo usa os pesos do [estudo de tokens](ESTUDO-TOKENS.md).
 - A primeira resposta levou 3 segundos e as seguintes, poucos milissegundos. O programa usou 703 MB de memória.
 - Ele respondeu dentro do isolamento de comandos do app.
 
-## Escolhas propostas
+## Etapa 1: a medição com o TypeScript 7
+
+Feita em 29/12/2026 com o TypeScript 7.1.2, pelo LSP (`tsc --lsp --stdio`). Às três perguntas de busca somamos duas tarefas: escrever uma mudança de código e achar a causa de um defeito. Todas as respostas passaram na mesma conferência simples.
+
+| Custo estimado, sem → com a ferramenta | Claude Haiku (15 testes por versão) | Claude Sonnet (10 testes por versão) |
+|---|---|---|
+| Três perguntas de busca | 19% menor | 16% menor |
+| Mudança e defeito | 6% menor | 11% **maior** |
+| Média das cinco | 11% menor | 1% menor |
+| Tokens lidos, média das cinco | 21% menos | 19% **mais** |
+
+- **Por que some:** para mudar ou corrigir algo, o agente precisa ler o código em volta e volta ao terminal. A ferramenta vira um passo a mais.
+- **O programa não é o problema:** no TypeScript 7 ele abriu em 24 ms e usou 137 MB, contra 3 segundos e 703 MB do 6.
+- **Não concluído:** o LSP do TypeScript 7 dentro do isolamento do app. Ele abriu, mas o nosso teste não respondeu a um pedido dele, e a busca não chegou ao fim.
+
+**Conclusão:** não vale uma ferramenta a mais, um programa aberto por projeto e a exigência do TypeScript 7. Vale medir de novo se os modelos passarem a usar melhor esse tipo de ferramenta.
+
+## Escolhas propostas, se o item voltar
 
 | Escolha | Motivo |
 |---|---|
