@@ -201,7 +201,8 @@ func compactionPoint(history []domain.Message, limit, keep int) int {
 	return cut
 }
 
-// bytesPerToken is deliberately pessimistic.
+// bytesPerToken is an average. The output of commands has about 2.2, so a history full of it is
+// larger than its estimate.
 const bytesPerToken = 3
 
 func estimateTokens(message domain.Message) int {

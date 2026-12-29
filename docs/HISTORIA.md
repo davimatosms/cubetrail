@@ -195,6 +195,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | Nove páginas do FigCraft ficaram diferentes do app | As telas do app são desenhadas por um programa que abre a interface real, inclusive o seletor de modelo e a permissão total |
 | O aviso de versão nova entrou no app sem mockup | Desenhado e aprovado depois (V5-12). Toda mudança visual passa primeiro pelo FigCraft |
 | O design ficou dividido em dois arquivos do FigCraft | Um só arquivo de trabalho. A cópia pública é gerada por um programa, nunca editada |
+| As duas próximas ideias para gastar menos tokens pareciam boas no papel, mas renderiam de 0% a 2% na simulação | Simular com os tamanhos do uso real antes de escrever código ([estudo](ESTUDO-TOKENS.md), V5-14 e V5-15) |
 | No app do Mac, o Tab pulava botões e links, e o primeiro uso não passava da primeira tela só com o teclado. No Chrome tudo funcionava | Conferir o teclado no WebKit, que é o motor do app, e não só no navegador (V5-17) |
 | Com o Git 2.56, um agente com pasta própria não conseguia usar o Git no modo protegido. Aqui, com o Git 2.50 da Apple, tudo passava | As verificações agora rodam também no GitHub, em um Mac com outras versões (V5-16) |
 | O filtro do "Export context" saiu na 0.1.12 sem reconhecer senha em frase ou tabela | Testar com o jeito que as pessoas escrevem, e não só com `nome: valor`. Corrigido depois (V5-11) |

@@ -51,7 +51,38 @@ São só 2 testes por caso. Quanto mais respostas longas de colegas, da pessoa o
 
 São poucos testes, em um só modelo e com uma conversa montada. O uso real de uma pessoa não representa todas.
 
-## Próximos alvos
+## Segunda rodada: os dois alvos que sobraram (V5-14 e V5-15)
 
-1. A primeira chamada de cada mensagem, que perde parte do cache.
-2. Os resultados de ferramentas, que são a maior parte do histórico.
+Feita em 29/12/2026, com 707 chamadas ao Claude e 102 resumos de quatro dias de uso real, de 25 a 28/12. Só tamanhos, horários e nomes de ferramentas foram lidos.
+
+**O que perde o cache**
+
+| Chamada | Parte dos tokens novos, sem contar os resumos |
+|---|---|
+| Passos normais, em que a conversa cresce | 62% |
+| Primeira chamada depois de um resumo | 29% |
+| Primeira chamada de uma mensagem, sem resumo antes | 4% |
+| Depois de mais de 1 hora parado | 5% |
+
+- No plano, o Claude Code guarda o cache por 1 hora. Em um teste real com o Haiku, a segunda mensagem leu do cache 10.295 dos 11.773 tokens.
+- Entre uma mensagem e outra, os passos da resposta anterior voltam em outro formato e não aproveitam o cache.
+
+**O que faz a conversa crescer**
+
+- Cerca de 73% do crescimento entre passos são resultados de ferramentas, quase todos de comandos no terminal.
+- A saída de comandos gasta 1 token a cada 2,2 caracteres, em média. O app estima 3.
+- Os resultados já são cortados em 4.000 caracteres.
+
+**O que simulamos**
+
+O custo de hoje vale 100. Os pesos são: token novo 2, lido do cache 0,1 e escrito 5.
+
+| Mudança | Cache de 1 hora | Cache de 5 minutos |
+|---|---|---|
+| Manter o mesmo formato entre mensagens (V5-14) | 98 | 99 |
+| Encolher resultados antigos para 1.000 a 3.000 caracteres (V5-15) | 100 | 100 a 103 |
+| Contar o token do cache como um décimo no limite por tarefa | 102 | 107 |
+
+**Conclusão:** nenhuma das três compensa o código e o risco de o agente esquecer algo. Nada mudou no app. Encolher resultados adia o resumo, mas a conversa maior volta mais vezes, e um efeito anula o outro.
+
+A simulação repete os tamanhos e os horários reais com outras regras. Ela não prevê mudanças no comportamento do agente e vale para o uso de uma pessoa.
