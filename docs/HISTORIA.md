@@ -216,6 +216,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | Com o Git 2.56, um agente com pasta própria não conseguia usar o Git no modo protegido. Aqui, com o Git 2.50 da Apple, tudo passava | As verificações agora rodam também no GitHub, em um Mac com outras versões (V5-16) |
 | O filtro do "Export context" saiu na 0.1.12 sem reconhecer senha em frase ou tabela | Testar com o jeito que as pessoas escrevem, e não só com `nome: valor`. Corrigido depois (V5-11) |
 | O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
+| Um único link dentro de uma imagem SVG impedia o agente de ler a página inteira (V5-23) | O mesmo nome de propriedade pode guardar tipos diferentes em HTML e em SVG. Testar os dois |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
 
 ## 6. Limites conhecidos

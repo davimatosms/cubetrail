@@ -331,3 +331,49 @@ func TestBrowserTypesOnlyInTheApprovedField(t *testing.T) {
 		t.Errorf("got %q, %v", page.Elements, err)
 	}
 }
+
+// TestBrowserReadsLinksInsidePictures has links of SVG, which keep the address in another way than those of HTML.
+func TestBrowserReadsLinksInsidePictures(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, `<!doctype html><title>Map</title><p>Before</p>
+			<svg width="300" height="200" xmlns:xlink="http://www.w3.org/1999/xlink">
+				<a href="/north?a=1"><text x="5" y="20">North</text></a>
+				<a xlink:href="south"><title>South</title><rect y="30" width="20" height="20"/></a>
+				<a href="http://["><text x="5" y="70">Broken</text></a>
+				<text x="5" y="90" contenteditable="true">secret</text>
+				<foreignObject x="5" y="100" width="90" height="40"><div contenteditable="true" aria-label="Note">secret</div></foreignObject>
+				<text x="5" y="170">Legend</text>
+			</svg><p>After</p><a href="/end">End</a>`)
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	address, _ := url.Parse(site.URL + "/maps/city")
+	page, err := browser.Open(t.Context(), "t1", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"[1] link: North (" + site.URL + "/north?a=1)", "[2] link: South (" + site.URL + "/maps/south)", "[3] link: Broken (http://[)",
+		"[4] field: no name (filled)", "[5] field: Note (filled)", "[6] link: End (" + site.URL + "/end)",
+	}
+	if !slices.Equal(page.Elements, want) {
+		t.Errorf("got %q", page.Elements)
+	}
+	text := strings.Join(strings.Fields(page.Text), " ")
+	for _, part := range []string{"Before", "North", "Legend", "After", "End"} {
+		if !strings.Contains(text, part) {
+			t.Errorf("%q is missing in %q", part, text)
+		}
+	}
+	if strings.Contains(text, "secret") {
+		t.Errorf("got what is in the editors: %q", text)
+	}
+	link, err := browser.Find(t.Context(), "t1", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page, err = browser.Click(t.Context(), "t1", 1, link); err != nil || page.URL != site.URL+"/north?a=1" {
+		t.Errorf("got %q, %v", page.URL, err)
+	}
+}

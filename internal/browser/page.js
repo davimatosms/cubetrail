@@ -7,6 +7,12 @@
   };
   const matches = (element, selector) => real(element, "matches")(selector);
   const clean = (text) => (text || "").replace(/\s+/g, " ").trim();
+  // A link inside an SVG picture keeps its address as the page wrote it, in an object.
+  const addressOf = (link) => {
+    const address = real(link, "href");
+    if (typeof address === "string") return address;
+    return URL.canParse(address.baseVal, document.baseURI) ? new URL(address.baseVal, document.baseURI).href : address.baseVal;
+  };
   const isVisible = (element) => {
     const box = real(element, "getBoundingClientRect")();
     return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden";
@@ -58,7 +64,7 @@
   const describe = (element) => {
     if (isPrivate(real(element, "parentElement"))) return ""; // The name of the area itself comes from the page.
     const label = real(element, "getAttribute")("aria-label") || (element.labels && element.labels[0] && textOf(element.labels[0]));
-    const text = matches(element, "input[type=submit],input[type=button]") ? element.value : matches(element, "input,select,textarea") ? "" : textOf(element);
+    const text = matches(element, "input[type=submit],input[type=button]") ? element.value : matches(element, "input,select,textarea") ? "" : textOf(element) || (matches(element, "svg *") && real(element, "querySelector")(":scope > title")?.textContent);
     return clean(label || text || real(element, "placeholder") || real(element, "title") || real(element, "name")).slice(0, 120);
   };
   const kindOf = (element) => {
@@ -83,9 +89,9 @@
     elements: [],
     read() {
       findAreas();
-      const controls = `a[href],button,input:not([type=hidden]),select,textarea,[role=button]${isAllEditable() ? ",body" : ""}`;
+      const controls = `a[*|href],button,input:not([type=hidden]),select,textarea,[role=button]${isAllEditable() ? ",body" : ""}`;
       this.elements = [...document.querySelectorAll("*")].filter((element) => matches(element, controls) || areas.has(element)).filter(isVisible).slice(0, 200);
-      const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${stateOf(element)}${matches(element, "a") && !isPrivate(element) ? ` (${element.href.slice(0, 300)})` : ""}`);
+      const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${stateOf(element)}${matches(element, "a") && !isPrivate(element) ? ` (${addressOf(element).slice(0, 300)})` : ""}`);
       return { title: document.title, url: location.href, text: (document.body ? textOf(document.body) : "").replace(/\n{3,}/g, "\n\n"), elements: lines };
     },
     find(number) {
