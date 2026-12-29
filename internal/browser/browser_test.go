@@ -249,3 +249,85 @@ func TestBrowserDoesNotReachTheInternalNetwork(t *testing.T) {
 		t.Fatalf("reached %v", reached)
 	}
 }
+
+// TestBrowserKeepsUnusualEditorsPrivate has areas that take text without being a field or having contenteditable.
+func TestBrowserKeepsUnusualEditorsPrivate(t *testing.T) {
+	tests := []struct{ name, area, field string }{
+		{"style", `<div style="-webkit-user-modify: read-write">x <b>secret</b></div>`, "field: no name (filled)"},
+		{"style of the page", `<style>.note { -webkit-user-modify: read-write-plaintext-only }</style><div class="note" aria-label="Note">secret</div>`, "field: Note (filled)"},
+		{"role", `<div role="textbox" aria-label="Note" tabindex="0">secret</div>`, "field: Note (filled)"},
+		{"empty role", `<div role="searchbox" aria-label="Find" tabindex="0" style="height: 9px"></div>`, "field: Find (empty)"},
+		{"edit context", `<canvas id="c" width="9" height="9"></canvas><script>c.editContext = new EditContext({ text: "secret" })</script>`, "field: no name (filled)"},
+		{"code editor", `<div class="monaco-editor"><div>1</div><div class="view-lines">secret</div></div>`, "field: no name (filled)"},
+		{"empty code editor", `<div class="monaco-editor"><div>1</div><div class="view-lines">&nbsp;</div></div>`, "field: no name (empty)"},
+	}
+	var content string
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<!doctype html><title>Editor</title><p>Before</p><div>Near "+content+" end</div><p>After</p>")
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	address, _ := url.Parse(site.URL)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			content = test.area
+			page, err := browser.Open(t.Context(), "t1", address)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text := strings.Join(strings.Fields(page.Text), " "); text != "Before Near end After" {
+				t.Errorf("got text %q", text)
+			}
+			if !slices.Equal(page.Elements, []string{"[1] " + test.field}) {
+				t.Errorf("got %q", page.Elements)
+			}
+		})
+	}
+	t.Run("code sample", func(t *testing.T) {
+		content = `<div class="CodeMirror"><textarea readonly style="display: none"></textarea>sample</div>`
+		if page, err := browser.Open(t.Context(), "t1", address); err != nil || !strings.Contains(page.Text, "sample") {
+			t.Errorf("got %q, %v", page.Text, err)
+		}
+	})
+}
+
+func TestBrowserTypesOnlyInTheApprovedField(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, `<!doctype html><title>Form</title><input aria-label="Other" autofocus><div role="textbox" aria-label="Drawn">x</div>
+			<div class="CodeMirror"><textarea aria-label="Inner"></textarea><div class="CodeMirror-line">&#8203;</div></div><div style="-webkit-user-modify: read-write; height: 9px" aria-label="Styled"></div>`)
+	}))
+	t.Cleanup(site.Close)
+	browser := newTestBrowser(t, &net.Dialer{})
+	address, _ := url.Parse(site.URL)
+	page, err := browser.Open(t.Context(), "t1", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"[1] field: Other (empty)", "[2] field: Drawn (filled)", "[3] field: no name (empty)", "[4] field: no name (empty)", "[5] field: Styled (empty)"}; !slices.Equal(page.Elements, want) {
+		t.Fatalf("got %q", page.Elements)
+	}
+	write := func(number int) (Page, error) {
+		element, err := browser.Find(t.Context(), "t1", number)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return browser.Type(t.Context(), "t1", number, element, "text")
+	}
+	if _, err := write(1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := browser.Type(t.Context(), "t1", 1, Element{Kind: "field", Name: "Other", Host: address.Hostname()}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := write(2); err == nil {
+		t.Error("typed in a field that does not take the focus")
+	}
+	if page, err := write(3); err != nil || page.Elements[0] != "[1] field: Other (empty)" || page.Elements[3] != "[4] field: no name (filled)" {
+		t.Errorf("got %q, %v", page.Elements, err)
+	}
+	if page, err := write(5); err != nil || page.Elements[4] != "[5] field: Styled (filled)" {
+		t.Errorf("got %q, %v", page.Elements, err)
+	}
+}

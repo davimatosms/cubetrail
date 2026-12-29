@@ -448,8 +448,12 @@ func (b *Browser) Type(ctx context.Context, threadID string, number int, approve
 		}
 		return b.Read(ctx, threadID)
 	}
-	if err := b.evaluate(ctx, threadID, fmt.Sprintf("cubetrail.prepareTyping(%d)", number), nil); err != nil {
+	var isReady bool
+	if err := b.evaluate(ctx, threadID, fmt.Sprintf("cubetrail.prepareTyping(%d)", number), &isReady); err != nil {
 		return Page{}, err
+	}
+	if !isReady {
+		return Page{}, errors.New("this field does not accept typing, click it and read the page again, or let the user do it")
 	}
 	running, open, err := b.tabOf(threadID)
 	if err != nil {

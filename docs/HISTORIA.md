@@ -191,6 +191,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** a conversa fica livre enquanto o comando roda, e o agente não gasta uma chamada por minuto de espera. Em comandos de cerca de 1 minuto, o custo empata ([medição](ESTUDO-TOKENS.md)). Como resultado de ferramenta, a saída do comando não se passa por um pedido da pessoa.
 - **Custo:** cada fim de comando gera ao menos uma chamada, mesmo quando a pessoa não está olhando. Por isso valem o limite de tokens do pedido, o máximo de 10 retornos do mesmo comando e a pausa depois de um Stop.
 
+### D-20 · O que a pessoa digita em uma página
+
+- **Contexto:** o agente já recebia só "preenchido" ou "vazio" nos campos e editores comuns. Áreas de texto feitas de outro jeito ainda passavam como texto da página.
+- **Escolha:** em 29/12/2026, a proteção passou a valer também para elas (V5-22). O título da página continua sendo lido.
+- **Motivo:** o título diz ao agente em que página ele está, e a maioria não repete o que foi digitado.
+- **Custo:** uma página pode copiar o texto para o título ou para outra parte dela, e isso o app não reconhece. O `CHANGELOG.md` avisa.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |
@@ -217,6 +224,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - Só o Mac tem instalador e isolamento de comandos.
 - Com permissão total, 2 de 18 rodadas de teste deixaram uma etapa sem fazer. Na V5-01, uma tarefa de 9 etapas saiu completa nas 10 repetições, então a causa não foi encontrada.
 - Com permissão total, navegador, `git push` e agendamento foram provados no programa real, com o Claude Haiku. O push foi para um remoto local, e o agendamento rodou pelo botão. Faltam o push para o GitHub, o disparo pelo relógio e outros modelos.
+- No navegador dos agentes, o app não reconhece o que a página copia de um campo para o título ou para outra parte dela.
 - A interface não foi conferida com a voz do VoiceOver. O teclado foi, e nenhum botão, link ou campo das telas principais está sem nome para ele.
 
 ## 7. Como manter este documento

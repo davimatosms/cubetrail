@@ -13,8 +13,26 @@
   };
   // What is inside these areas can be something the person typed, so it never leaves the page.
   const EDITABLE = '[contenteditable=""],[contenteditable=true i],[contenteditable=plaintext-only i]';
-  const isAllEditable = () => document.designMode === "on";
-  const isPrivate = (element) => isAllEditable() || Boolean(element && real(element, "closest")(EDITABLE));
+  // Code editors draw the text apart from the field that receives it. A sample that nobody can change is read.
+  const CODE_EDITOR = ".monaco-editor,:is(.CodeMirror,.ace_editor):has(textarea:not([readonly],:disabled))";
+  const AREA = `${EDITABLE},[role~=textbox i],[role~=searchbox i],${CODE_EDITOR}`;
+  const takesText = (element) => getComputedStyle(element).webkitUserModify !== "read-only"; // A style is enough to make it editable.
+  const isAllEditable = () => document.designMode === "on" || takesText(document.documentElement);
+  let areas = new Set(), aroundAreas = new Set();
+  const findAreas = () => {
+    areas = new Set([...document.querySelectorAll("*")].filter((element) => {
+      if (matches(element, AREA) || real(element, "editContext")) return true;
+      const parent = real(element, "parentElement");
+      return parent && takesText(element) && !takesText(parent);
+    }));
+    aroundAreas = new Set();
+    for (const area of areas) for (let around = real(area, "parentElement"); around && !aroundAreas.has(around); around = real(around, "parentElement")) aroundAreas.add(around);
+  };
+  const isPrivate = (element) => {
+    if (isAllEditable()) return true;
+    for (; element; element = real(element, "parentElement")) if (areas.has(element)) return true;
+    return false;
+  };
   const isShown = (text) => {
     const range = document.createRange();
     range.selectNodeContents(text);
@@ -23,7 +41,7 @@
   // Goes around the areas instead of hiding them: the styles of the page could show them again.
   const textOf = (element) => {
     if (isPrivate(element)) return "";
-    if ("innerText" in element && !real(element, "querySelector")(EDITABLE)) return real(element, "innerText");
+    if ("innerText" in element && !aroundAreas.has(element)) return real(element, "innerText");
     const keepsSpaces = getComputedStyle(element).whiteSpace.startsWith("pre");
     let text = "";
     for (const child of real(element, "childNodes")) {
@@ -49,7 +67,7 @@
     if (matches(element, "select")) return "choice";
     if (matches(element, "input[type=password]")) return "password field";
     if (matches(element, "input[type=checkbox],input[type=radio]")) return "checkbox";
-    if (matches(element, `input:not([type=submit]):not([type=button]):not([type=image]),textarea,${EDITABLE}`)) return "field";
+    if (matches(element, `input:not([type=submit]):not([type=button]):not([type=image]),textarea`) || areas.has(element)) return "field";
     return "button";
   };
   // Only tells whether there is something: it can be private, such as a code or a card number.
@@ -57,18 +75,23 @@
     const kind = kindOf(element);
     if (kind === "checkbox") return element.checked ? " (checked)" : " (not checked)";
     if (kind !== "field" && kind !== "password field") return "";
-    return (matches(element, "input,textarea") ? element.value : real(element, "innerText").trim()) ? " (filled)" : " (empty)";
+    const written = matches(element, CODE_EDITOR) && real(element, "querySelector")(".view-lines,.CodeMirror-line,.ace_text-layer") || element; // Without the line numbers.
+    const text = matches(element, "input,textarea") ? element.value : (real(element, "editContext")?.text || (real(written, "innerText") ?? real(written, "textContent"))).replace(/\u200b/g, "").trim();
+    return text ? " (filled)" : " (empty)";
   };
   globalThis.cubetrail = {
     elements: [],
     read() {
-      this.elements = [...document.querySelectorAll(`a[href],button,input:not([type=hidden]),select,textarea,[role=button],${EDITABLE}${isAllEditable() ? ",body" : ""}`)].filter(isVisible).slice(0, 200);
+      findAreas();
+      const controls = `a[href],button,input:not([type=hidden]),select,textarea,[role=button]${isAllEditable() ? ",body" : ""}`;
+      this.elements = [...document.querySelectorAll("*")].filter((element) => matches(element, controls) || areas.has(element)).filter(isVisible).slice(0, 200);
       const lines = this.elements.map((element, index) => `[${index + 1}] ${kindOf(element)}: ${describe(element) || "no name"}${stateOf(element)}${matches(element, "a") && !isPrivate(element) ? ` (${element.href.slice(0, 300)})` : ""}`);
       return { title: document.title, url: location.href, text: (document.body ? textOf(document.body) : "").replace(/\n{3,}/g, "\n\n"), elements: lines };
     },
     find(number) {
       const element = this.elements[number - 1];
       if (!element || !element.isConnected) return null;
+      findAreas();
       return { kind: kindOf(element), name: describe(element), host: location.hostname };
     },
     target(number) {
@@ -82,8 +105,11 @@
     prepareTyping(number) {
       const element = this.elements[number - 1];
       element.scrollIntoView({ block: "center", behavior: "instant" });
-      element.focus();
+      const hasFocus = () => real(element, "contains")(real(document, "activeElement"));
+      real(element, "focus")();
+      if (!hasFocus()) real(element, "querySelector")("textarea,input")?.focus();
       if (element.select) element.select();
+      return hasFocus(); // Otherwise the text would go to another field.
     },
     choose(number, text) {
       const element = this.elements[number - 1];
