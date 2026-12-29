@@ -35,6 +35,8 @@ export function DialogFrame({ onClose, onKeyDown, className, ...props }: Omit<Co
     const dialog = dialogRef.current;
     if (!dialog) return;
     dialog.showModal();
+    // Ao abrir, o navegador foca o botão de fechar. Quem abriu uma janela com campo quer escrever.
+    dialog.querySelector<HTMLElement>("input, textarea")?.focus();
     enterDialog(dialog);
     return () => {
       leaveDialog(dialog);

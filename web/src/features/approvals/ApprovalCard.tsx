@@ -39,14 +39,22 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
   const canAlwaysAllow = approval.can_always_allow && !isPhone();
   const canEdit = isPending && Object.keys(editable).length > 0;
   const isCommand = approval.tool_name === "shell_exec";
-  const approve = () => decide.mutate({ approvalId: approval.id, decision: "approved" });
-  const reject = () => decide.mutate({ approvalId: approval.id, decision: "rejected", comment: comment.trim() || undefined });
+  const answer = (decision: Omit<Parameters<typeof decide.mutate>[0], "approvalId">) => {
+    keepFocus();
+    decide.mutate({ approvalId: approval.id, ...decision });
+  };
+  const approve = () => answer({ decision: "approved" });
+  const reject = () => answer({ decision: "rejected", comment: comment.trim() || undefined });
   const showsShortcuts = hasShortcuts && isPending && !options && !isEditing;
   const cardRef = useRef<HTMLElement>(null);
+  /** O botão usado some com a resposta, e o foco se perderia. */
+  function keepFocus() {
+    if (cardRef.current?.contains(document.activeElement)) cardRef.current.focus();
+  }
   useDecisionShortcuts(cardRef, showsShortcuts && !decide.isPending, (decision) => (decision === "approved" ? approve() : reject()));
 
   return (
-    <section ref={cardRef} aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-panel border bg-card p-4">
+    <section ref={cardRef} tabIndex={-1} aria-label={question} data-status={approval.status} data-answered={decide.isSuccess || undefined} className="approval-card w-full max-w-lg min-w-0 self-start rounded-panel border bg-card p-4">
       <h2 className="flex items-baseline gap-2.5 text-title font-semibold wrap-anywhere">
         {isPending && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention" />}
         {question}
@@ -76,11 +84,14 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
         <EditForm
           texts={editable}
           isWorking={decide.isPending}
-          onApprove={(edits) => decide.mutate({ approvalId: approval.id, decision: "approved", edits })}
-          onCancel={() => setIsEditing(false)}
+          onApprove={(edits) => answer({ decision: "approved", edits })}
+          onCancel={() => {
+            keepFocus();
+            setIsEditing(false);
+          }}
         />
       ) : approval.status === "pending" && options ? (
-        <QuestionForm options={options} isWorking={decide.isPending} onAnswer={(answer) => decide.mutate({ approvalId: approval.id, ...answer })} />
+        <QuestionForm options={options} isWorking={decide.isPending} onAnswer={answer} />
       ) : approval.status === "pending" ? (
         <>
           {canAlwaysAllow && (
@@ -103,7 +114,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
               {showsShortcuts && <KeyHint keys={SHORTCUTS.approve} />}
             </Button>
             {canAlwaysAllow && (
-              <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ approvalId: approval.id, decision: "approved", always: true })}>
+              <Button variant="secondary" disabled={decide.isPending} onClick={() => answer({ decision: "approved", always: true })}>
                 Always allow
               </Button>
             )}
@@ -179,8 +190,8 @@ function EditForm({ texts, isWorking, onApprove, onCancel }: EditFormProps) {
         onApprove(changes.length > 0 ? Object.fromEntries(changes) : undefined);
       }}
     >
-      {Object.entries(edited).map(([name, text]) => (
-        <TextArea key={name} label={name} value={text} rows={1} isCompact onChange={(event) => setEdited({ ...edited, [name]: event.target.value })} />
+      {Object.entries(edited).map(([name, text], index) => (
+        <TextArea key={name} autoFocus={index === 0} label={name} value={text} rows={1} isCompact onChange={(event) => setEdited({ ...edited, [name]: event.target.value })} />
       ))}
       <div className="flex gap-3 *:flex-1">
         <Button type="submit" disabled={isWorking}>

@@ -18,6 +18,7 @@ it("cria a conversa na primeira mensagem e envia o texto", async () => {
   await user.type(await screen.findByLabelText("Message Coder"), "  Run the tests{Enter}");
   await waitFor(() => expect(server.commands).toEqual([{ type: "user.message", thread_id: "t9", payload: { content: "Run the tests", attachment_ids: [] } }]));
   expect(server.requests).toEqual([{ route: "POST /api/threads", body: { agent_id: "coder", title: "Run the tests" } }]);
+  await waitFor(() => expect(screen.getByLabelText("Message Coder")).toHaveFocus()); // A tela é outra, mas a pessoa segue escrevendo.
 });
 
 it("mostra a resposta enquanto é escrita e não a repete quando termina", async () => {
@@ -49,6 +50,7 @@ it("para a resposta em andamento", async () => {
   const user = renderApp(server, "/agents/coder");
   await user.click(await screen.findByRole("button", { name: "Stop answer" }));
   expect(server.commands).toEqual([{ type: "thread.stop", thread_id: "t1", payload: {} }]);
+  expect(screen.getByLabelText("Message Coder")).toHaveFocus(); // O botão some com a resposta.
 });
 
 it("aceita mensagens com o agente trabalhando e deixa mudar a fila", async () => {
@@ -98,6 +100,10 @@ it("troca de conversa e só descarta trabalho depois de avisar", async () => {
   await user.click(screen.getByRole("menuitem", { name: /Second/ }));
   expect(await screen.findByText("From the second")).toBeInTheDocument();
 
+  await user.click(screen.getByRole("button", { name: "Conversations" }));
+  await user.click(screen.getByRole("menuitem", { name: /^Rename/ }));
+  expect(screen.getByLabelText("Name")).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Close" }));
   await user.click(screen.getByRole("button", { name: "Conversations" }));
   await user.click(screen.getByRole("menuitem", { name: "Delete this conversation" }));
   await user.click(screen.getByRole("button", { name: "Delete" }));

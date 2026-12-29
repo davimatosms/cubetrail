@@ -6,6 +6,8 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 
 - Export context also hides passwords and keys written in a sentence or in a table row, such as "the password is ...". It cannot recognize every key, so read the text before you share it.
 - Agents with a folder of their own can use newer versions of Git, such as 2.56, in protected mode.
+- The Tab key reaches every button and link in the Mac app, starting from the first setup screen. Before, it stopped only at text fields and lists.
+- Keyboard focus stays in place when you move between setup steps, send the first message, stop an answer, answer an approval or close a file change.
 
 ## 0.1.12 (December 28, 2026)
 

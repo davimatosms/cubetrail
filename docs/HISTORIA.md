@@ -195,6 +195,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | Nove páginas do FigCraft ficaram diferentes do app | As telas do app são desenhadas por um programa que abre a interface real, inclusive o seletor de modelo e a permissão total |
 | O aviso de versão nova entrou no app sem mockup | Desenhado e aprovado depois (V5-12). Toda mudança visual passa primeiro pelo FigCraft |
 | O design ficou dividido em dois arquivos do FigCraft | Um só arquivo de trabalho. A cópia pública é gerada por um programa, nunca editada |
+| No app do Mac, o Tab pulava botões e links, e o primeiro uso não passava da primeira tela só com o teclado. No Chrome tudo funcionava | Conferir o teclado no WebKit, que é o motor do app, e não só no navegador (V5-17) |
 | Com o Git 2.56, um agente com pasta própria não conseguia usar o Git no modo protegido. Aqui, com o Git 2.50 da Apple, tudo passava | As verificações agora rodam também no GitHub, em um Mac com outras versões (V5-16) |
 | O filtro do "Export context" saiu na 0.1.12 sem reconhecer senha em frase ou tabela | Testar com o jeito que as pessoas escrevem, e não só com `nome: valor`. Corrigido depois (V5-11) |
 | O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
@@ -206,7 +207,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - Só o Mac tem instalador e isolamento de comandos.
 - Com permissão total, 2 de 18 rodadas de teste deixaram uma etapa sem fazer. Na V5-01, uma tarefa de 9 etapas saiu completa nas 10 repetições, então a causa não foi encontrada.
 - Com permissão total, navegador, `git push` e agendamento foram provados no programa real, com o Claude Haiku. O push foi para um remoto local, e o agendamento rodou pelo botão. Faltam o push para o GitHub, o disparo pelo relógio e outros modelos.
-- A interface não foi conferida com o VoiceOver.
+- A interface não foi conferida com a voz do VoiceOver. O teclado foi, e nenhum botão, link ou campo das telas principais está sem nome para ele.
 
 ## 7. Como manter este documento
 

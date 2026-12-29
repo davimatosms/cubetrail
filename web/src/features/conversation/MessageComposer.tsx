@@ -36,7 +36,9 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const input = inputRef?.current;
-    if (!startsFocused || !input) return;
+    // Ao trocar de conversa, o foco se perde com a tela anterior. Quem está em outro lugar continua lá.
+    const isFocusLost = document.activeElement === document.body;
+    if (!input || !(startsFocused || isFocusLost)) return;
     input.focus();
     // No fim, para a pessoa completar o texto.
     input.setSelectionRange(input.value.length, input.value.length);
@@ -48,6 +50,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
 
   async function send() {
     if (!canSend) return;
+    inputRef?.current?.focus(); // O botão de enviar some enquanto o agente responde.
     setIsSending(true);
     const wasSent = await onSend(draft.trim());
     setIsSending(false);
@@ -132,7 +135,13 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
         />
         {!isPhone() && <ModelPicker agent={agent} lastModel={lastModel} onChoose={(choice) => chooseModel.mutate(choice)} />}
         {isBusy && (
-          <button type="button" onClick={onStop} aria-label="Stop answer" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
+          <button
+            type="button"
+            onClick={() => {
+              inputRef?.current?.focus(); // Este botão some quando a resposta para.
+              onStop();
+            }}
+            aria-label="Stop answer" className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-canvas">
             <Square size={14} fill="currentColor" aria-hidden="true" />
           </button>
         )}

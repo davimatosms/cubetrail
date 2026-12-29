@@ -113,8 +113,8 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
           }}
         />
       )}
-      {openFiles.length > 0 && <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => setOpenFiles([])} />}
-      {preview && openFiles.length === 0 && <FilePreviewPanel key={preview.id} file={preview} onClose={() => setPreview(null)} />}
+      {openFiles.length > 0 && <FileChangePanel key={openFiles.map(({ path }) => path).join()} files={openFiles} onClose={() => { setOpenFiles([]); composerRef.current?.focus(); }} />}
+      {preview && openFiles.length === 0 && <FilePreviewPanel key={preview.id} file={preview} onClose={() => { setPreview(null); composerRef.current?.focus(); }} />}
     </>
   );
 }

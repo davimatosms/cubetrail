@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Agent } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
@@ -17,9 +17,13 @@ export function StepGuide({ agent, state, height = 170, isPlayful }: { agent: Pi
 }
 
 export function StepHeading({ title, children }: { title: string; children: ReactNode }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // O botão da etapa anterior sumiu com o foco. Daqui, o leitor de tela anuncia a nova etapa.
+  useEffect(() => headingRef.current?.focus(), []);
+
   return (
     <header className="mb-9 text-center">
-      <h1 className="text-page font-semibold">{title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="text-page font-semibold outline-none">{title}</h1>
       <p className="mt-3 text-ink-muted">{children}</p>
     </header>
   );

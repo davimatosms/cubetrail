@@ -316,6 +316,13 @@ Fora do Mac, `Ctrl` no lugar de `Cmd`. Os atalhos param enquanto uma janela est�
 
 Os dois de aprovação só respondem quando o cartão está inteiro na parte visível da conversa há meio segundo, sem texto no campo em uso e sem a tecla presa. Em Activity eles não existem, porque pode haver vários pedidos juntos.
 
+**Foco do teclado (V5-17).** Na janela do Mac, `tabFocusesLinks` faz o Tab chegar a botões e links, o que o WebKit não faz por padrão. O navegador perde o foco quando o elemento focado sai da tela, então quem o remove diz para onde ele vai:
+
+- Etapa nova do primeiro uso: o título dela.
+- Conversa que abre, mensagem enviada, resposta parada ou painel fechado: o campo de mensagem. Ao abrir uma conversa, só se o foco se perdeu.
+- Pedido respondido: o próprio pedido.
+- Janela com campo de texto: o primeiro campo. Ao fechar, o foco volta ao botão que a abriu.
+
 ## 20. Resumo por modelo (V2-07)
 
 O histórico mais antigo vira resumo antes de cada chamada que não caberia no modelo. O limite do histórico é o menor destes dois valores:

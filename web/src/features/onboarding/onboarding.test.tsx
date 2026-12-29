@@ -17,7 +17,7 @@ it("leva quem é novo a criar o primeiro agente e abre a conversa dele", async (
   const user = renderApp(server, "/activity");
   expect(await screen.findByRole("heading", { name: "Welcome to CubeTrail" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.getByRole("heading", { name: "Connect an AI" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Connect an AI" })).toHaveFocus();
   await user.click(screen.getByRole("button", { name: "Continue" }));
   expect(await screen.findByRole("button", { name: /Personal agent/ })).toHaveAttribute("aria-pressed", "true");
   await user.click(screen.getByRole("button", { name: "Continue" }));
@@ -25,7 +25,7 @@ it("leva quem é novo a criar o primeiro agente e abre a conversa dele", async (
   expect(screen.getByRole("button", { name: "Create agent" })).toBeDisabled();
   await user.type(screen.getByLabelText("Name"), "Nico");
   await user.click(screen.getByRole("button", { name: "Create Nico" }));
-  expect(await screen.findByLabelText("Message Coder")).toBeInTheDocument();
+  expect(await screen.findByLabelText("Message Coder")).toHaveFocus();
   expect(screen.getByRole("heading", { level: 1, name: "Coder is here" })).toBeInTheDocument();
   expect(server.requests.map(({ route }) => route)).toEqual(["POST /api/agents", "PUT /api/agents/coder/soul", "POST /api/onboarding/complete"]);
   expect(server.requests[0]?.body).toMatchObject({ name: "Nico", color: "ice", accessory: "bowtie", permissions: { write_files: "ask" } });

@@ -185,3 +185,16 @@ it("o atalho não responde a um pedido que saiu da vista", async () => {
   await user.keyboard("{Control>}{Enter}{/Control}");
   expect(server.requests).toEqual([]);
 });
+
+it("mantém o foco no pedido quando o botão usado some", async () => {
+  const approval = buildApproval({ tool_name: "mail__send", title: "Use send in Mail", details: { app: "Mail", tool: "send", arguments: { subject: "Oi" } } });
+  const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", { ...approval, status: "approved" });
+  const user = renderApp(server, "/agents/coder");
+  const card = (await screen.findByRole("button", { name: "Approve" })).closest("section");
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  expect(screen.getByLabelText("subject")).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(card).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Approve" }));
+  expect(card).toHaveFocus();
+});
