@@ -1,5 +1,5 @@
-import { ArrowUp, Plus, Square } from "lucide-react";
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
+import { ArrowUp, AudioLines, Mic, Plus, Square } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import { useVision } from "../../api/attachments";
 import { useChooseModel } from "../../api/team";
 import { isPhone } from "../../domain/phone";
@@ -7,7 +7,9 @@ import type { Agent } from "../../domain/agent";
 import { describeBlindness } from "../../domain/attachment";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { ChosenFile } from "./AttachmentPreview";
+import { DictationLine } from "./DictationLine";
 import { ModelPicker } from "./ModelPicker";
+import { useDictation, type DictationLanguage } from "./useDictation";
 
 interface MessageComposerProps {
   agent: Agent;
@@ -34,6 +36,9 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
   const [isSending, setIsSending] = useState(false);
   const chooseModel = useChooseModel(agent.id);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** O rascunho em volta da fala, e onde ela termina. */
+  const spoken = useRef({ before: "", after: "", end: 0 });
+  const dictation = useDictation(writeSpoken);
   useEffect(() => {
     const input = inputRef?.current;
     // Ao trocar de conversa, o foco se perde com a tela anterior. Quem está em outro lugar continua lá.
@@ -48,8 +53,30 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
   const hasContent = draft.trim() !== "" || files.length > 0;
   const canSend = hasContent && !isSending;
 
+  // O React leva o cursor para o fim. A pessoa pode estar ditando no meio do texto.
+  useLayoutEffect(() => {
+    if (dictation.isOn) inputRef?.current?.setSelectionRange(spoken.current.end, spoken.current.end);
+  }, [draft, dictation.isOn, inputRef]);
+
+  function writeSpoken(text: string) {
+    const { before, after } = spoken.current;
+    const spaced = text && `${/\S$/.test(before) ? " " : ""}${text}${/^\S/.test(after) ? " " : ""}`;
+    spoken.current.end = before.length + spaced.length;
+    setDraft(before + spaced + after);
+  }
+
+  /** Também para trocar de idioma no meio: o que já foi dito fica. */
+  function startDictation(language?: DictationLanguage) {
+    const input = inputRef?.current;
+    const start = input?.selectionStart ?? draft.length, end = input?.selectionEnd ?? draft.length;
+    spoken.current = { before: draft.slice(0, start), after: draft.slice(end), end };
+    input?.focus();
+    dictation.start(language);
+  }
+
   async function send() {
     if (!canSend) return;
+    dictation.cancel(); // O que chegar depois não pode cair na próxima mensagem.
     inputRef?.current?.focus(); // O botão de enviar some enquanto o agente responde.
     setIsSending(true);
     const wasSent = await onSend(draft.trim());
@@ -75,8 +102,14 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
     void send();
   }
 
+  function handleEscape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || !dictation.isOn) return;
+    event.stopPropagation();
+    dictation.finish();
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="px-4 pt-2 pb-4">
+    <form onSubmit={handleSubmit} onKeyDown={handleEscape} className="px-4 pt-2 pb-4">
       {chooseModel.error && (
         <div className="pb-2">
           <ErrorNotice error={chooseModel.error} />
@@ -94,6 +127,7 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
           <span className="size-2 shrink-0 rounded-full bg-attention" aria-hidden="true" /> {notice}
         </p>
       )}
+      <DictationLine dictation={dictation} onStart={startDictation} />
       <div className="flex items-end gap-2 rounded-large border border-line bg-card p-2 max-sm:gap-1 focus-within:border-ink-muted">
         <input
           ref={fileInput}
@@ -125,7 +159,10 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
         <textarea
           ref={inputRef}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            dictation.cancel(); // Quem digita assume o texto.
+            setDraft(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           rows={1}
@@ -134,6 +171,17 @@ export function MessageComposer({ agent, initialDraft = "", inputRef, startsFocu
           className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent py-2 leading-5 outline-none placeholder:truncate placeholder:text-ink-muted"
         />
         {!isPhone() && <ModelPicker agent={agent} lastModel={lastModel} onChoose={(choice) => chooseModel.mutate(choice)} />}
+        {dictation.isAvailable && (
+          <button
+            type="button"
+            onClick={() => (dictation.isOn ? dictation.finish() : startDictation())}
+            aria-label={dictation.isOn ? "Stop dictation" : "Dictate"}
+            title={dictation.isOn ? "Stop dictation" : "Dictate"}
+            className={`grid size-9 shrink-0 place-items-center rounded-full ${dictation.isOn ? "bg-control text-ink ring-2 ring-ink ring-inset" : "text-ink-muted hover:text-ink"}`}
+          >
+            {dictation.isOn ? <AudioLines size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+          </button>
+        )}
         {isBusy && (
           <button
             type="button"

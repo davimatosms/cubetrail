@@ -375,6 +375,14 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 
 **Entrega entre agentes.** O cartão é montado na interface, a partir dos avisos com `linked_thread_id`. O servidor não guarda nada a mais.
 
+**Ditado por voz.** Só existe no app do Mac, a partir do macOS 26. A página pede pelo canal `dictation` (`useDictation.ts`), o app abre o ajudante "CubeTrail Dictation" (`desktop/macos/dictation/`), e o texto volta por um evento.
+
+- O ajudante é outro programa, porque todo comando de agente herda as permissões do CubeTrail. O microfone é só do ajudante.
+- Ele é instalado em `CubeTrail/dictation`, na pasta de dados. Dentro do pacote do app, o macOS o trataria como o próprio CubeTrail. A cópia só é trocada quando o código dele muda, para não perder a permissão.
+- Os dois conversam por um socket local, ao lado do ajudante, aberto para um ditado só, e cada um confere a assinatura do outro. Sem um Developer ID, ela prova só o nome: um comando fora do modo protegido poderia imitá-lo. No modo protegido, um comando não alcança o socket nem abre o ajudante.
+- O reconhecimento é do próprio Mac. Se faltar o idioma, o macOS baixa o modelo dele uma vez.
+- O ditado para com um clique, Esc, ao enviar, ao digitar, ao trocar de conversa ou de app. Três segundos depois de parar, o ajudante encerra mesmo que o macOS não responda.
+
 **A ilha em volta da câmera.** Só existe no app do Mac. `desktop/macos/island.swift` abre uma segunda janela, por cima de qualquer app, com a rota `/island` da mesma interface e da mesma sessão. A página decide o que mostrar e o tamanho. O Swift informa a largura da câmera, se o CubeTrail está à frente e se o mouse está em cima, e abre a conversa escolhida na janela principal.
 
 - A janela nunca recebe o teclado e tem o tamanho exato do desenho, para não cobrir cliques de outros apps.

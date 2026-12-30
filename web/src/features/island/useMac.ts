@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { DictationMessage } from "../conversation/useDictation";
 
 /** O que só o app do Mac sabe. Chega de `desktop/macos/island.swift`. */
 export interface MacState {
@@ -16,7 +17,12 @@ export type MacMessage = { ready: true } | { open: string } | { left: number; wi
 
 declare global {
   interface Window {
-    webkit?: { messageHandlers?: { island?: { postMessage: (message: MacMessage) => void } } };
+    webkit?: {
+      messageHandlers?: {
+        island?: { postMessage: (message: MacMessage) => void };
+        dictation?: { postMessage: (message: DictationMessage) => void };
+      };
+    };
   }
 }
 

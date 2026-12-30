@@ -205,6 +205,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** as imagens do site são paradas e só existem para personagens fixos. Com o 3D, o rosto mostra o estado, os olhos se mexem e qualquer cor ou acessório funciona.
 - **Custo:** o 3D agora é baixado do próprio app sempre que ele abre, e não só em algumas telas. Medido em um Mac, com desenho dobrado para tela Retina, cinco avatares em listas gastam em média 1,4 ms por quadro, a 15 quadros por segundo. Em 22 px, o rosto fica bem pequeno.
 
+### D-22 · Ditado por voz com um programa à parte
+
+- **Contexto:** falar é mais rápido que digitar um pedido longo. Uma prova no Mac mostrou que, com o microfone liberado para o CubeTrail, um comando de agente também conseguia ouvir.
+- **Escolha:** em 30/12/2026, o microfone ficou com um ajudante separado, o "CubeTrail Dictation" (V5-21). O texto entra no campo da mensagem, e só a pessoa envia.
+- **Motivo:** com o ajudante ouvindo, o comando do agente recebeu só silêncio. O reconhecimento é o do próprio Mac: sem custo, sem tokens e sem o áudio sair do computador.
+- **Custo:** só funciona a partir do macOS 26. O reconhecimento antigo, que existe desde antes, perdeu partes das frases gravadas para o teste, e o novo não. Nos Macs mais antigos, o microfone não aparece.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

@@ -78,6 +78,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var serverPort: Int?
     private var statusItem: NSStatusItem!
     private var island: Island?
+    private var dictation: DictationBridge?
     private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -156,6 +157,11 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.underPageBackgroundColor = .black
+        if DictationBridge.isAvailable {
+            let bridge = DictationBridge(webView: webView, isFromApp: { [weak self] in $0.host == "127.0.0.1" && $0.port == self?.serverPort })
+            configuration.userContentController.add(bridge, name: "dictation")
+            dictation = bridge
+        }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "CubeTrail"
         window.appearance = NSAppearance(named: .darkAqua)
@@ -196,6 +202,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if let address = action.request.url { openInBrowser(address) }
         return nil
     }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { dictation?.cancel() }
 
     /// The first page signs this app in, and only then can the island open its own.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

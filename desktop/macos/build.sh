@@ -16,18 +16,41 @@ for arch in arm64 amd64; do
   CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$work/ade-$arch" ./cmd/ade &
 done
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos$minimum" -o "$work/window-$arch" desktop/macos/main.swift desktop/macos/island.swift &
+  swiftc -O -target "$arch-apple-macos$minimum" -o "$work/window-$arch" desktop/macos/{main,island,dictation,peer}.swift &
+  swiftc -O -target "$arch-apple-macos$minimum" -o "$work/dictation-$arch" desktop/macos/dictation/main.swift desktop/macos/peer.swift &
 done
 for job in $(jobs -p); do wait "$job"; done
 lipo -create "$work"/ade-* -output "$app/Contents/Helpers/ade"
 lipo -create "$work"/window-* -output "$app/Contents/MacOS/CubeTrail"
+dictation="$app/Contents/Helpers/CubeTrail Dictation.app"
+mkdir -p "$dictation/Contents/MacOS" "$dictation/Contents/Resources"
+lipo -create "$work"/dictation-* -output "$dictation/Contents/MacOS/dictation"
 
 for size in 16 32 128 256 512; do
   sips -z $size $size design/marca/cubetrail-icone.png --out "$work/icon.iconset/icon_${size}x$size.png" >/dev/null
   sips -z $((size * 2)) $((size * 2)) design/marca/cubetrail-icone.png --out "$work/icon.iconset/icon_${size}x$size@2x.png" >/dev/null
 done
 iconutil -c icns "$work/icon.iconset" -o "$app/Contents/Resources/CubeTrail.icns"
+cp "$app/Contents/Resources/CubeTrail.icns" "$dictation/Contents/Resources/"
 cp LICENSE "$app/Contents/Resources/"
+# The app installs the helper again only when this changes, because a new copy loses the permission of the microphone.
+source=$(cat desktop/macos/dictation/main.swift desktop/macos/peer.swift | shasum -a 256 | cut -c1-16)
+cat > "$dictation/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>io.github.davimatosms.cubetrail.dictation</string>
+  <key>CFBundleName</key><string>CubeTrail Dictation</string>
+  <key>CFBundleExecutable</key><string>dictation</string>
+  <key>CFBundleIconFile</key><string>CubeTrail</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CubeTrailSource</key><string>$source</string>
+  <key>LSMinimumSystemVersion</key><string>$minimum</string>
+  <key>LSUIElement</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>CubeTrail turns what you say into text in the message field. The audio is not saved and does not leave this Mac.</string>
+</dict></plist>
+PLIST
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -52,6 +75,8 @@ PLIST
 identity=${SIGN_IDENTITY:--}
 options=(--force --sign "$identity")
 [ "$identity" = "-" ] || options+=(--options runtime --timestamp)
+# shortcut: the hardened runtime also needs the audio-input entitlement here, add it with the first Developer ID.
+codesign "${options[@]}" "$dictation"
 codesign "${options[@]}" "$app/Contents/Helpers/ade"
 codesign "${options[@]}" "$app"
 codesign --verify --strict --deep "$app"
