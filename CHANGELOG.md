@@ -2,7 +2,7 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
-## Next version
+## 0.1.13 (December 30, 2026)
 
 - Export context also hides passwords and keys written in a sentence or in a table row, such as "the password is ...". It cannot recognize every key, so read the text before you share it.
 - Agents with a folder of their own can use newer versions of Git, such as 2.56, in protected mode.

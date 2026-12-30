@@ -8,17 +8,17 @@ O que foi feito, com quais tecnologias e por quê. Para quem está vendo o proje
 
 ## 1. O projeto em números
 
-Contagem de 28/12/2026, no commit `4fc099a`.
+Contagem de 30/12/2026, no commit `fc7015f`.
 
 | Medida | Valor |
 |---|---|
-| Período | 22 a 28/12/2026 |
-| Commits | 213 |
-| Código Go, sem testes | 24.889 linhas |
-| Testes em Go | 12.853 linhas, 361 funções de teste |
-| Interface em TypeScript, sem testes | 12.575 linhas |
-| Testes da interface | 197 |
-| Versão publicada | 0.1.12 |
+| Período | 22 a 30/12/2026 |
+| Commits | 233 |
+| Código Go, sem testes | 25.097 linhas |
+| Testes em Go | 13.302 linhas, 373 funções de teste |
+| Interface em TypeScript, sem testes | 12.611 linhas |
+| Testes da interface | 200 |
+| Versão publicada | 0.1.13 |
 
 O código foi escrito com agentes de IA. O dono do projeto definiu o produto, aprovou os planos e o design e autorizou cada publicação.
 
@@ -34,7 +34,7 @@ Linhas e commits mostram tamanho, não qualidade. O que sustenta a qualidade sã
 | 25/12 | Aplicativo e instalador | Instalador `.dmg` com visual próprio e site na Vercel |
 | 26/12 | V3 | Pinguim com estados, acampamento em 3D, telas vazias, ilha em volta da câmera e escala visual única. Plano em [PLANO-DESIGN.md](PLANO-DESIGN.md) |
 | 26 e 27/12 | V4 | Economia de tokens, permissão total, retomada entre agentes e seletor de modelo |
-| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versões 0.1.11 e 0.1.12 em 28/12, a última com exportar o contexto pelo app |
+| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versões 0.1.11 e 0.1.12 em 28/12, a última com exportar o contexto pelo app. Versão 0.1.13 em 30/12, com teclado no app do Mac, leitura de páginas e comandos em segundo plano |
 
 Dois itens da V2 continuam abertos: aplicativo assinado (V2-31) e Windows e Linux (V2-36). O detalhe de cada item está no [quadro](https://github.com/users/davimatosms/projects/3).
 
