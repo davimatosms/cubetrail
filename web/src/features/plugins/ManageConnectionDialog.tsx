@@ -3,7 +3,7 @@ import { useDisconnectApp, useRefreshConnection, useSetConnectionAgents, useStar
 import { useAgents } from "../../api/conversations";
 import type { Connection } from "../../domain/connection";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { Dialog } from "../../shared/ui/Dialog";
@@ -48,7 +48,7 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
         <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-card px-4">
           {agents.map((agent) => (
             <li key={agent.id} className="flex items-center gap-3 py-2.5">
-              <Mascot agent={agent} size={28} />
+              <AgentAvatar agent={agent} size={28} />
               <span className="min-w-0 flex-1 truncate">{agent.name}</span>
               <Switch
                 label={agent.name}

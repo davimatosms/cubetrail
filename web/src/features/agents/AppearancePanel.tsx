@@ -1,5 +1,5 @@
 import { AGENT_ACCESSORIES, AGENT_COLORS, type AgentAccessory, type AgentColor } from "../../domain/agent";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { MASCOT_COLORS } from "../../shared/mascot/mascotArtwork";
 import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
 import type { AgentDraft } from "./agentDraft";
@@ -30,9 +30,9 @@ export function AppearancePanel({ draft, onChange }: AppearancePanelProps) {
         <legend className="font-medium">Accessory</legend>
         <div className="mt-4 flex flex-wrap gap-3">
           {AGENT_ACCESSORIES.map((accessory) => (
-            <label key={accessory} title={ACCESSORY_NAMES[accessory]} className="cursor-pointer rounded-card p-1 has-checked:ring-2 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus">
+            <label key={accessory} title={ACCESSORY_NAMES[accessory]} className="cursor-pointer rounded-full p-1 has-checked:ring-2 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus">
               <input type="radio" name="accessory" aria-label={ACCESSORY_NAMES[accessory]} checked={draft.accessory === accessory} onChange={() => onChange({ accessory })} className="sr-only" />
-              <Mascot agent={{ color: draft.color, accessory }} size={52} />
+              <AgentAvatar agent={{ color: draft.color, accessory }} size={52} />
             </label>
           ))}
         </div>

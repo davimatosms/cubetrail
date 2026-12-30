@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AgentTemplate } from "../../api/agentTemplates";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 
 interface TemplateGridProps {
   templates: AgentTemplate[];
@@ -15,11 +15,11 @@ export function TemplateGrid({ templates, selected, onSelect }: TemplateGridProp
     <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5">
       {templates.map((template) => (
         <TemplateCard key={template.id} name={template.name} role={template.role} isSelected={selected?.id === template.id} onClick={() => onSelect(template)}>
-          <Mascot agent={template} size={96} />
+          <AgentAvatar agent={template} size={96} />
         </TemplateCard>
       ))}
       <TemplateCard name="From scratch" role="Choose the name, the look and what it does" isSelected={selected === null} onClick={() => onSelect(null)}>
-        <span className="flex size-24 items-center justify-center rounded-icon border border-line bg-bubble">
+        <span className="flex size-24 items-center justify-center rounded-full border border-line bg-bubble">
           <Plus size={32} aria-hidden="true" />
         </span>
       </TemplateCard>

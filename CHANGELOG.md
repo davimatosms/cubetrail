@@ -2,6 +2,10 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
+## Next version
+
+- Every agent now has a round 3D portrait, like the ones on the site, in the list, conversations, Activity and the strip around the camera. The face shows what the agent is doing, and the eyes move. With Reduce motion on, it stays still.
+
 ## 0.1.13 (December 30, 2026)
 
 - Export context also hides passwords and keys written in a sentence or in a table row, such as "the password is ...". It cannot recognize every key, so read the text before you share it.

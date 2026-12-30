@@ -68,6 +68,7 @@ function prepara(agora, dados) {
       return agora;
     }
   };
+  Object.defineProperty(window, "devicePixelRatio", { value: 2 }); // avatares nítidos na cópia
   window.semResposta = [];
   window.fetch = async (caminho, { method = "GET" } = {}) => {
     const rota = new URL(caminho, location.origin).pathname.replace("/api", "");
@@ -256,8 +257,17 @@ const ACOES = {
   menu: (agente) => `(() => { const alvo = [...document.querySelectorAll("nav button, nav summary")].find((e) => (e.getAttribute("aria-label") ?? "").includes(${JSON.stringify(agente)})); if (!alvo) throw Error("sem menu"); alvo.focus(); alvo.click(); })()`,
 };
 
+/** Os avatares são pequenos e redondos: usa o próprio desenho, recortado em círculo. */
+const AVATARES = `Promise.all([...document.querySelectorAll(".agent-avatar canvas")].map(async (c) => {
+  const lado = c.width, r = Object.assign(document.createElement("canvas"), { width: lado, height: lado }), g = r.getContext("2d");
+  g.arc(lado / 2, lado / 2, lado / 2, 0, 7); g.clip(); g.drawImage(c, 0, 0);
+  const foto = Object.assign(new Image(), { alt: "avatar", src: r.toDataURL("image/png") });
+  await foto.decode(); foto.style.cssText = c.style.cssText; c.replaceWith(foto);
+}))`;
+
 /** Troca cada desenho 3D por uma foto dele, com o fundo e as sombras que o CSS põe em volta. */
 async function copia3d(manda, js) {
+  await js(AVATARES);
   const total = await js(`(() => { window.quadros = [...document.querySelectorAll("canvas")].map((c) => c.closest(".overflow-hidden.bg-linear-to-b") ?? c); return quadros.length; })()`);
   for (let i = 0; i < total; i++) {
     const clip = await js(`(() => { const q = quadros[${i}], b = q.getBoundingClientRect(); q.querySelectorAll("ul").forEach((e) => (e.style.visibility = "hidden")); return { x: b.left, y: b.top, width: b.width, height: b.height, scale: 2 }; })()`);

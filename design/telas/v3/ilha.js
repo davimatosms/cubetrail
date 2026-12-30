@@ -3,7 +3,7 @@ const RECORTE = 180;
 const formaDaIlha = (l, a, r) => `<svg width="${l + 16}" height="${a}" viewBox="0 0 ${l + 16} ${a}" style="position:absolute;left:-8px;top:0;display:block" aria-hidden="true"><path d="M0 0H${l + 16}Q${l + 8} 0 ${l + 8} 8V${a - r}Q${l + 8} ${a} ${l + 8 - r} ${a}H${8 + r}Q8 ${a} 8 ${a - r}V8Q8 0 0 0Z" fill="#000"/></svg>`;
 const pontos = `<svg class="pontos" width="20" height="8" viewBox="0 0 20 8" aria-hidden="true"><circle cx="3" cy="4" r="2.5" fill="#fff"/><circle cx="10" cy="4" r="2.5" fill="#bbb"/><circle cx="17" cy="4" r="2.5" fill="#777"/></svg>`;
 const visto = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5L6.5 12.5L13.5 4" fill="none" stroke="#5fe0b0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const linhaDaIlha = (a, texto, cor = "#a1a1a1", fim = "") => `<div style="display:flex;align-items:center;gap:12px;padding:7px 0">${pinguim(a, a.state, 34)}<div style="flex:1;min-width:0"><p style="margin:0;font-weight:600;font-size:14px;line-height:18px;color:#fff">${a.name}</p><p style="margin:0;font-size:13px;line-height:17px;color:${cor}">${texto}</p></div>${fim}</div>`;
+const linhaDaIlha = (a, texto, cor = "#a1a1a1", fim = "") => `<div style="display:flex;align-items:center;gap:12px;padding:7px 0">${avatar(a, a.state, 34)}<div style="flex:1;min-width:0"><p style="margin:0;font-weight:600;font-size:14px;line-height:18px;color:#fff">${a.name}</p><p style="margin:0;font-size:13px;line-height:17px;color:${cor}">${texto}</p></div>${fim}</div>`;
 
 const ILHA = {
   thinking: { agentes: ["coder"], direita: [pontos, "Thinking"] },
@@ -15,7 +15,7 @@ const ILHA = {
 /** Fechada: o rosto à esquerda da câmera e o que ele faz à direita. */
 function ilhaFechada(tipo) {
   const { agentes, direita } = ILHA[tipo], esq = 44 + (agentes.length - 1) * 18, dir = 106, l = esq + RECORTE + dir;
-  const rostos = agentes.map((id, i) => `<span style="position:absolute;left:${10 + i * 18}px;top:4px">${pinguim(EQUIPE[id], tipo === "team" ? ["working", "thinking", "working"][i] : tipo === "kept" ? "waiting" : tipo, 24)}</span>`).reverse().join("");
+  const rostos = agentes.map((id, i) => `<span style="position:absolute;left:${10 + i * 18}px;top:4px">${avatar(EQUIPE[id], tipo === "team" ? ["working", "thinking", "working"][i] : tipo === "kept" ? "waiting" : tipo, 24)}</span>`).reverse().join("");
   return `<div class="ilha" style="position:absolute;left:calc(50% - ${esq + RECORTE / 2}px);top:0;width:${l}px;height:32px">${formaDaIlha(l, 32, 12)}${rostos}<span style="position:absolute;right:12px;top:0;height:32px;display:flex;align-items:center;gap:7px;color:#fff;font-size:12px;font-weight:600">${direita[0]}<span>${direita[1]}</span></span></div>`;
 }
 const botao = (t, claro, tecla) => `<div style="flex:1;border-radius:18px;padding:8px 0;text-align:center;font-size:14px;font-weight:600;background:${claro ? "#f2f2f2" : "#2b2b2b"};color:${claro ? "#111" : "#f2f2f2"}">${t}${tecla ? `<span style="margin-left:9px;font-size:12px;font-weight:500;color:${claro ? "#555" : "#a1a1a1"}">${tecla}</span>` : ""}</div>`;

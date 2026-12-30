@@ -198,6 +198,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** o título diz ao agente em que página ele está, e a maioria não repete o que foi digitado.
 - **Custo:** uma página pode copiar o texto para o título ou para outra parte dela, e isso o app não reconhece. O `CHANGELOG.md` avisa.
 
+### D-21 · O avatar do app em 3D
+
+- **Contexto:** o site mostrava os pinguins em 3D, de perto e em círculo. No app, o avatar era um desenho plano em um quadrado, e os dois não pareciam o mesmo produto.
+- **Escolha:** em 30/12/2026, todo avatar do app passou a ser o pinguim 3D em close, em círculo (V5-25). As telas do FigCraft foram refeitas a partir do app.
+- **Motivo:** as imagens do site são paradas e só existem para personagens fixos. Com o 3D, o rosto mostra o estado, os olhos se mexem e qualquer cor ou acessório funciona.
+- **Custo:** o 3D agora é baixado do próprio app sempre que ele abre, e não só em algumas telas. Medido em um Mac, com desenho dobrado para tela Retina, cinco avatares em listas gastam em média 1,4 ms por quadro, a 15 quadros por segundo. Em 22 px, o rosto fica bem pequeno.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

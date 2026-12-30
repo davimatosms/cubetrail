@@ -47,8 +47,8 @@ const POSES: Record<AgentState, Pose> = {
 
 export interface Penguin {
   root: THREE.Group;
-  /** Desenha o instante `time`, em segundos. `elapsed` infinito vai direto para a pose. */
-  animate: (time: number, elapsed: number) => void;
+  /** Desenha o instante `time`, em segundos. `elapsed` infinito vai direto para a pose. Devolve falso quando nada mudou, o que só acontece com um pinguim calmo. */
+  animate: (time: number, elapsed: number) => boolean;
   /** A pose muda aos poucos nos próximos instantes desenhados. */
   setState: (state: AgentState) => void;
   /** De -1 a 1 em cada eixo. Sem valor, volta a olhar para onde a pose manda. */
@@ -60,7 +60,8 @@ export interface Gaze {
   y: number;
 }
 
-export function createPenguin({ color, accessory }: Pick<Agent, "color" | "accessory">, initialState: AgentState): Penguin {
+/** Calmo, só os olhos se mexem. */
+export function createPenguin({ color, accessory }: Pick<Agent, "color" | "accessory">, initialState: AgentState, isCalm = false): Penguin {
   const colors = COLORS[color];
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -92,21 +93,27 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
   let gaze: Gaze | undefined;
   // Dois pinguins juntos não podem piscar ao mesmo tempo.
   const phase = Math.random() * 6;
+  let wasBlinking = false;
 
-  function animate(time: number, elapsed: number) {
+  function animate(time: number, elapsed: number): boolean {
     const t = time + phase;
     const pose = POSES[state];
     changedAt ??= time;
     const age = time - changedAt;
     const step = 1 - Math.exp(-elapsed * 9);
     const target: Partial<typeof now> = gaze ? { ...pose, lookX: gaze.x * 1.2, lookY: gaze.y * 1.2, turn: gaze.x * 0.4 } : { ...pose, lookX: findLookX(state, pose.lookX ?? 0, t) };
-    for (const key of Object.keys(now) as (keyof typeof now)[]) now[key] += ((target[key] ?? 0) - now[key]) * step;
+    let change = 0;
+    for (const key of Object.keys(now) as (keyof typeof now)[]) {
+      const move = ((target[key] ?? 0) - now[key]) * step;
+      now[key] += move;
+      change += Math.abs(move);
+    }
 
-    const hop = state === "done" && age < 1.5 ? Math.abs(sin((age / 0.5) * PI)) * 0.55 * (1 - age / 1.7) : 0;
-    const headShake = state === "error" && age < 0.8 ? sin(age * 24) * 0.16 * (1 - age / 0.8) : 0;
-    const breath = sin(t * 1.9) * 0.012;
+    const hop = !isCalm && state === "done" && age < 1.5 ? Math.abs(sin((age / 0.5) * PI)) * 0.55 * (1 - age / 1.7) : 0;
+    const headShake = !isCalm && state === "error" && age < 0.8 ? sin(age * 24) * 0.16 * (1 - age / 0.8) : 0;
+    const breath = isCalm ? 0 : sin(t * 1.9) * 0.012;
     const stretch = hop * 0.05;
-    const sway = state === "waiting" ? sin(t * 1.6) * 0.035 : state === "working" ? sin(t * 2.6) * 0.012 : 0;
+    const sway = isCalm ? 0 : state === "waiting" ? sin(t * 1.6) * 0.035 : state === "working" ? sin(t * 2.6) * 0.012 : 0;
     body.position.y = BODY_Y + hop - now.sadness * 0.06;
     body.scale.set(1 - breath * 0.5 - stretch, 1 + breath + stretch, 1 - breath * 0.5 - stretch);
     body.rotation.set(now.lean, headShake + now.turn, now.tilt + sway);
@@ -124,20 +131,26 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
     beak.openTo(now.beakOpen);
 
     for (const { side, wing, hand } of wings) {
-      hand.lerp(findHandTarget(state, side < 0 ? pose.left : pose.right, side, t), step);
+      const [x, y, z] = side < 0 ? pose.left : pose.right;
+      const before = hand.clone();
+      hand.lerp(isCalm ? new THREE.Vector3(x * side, y, z) : findHandTarget(state, [x, y, z], side, t), step);
+      change += hand.distanceTo(before);
       placeWing(wing, side, hand);
     }
     showAt(laptop, now.laptop);
     showAt(mug, now.mug);
     mug.position.y = wings.reduce((sum, { hand }) => sum + hand.y, 0) / wings.length + 0.06;
     showAt(cloud, now.thought);
-    cloud.position.y = sin(t * 1.4) * 0.05;
+    cloud.position.y = isCalm ? 0 : sin(t * 1.4) * 0.05;
     stars.forEach(({ star, size }, i) => {
-      const glow = size * now.joy * (0.75 + 0.35 * sin(t * 5 + i * 1.7));
+      const glow = size * now.joy * (isCalm ? 1 : 0.75 + 0.35 * sin(t * 5 + i * 1.7));
       star.visible = now.joy > 0.1;
       star.scale.set(glow, glow * 1.5, glow * 0.5);
-      star.rotation.y = t * 1.5;
+      star.rotation.y = isCalm ? 0 : t * 1.5;
     });
+    const hasChanged = !isCalm || change > 0.004 || isBlinking !== wasBlinking;
+    wasBlinking = isBlinking;
+    return hasChanged;
   }
 
   return {
@@ -188,8 +201,12 @@ function showAt(object: THREE.Object3D, amount: number) {
   object.scale.setScalar(Math.max(0.01, amount));
 }
 
-/** Pinta o rosto e a barriga ponto a ponto, para a borda ficar macia e sem emenda. */
-function createSkin(color: string): THREE.MeshPhysicalMaterial {
+const skins = new Map<string, THREE.CanvasTexture>();
+
+/** Pinta o rosto e a barriga ponto a ponto, para a borda ficar macia e sem emenda. Demora, então cada cor é pintada uma vez. */
+function paintSkin(color: string): THREE.CanvasTexture {
+  const known = skins.get(color);
+  if (known) return known;
   const width = 1024;
   const height = 512;
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
@@ -219,6 +236,12 @@ function createSkin(color: string): THREE.MeshPhysicalMaterial {
     }
   context.putImageData(image, 0, 0);
   const map = Object.assign(new THREE.CanvasTexture(canvas), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+  skins.set(color, map);
+  return map;
+}
+
+function createSkin(color: string): THREE.MeshPhysicalMaterial {
+  const map = paintSkin(color);
   return new THREE.MeshPhysicalMaterial({
     map,
     emissiveMap: map,

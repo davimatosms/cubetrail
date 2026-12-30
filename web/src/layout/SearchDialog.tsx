@@ -8,7 +8,7 @@ import { buildResults, type SearchResult } from "../domain/search";
 import { buildAgentPath, buildMessagePath, buildThreadPath } from "../routes";
 import { EmptyScene } from "../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../shared/feedback/Notice";
-import { Mascot } from "../shared/mascot/Mascot";
+import { AgentAvatar } from "../shared/penguin3d/AgentAvatar";
 import { formatDay } from "../shared/time/formatActivityTime";
 import { DialogFrame } from "../shared/ui/Dialog";
 import { SHORTCUTS } from "../shared/shortcuts";
@@ -99,7 +99,7 @@ export function SearchDialog({ agents, onClose }: { agents: Agent[]; onClose: ()
                 onClick={() => open(result)}
                 className={`flex cursor-pointer items-center gap-3.5 rounded-field px-3 py-2.5 ${result === active ? "bg-selected" : ""}`}
               >
-                <Mascot agent={result.agent} size={36} />
+                <AgentAvatar agent={result.agent} size={36} />
                 <ResultText result={result} />
               </div>
             </Fragment>

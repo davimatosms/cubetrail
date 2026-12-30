@@ -1,6 +1,6 @@
 import type { Agent } from "../../domain/agent";
 import type { ReportPage } from "../../domain/page";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { formatMoment } from "../../shared/time/formatActivityTime";
 
 interface PagesSectionProps {
@@ -27,7 +27,7 @@ export function PagesSection({ pages, agents, openedId, onOpen }: PagesSectionPr
                 onClick={() => onOpen(page.id)}
                 className={`flex w-full items-center gap-4 rounded-card border bg-card p-4 text-left hover:brightness-125 ${page.id === openedId ? "border-ink-muted" : "border-line"}`}
               >
-                {agent && <Mascot agent={agent} size={32} />}
+                {agent && <AgentAvatar agent={agent} size={32} />}
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{page.title}</span>
                   <span className="block text-detail text-ink-muted">{[agent?.name, `updated ${formatMoment(new Date(page.updated_at), new Date())}`].filter(Boolean).join(", ")}</span>

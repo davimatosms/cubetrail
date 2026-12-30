@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useThreads } from "../../api/conversations";
 import type { Agent } from "../../domain/agent";
 import { buildThreadPath } from "../../routes";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { MarkdownText } from "./MarkdownText";
 
 interface DelegatedTaskProps {
@@ -28,7 +28,7 @@ export function DelegatedTask({ author, text, originThreadId }: DelegatedTaskPro
             <MarkdownText text={text} />
           </div>
         </div>
-        {author && <Mascot agent={author} size={36} />}
+        {author && <AgentAvatar agent={author} size={36} />}
       </div>
     </>
   );

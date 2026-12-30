@@ -9,7 +9,7 @@ import { describeAttachment, isImage, type CreatedFile } from "../../domain/atta
 import { buildNewThreadPath, buildThreadPath } from "../../routes";
 import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { formatMoment } from "../../shared/time/formatActivityTime";
 import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
@@ -107,7 +107,7 @@ function LibraryCard({ file, agent, isOpen, onOpen }: LibraryCardProps) {
         </span>
       </button>
       <p className="mt-3 flex items-center gap-2 text-detail text-ink-muted">
-        {agent && <Mascot agent={agent} size={22} />}
+        {agent && <AgentAvatar agent={agent} size={22} />}
         <span className="min-w-0 flex-1 truncate">{[agent?.name, formatMoment(new Date(file.created_at), new Date())].filter(Boolean).join(", ")}</span>
         <Link to={buildThreadPath(file.owner_id, file.thread_id)} className="shrink-0 underline underline-offset-2 hover:text-ink">
           Conversation

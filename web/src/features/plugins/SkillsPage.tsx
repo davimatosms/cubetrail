@@ -3,7 +3,7 @@ import { useAgents } from "../../api/conversations";
 import { useSkills } from "../../api/skills";
 import type { Skill } from "../../domain/skill";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { Button } from "../../shared/ui/Button";
 import { Dialog } from "../../shared/ui/Dialog";
 import { Page } from "../../shared/ui/Page";
@@ -77,7 +77,7 @@ function SkillList({ title, skills, empty, onOpen }: SkillListProps) {
                   {users.length === 0 && "Off for everyone"}
                   {users.map((agent) => (
                     <span key={agent.id} role="img" aria-label={agent.name} title={agent.name}>
-                      <Mascot agent={agent} size={26} />
+                      <AgentAvatar agent={agent} size={26} />
                     </span>
                   ))}
                 </span>

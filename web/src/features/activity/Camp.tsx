@@ -8,7 +8,7 @@ import { chooseCampTeam } from "../../domain/camp";
 import { findThreadsOfAgent, type Thread } from "../../domain/conversation";
 import { WORK_DESCRIPTIONS } from "../../domain/toolActivity";
 import { buildAgentPath, buildThreadPath } from "../../routes";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import type { CampSpot } from "../../shared/penguin3d/camp";
 import { CampFrame } from "../../shared/penguin3d/CampFrame";
 import { useCampScene } from "../../shared/penguin3d/useCampScene";
@@ -73,7 +73,7 @@ function CampPlace({ agent, latestThread, waitingThread, isFlat, isSmall, spot, 
         style={isFlat ? undefined : place}
         className={`flex flex-col items-center justify-end rounded-card text-center text-label leading-4 text-white hover:bg-white/8 ${isFlat ? "w-28 gap-1 p-2" : `absolute -translate-x-1/2 ${place ? "" : "opacity-0"}`}`}
       >
-        {isFlat && <Mascot agent={agent} size={64} state={state} isCalm />}
+        {isFlat && <AgentAvatar agent={agent} size={64} state={state} isCalm />}
         <span className={`max-w-full truncate px-0.5 ${isSmall ? "text-label" : "text-detail"} font-semibold text-shadow-scene`}>{agent.name}</span>
         <span className={`max-w-full truncate rounded-small px-1 ${isSmall ? "text-label" : ""} ${state === "waiting" ? "bg-attention font-semibold text-canvas" : "text-shadow-scene"}`}>{work ? WORK_DESCRIPTIONS[work] : STATE_DESCRIPTIONS[state]}</span>
       </Link>

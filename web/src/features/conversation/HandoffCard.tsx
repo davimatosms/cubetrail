@@ -4,7 +4,7 @@ import { useAgentState } from "../../api/useAgentState";
 import type { Agent } from "../../domain/agent";
 import { describeHandoff, findHandoffSteps, type Handoff, type HandoffStep } from "../../domain/handoff";
 import { buildThreadPath } from "../../routes";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import "./handoff.css";
 
 const DOTS: Record<HandoffStep, string> = { done: "bg-success", current: "bg-news", ahead: "bg-line" };
@@ -34,11 +34,11 @@ export function HandoffCard({ handoff, agents, fallback }: HandoffCardProps) {
       <div className="flex items-center gap-3.5">
         {author && (
           <>
-            <Mascot agent={author} size={48} state="idle" isCalm />
+            <AgentAvatar agent={author} size={48} state="idle" isCalm />
             <HandoffArrow status={handoff.status} isMoving={isRunning && thread.busy && !isWaitingForUser} />
           </>
         )}
-        <Mascot agent={colleague} size={48} state={colleagueState} isCalm />
+        <AgentAvatar agent={colleague} size={48} state={colleagueState} isCalm />
         <div className="min-w-0 flex-1">
           <h2 className={`font-semibold wrap-anywhere ${isRunning && isWaitingForUser ? "text-attention" : ""}`}>{title}</h2>
           {!handoff.isFollowUp && <p className="mt-0.5 line-clamp-2 text-detail text-ink-muted wrap-anywhere">{thread.title}</p>}

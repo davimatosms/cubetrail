@@ -57,7 +57,7 @@ it("mostra na lista e na conversa o que o agente faz, do pedido ao fim", async (
     .on("GET /api/threads/t1/approvals", { approvals: [] });
   renderApp(server, "/agents/coder");
   await screen.findByRole("status");
-  const states = () => [...document.querySelectorAll(".mascot[data-state]")].map((mascot) => mascot.getAttribute("data-state"));
+  const states = () => [...document.querySelectorAll(":is(.mascot, .agent-avatar)[data-state]")].map((mascot) => mascot.getAttribute("data-state"));
   await waitFor(() => expect(states()).toEqual(["idle", "idle"]));
 
   thread = { ...thread, busy: true };
@@ -91,7 +91,7 @@ it("não comemora um trabalho que falhou ou que a pessoa parou", async () => {
   let thread = buildThread("t1", "coder", { busy: true });
   const server = new FakeServer().on("GET /api/agents", { agents: [buildAgent("coder", "Coder")] }).on("GET /api/threads", () => ({ threads: [thread] }));
   renderApp(server, "/settings");
-  const state = () => document.querySelector(".mascot[data-state]")?.getAttribute("data-state");
+  const state = () => document.querySelector(":is(.mascot, .agent-avatar)[data-state]")?.getAttribute("data-state");
   await waitFor(() => expect(state()).toBe("working"));
 
   server.emit("message.created", "t1", buildMessage({ content: "Pela metade", status: "stopped" }));

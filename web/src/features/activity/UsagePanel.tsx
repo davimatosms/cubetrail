@@ -3,7 +3,7 @@ import { useUsage } from "../../api/activity";
 import { useAgents } from "../../api/conversations";
 import type { UsageOrigin, UsagePeriod, UsageReport } from "../../domain/usage";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 
 const PERIODS: { days: UsagePeriod; label: string }[] = [
   { days: 1, label: "Today" },
@@ -72,7 +72,7 @@ function UsageDetails({ usage: { total, agents: spentByAgent, models, origins } 
             .toSorted((first, second) => second.tokens - first.tokens)
             .map(({ agent, tokens }) => (
               <li key={agent.id} className="flex items-center gap-3.5">
-                <Mascot agent={agent} size={34} />
+                <AgentAvatar agent={agent} size={34} />
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-3">
                     <span className="truncate font-medium">{agent.name}</span>

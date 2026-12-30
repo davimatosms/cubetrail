@@ -10,10 +10,8 @@ import { canAnswerOnIsland, type IslandEntry } from "../../domain/island";
 import { WORK_DESCRIPTIONS, type WorkKind } from "../../domain/toolActivity";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
-import { MASCOT_COLORS } from "../../shared/mascot/mascotArtwork";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { WorkBadge } from "../../shared/mascot/WorkBadge";
-import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
 import { Button } from "../../shared/ui/Button";
 import { MIN_READING_MS } from "../approvals/useDecisionShortcuts";
 import { tellMac } from "./useMac";
@@ -65,7 +63,7 @@ function StripFace({ entry, left, order }: { entry: IslandEntry; left: number; o
   const { state } = useEntryState(entry);
   return (
     <span className="absolute inset-y-0 flex items-center" style={{ left, zIndex: order }}>
-      <Mascot agent={entry.agent} size={24} state={state} isCalm />
+      <AgentAvatar agent={entry.agent} size={24} state={state} isCalm />
     </span>
   );
 }
@@ -100,7 +98,7 @@ function ListRow({ entry }: { entry: IslandEntry }) {
   const { state, work, text } = useEntryState(entry);
   return (
     <button type="button" onClick={() => openConversation(entry)} className="flex w-full items-center gap-3 rounded-field py-2 text-left hover:brightness-125">
-      <Mascot agent={entry.agent} size={34} state={state} isCalm />
+      <AgentAvatar agent={entry.agent} size={34} state={state} isCalm />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-body font-semibold">{entry.agent.name}</span>
         <span className={`block truncate text-detail ${state === "waiting" ? "text-attention" : "text-ink-muted"}`}>{(entry.hasFinished && findAnswer(entry)) || text}</span>
@@ -186,14 +184,9 @@ export function RequestView({ entry, approval }: { entry: IslandEntry; approval:
 }
 
 function WithFace({ agent, state, children }: { agent: Agent; state: AgentState; children: ReactNode }) {
-  const { light, dark } = MASCOT_COLORS[agent.color];
   return (
     <div className="flex items-center gap-4">
-      <div aria-hidden="true" className="relative size-19 shrink-0 overflow-hidden rounded-panel" style={{ background: `linear-gradient(160deg, ${light}, ${dark})` }}>
-        <div className="absolute -top-7 left-1/2 -translate-x-1/2">
-          <Penguin3D agent={agent} state={state} height={150} />
-        </div>
-      </div>
+      <AgentAvatar agent={agent} size={76} state={state} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );

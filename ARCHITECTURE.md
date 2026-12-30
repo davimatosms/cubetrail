@@ -357,11 +357,13 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 
 **Estado do agente.** `web/src/domain/agentState.ts` decide um de seis estados: esperando, com problema, trabalhando, pensando, terminou ou descansando. Todas as telas usam o mesmo, então a lista, a conversa e o acampamento não se contradizem.
 
-**Dois desenhos.** O `Mascot` é plano, em SVG, e serve para tamanhos pequenos. O 3D fica em `web/src/shared/penguin3d/` e aparece só onde o pinguim é visto de corpo inteiro: conversa nova, primeiro uso, criar e editar agente, telas vazias e o acampamento de Activity.
+**Um personagem em 3D.** Fica em `web/src/shared/penguin3d/` e aparece de duas formas. O `AgentAvatar` é o rosto em círculo, usado em todo lugar que mostra um agente. O `Penguin3D` é o corpo inteiro: conversa nova, primeiro uso, criar e editar agente e telas vazias. O acampamento de Activity usa o mesmo personagem.
 
-- Usa `three`, baixado do próprio app só quando uma dessas telas abre.
+- Usa `three`, baixado do próprio app depois que a interface abre. Até lá, o avatar é um círculo na cor do agente.
+- Todos os avatares dividem um só desenho 3D (`avatar.ts`), porque o navegador limita quantos podem ficar abertos. A serra vira uma imagem por cor, e os avatares parados iguais dividem a mesma imagem.
+- Nas listas, o avatar só mexe os olhos e só é redesenhado quando algo muda.
 - Desenha até 30 quadros por segundo e para quando sai da tela. O acampamento cai para 15 quando todos descansam.
-- Sem WebGL, o `Mascot` entra no lugar.
+- Sem WebGL, o `Mascot`, um desenho plano em SVG, entra no lugar.
 - É decorativo e fica escondido do leitor de tela. O nome e o estado estão sempre em texto.
 - O acampamento mostra até 12 agentes. Quem espera a pessoa tem prioridade.
 

@@ -4,7 +4,7 @@ import type { Attachment } from "../../domain/attachment";
 import type { TimelineItem } from "../../domain/timeline";
 import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ShownFile } from "./AttachmentPreview";
 import { DelegatedTask, ThreadLink } from "./DelegatedTask";
@@ -75,7 +75,7 @@ interface ApprovalRequestProps {
 function ApprovalRequest({ approval, author, onOpenFiles, hasShortcuts }: ApprovalRequestProps) {
   return (
     <div className="flex items-start gap-3.5">
-      {author && <Mascot agent={author} size={44} state={approval.status === "pending" ? "waiting" : "idle"} isCalm />}
+      {author && <AgentAvatar agent={author} size={44} state={approval.status === "pending" ? "waiting" : "idle"} isCalm />}
       <ApprovalCard approval={approval} onOpenFiles={onOpenFiles} hasShortcuts={hasShortcuts} />
     </div>
   );

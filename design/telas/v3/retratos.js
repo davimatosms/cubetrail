@@ -24,3 +24,13 @@ function campo3d(largura, altura, agentes) {
   const pes = alinha(c.pes()); c.fecha();
   return `<section aria-label="Camp" style="position:relative;width:${largura}px;height:${altura}px"><img alt="camp" src="${t.toDataURL("image/png")}" width="${largura}" height="${altura}" style="display:block">${etiquetas(agentes, pes, largura, agentes.length > 6)}</section>`;
 }
+
+/** O avatar redondo do app, parado no estado pedido. */
+function avatar(agente, estado, lado) {
+  const a = AvatarDoApp.createStillAvatar(agente, estado, 128), r = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), g = r.getContext("2d");
+  a.draw(0, Infinity);
+  g.arc(128, 128, 128, 0, 7);
+  g.clip();
+  g.drawImage(a.canvas, 0, 0, 256, 256);
+  return `<img alt="avatar ${estado}" src="${r.toDataURL()}" width="${lado}" height="${lado}" style="display:block;flex-shrink:0">`;
+}

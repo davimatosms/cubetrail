@@ -7,7 +7,7 @@ import type { Agent } from "../../domain/agent";
 import { describeStart, isRunning, type Schedule } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { formatMoment } from "../../shared/time/formatActivityTime";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { Menu, MenuItem } from "../../shared/ui/Menu";
@@ -29,7 +29,7 @@ export function ScheduleCard({ schedule, agent }: { schedule: Schedule; agent: A
     <li className="rounded-card border border-line bg-card px-5 py-4.5">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-1 basis-72 items-center gap-4">
-          <Mascot agent={agent} size={44} />
+          <AgentAvatar agent={agent} size={44} />
           <div className="min-w-0">
             <h3 className="font-medium wrap-anywhere">{schedule.title}</h3>
             <p className="text-detail text-ink-muted">

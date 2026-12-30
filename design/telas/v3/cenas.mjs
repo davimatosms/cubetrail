@@ -1,6 +1,8 @@
 // Mockups do V3-01: o app real com as peças propostas por cima.
 // Uso: node design/telas/do-app/gerar.mjs "" ../v3/
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { BASE, chama, evento, fala, ferramenta, ha, historia, inicio, mudanca, naoVisto, oi, passou, semTime, trabalhando, troca } from "../do-app/dados.mjs";
 
 /** Peças comuns às telas. Roda dentro da página. */
@@ -9,7 +11,11 @@ function ajudantes() {
     document.body.innerHTML = `<div style="height:100vh;overflow:auto"><div style="padding:44px 56px 56px;width:1440px;box-sizing:border-box"><h1 style="font-size:30px;font-weight:600;margin:0">${titulo}</h1><p style="color:#a1a1a1;font-size:15px;margin:8px 0 32px">${texto}</p>${conteudo}</div></div>`;
   };
 }
-export const SCRIPT = `${["3d/cubetrail3d.js", "pinguim.js", "retratos.js", "ilha.js"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n")}\n(${ajudantes})();`;
+/** O avatar que o app usa, para as folhas montadas mostrarem o mesmo rosto. */
+const WEB = import.meta.dirname + "/../../../web", AVATAR = mkdtempSync(tmpdir() + "/avatar-") + "/avatar.js";
+execFileSync(WEB + "/node_modules/.bin/rolldown", [WEB + "/src/shared/penguin3d/avatar.ts", "--file", AVATAR, "--format", "iife", "--name", "AvatarDoApp"], { cwd: WEB, stdio: ["ignore", "ignore", "inherit"] });
+
+export const SCRIPT = `${readFileSync(AVATAR, "utf8")}\n${["3d/cubetrail3d.js", "pinguim.js", "retratos.js", "ilha.js"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n")}\n(${ajudantes})();`;
 
 /** Uma ferramenta em uso, como o servidor avisa. */
 const usa = (thread_id, tool_name) => ({ type: "tool.call", thread_id, payload: { tool_call_id: "agora", tool_name } });
@@ -23,13 +29,13 @@ export const CENAS = [
   ["14-penguins", "/agents/coder/new-conversation", {}, [["monta", String(() => {
     const time = [["Personal agent", { color: "ice", accessory: "bowtie" }], ...Object.values(EQUIPE).map((agente) => [agente.name, agente])];
     folha("Penguins", "The ones each template starts with. Color and accessory can change at any time.",
-      `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px">${time.map(([nome, agente]) => `<div style="background:#0e0e0e;border-radius:20px;padding:26px 14px;display:flex;flex-direction:column;align-items:center">${corpo3d(agente, "idle", 230)}<h2 style="font-size:18px;font-weight:600;margin:18px 0 16px">${nome}</h2><div style="display:flex;gap:16px;align-items:center">${pinguim(agente, "idle", 76)}${pinguim(agente, "idle", 38)}</div></div>`).join("")}</div>`);
+      `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px">${time.map(([nome, agente]) => `<div style="background:#0e0e0e;border-radius:20px;padding:26px 14px;display:flex;flex-direction:column;align-items:center">${corpo3d(agente, "idle", 230)}<h2 style="font-size:18px;font-weight:600;margin:18px 0 16px">${nome}</h2><div style="display:flex;gap:16px;align-items:center">${avatar(agente, "idle", 76)}${avatar(agente, "idle", 38)}</div></div>`).join("")}</div>`);
   })], ["inteira"]]],
   ["27-1-penguin-states", "/agents/coder/new-conversation", {}, [["monta", String(() => {
     const linhas = [["waiting", "Needs you", "An approval or a question is open", "Leans in and waves every 4 seconds"], ["error", "Had a problem", "The last answer failed", "Looks down, shakes its head once"], ["working", "Working", "A tool is running", "Looks at the task, sways lightly"], ["thinking", "Thinking", "The model has not answered yet", "Looks up and around"], ["done", "Just finished", "The answer has just arrived", "One hop and happy eyes, then rests"], ["idle", "Resting", "Nothing is happening", "Blinks now and then"]];
     const time = Object.values(EQUIPE);
     folha("Penguin states", "In order of priority. When two are true, the one on the left wins. Text always says the same thing.",
-      `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:16px">${linhas.map(([e, nome, quando, faz], i) => `<div style="background:#0e0e0e;border-radius:20px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;text-align:center">${pinguim(EQUIPE.coder, e, 180)}<div style="display:flex;gap:16px;align-items:center;margin:20px 0">${pinguim(time[i % 4], e, 76)}${pinguim(time[(i + 2) % 4], e, 38)}</div>${corpo3d(time[(i + 3) % 4], e, 190)}<h2 style="font-size:16px;font-weight:600;margin:18px 0 0;${e === "waiting" ? "color:#ff9a4a" : ""}">${nome}</h2><p style="font-size:13px;line-height:18px;margin:6px 0 0">${quando}</p><p style="color:#a1a1a1;font-size:13px;line-height:18px;margin:6px 0 0">${faz}</p></div>`).join("")}</div>`
+      `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:16px">${linhas.map(([e, nome, quando, faz], i) => `<div style="background:#0e0e0e;border-radius:20px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;text-align:center">${avatar(EQUIPE.coder, e, 180)}<div style="display:flex;gap:16px;align-items:center;margin:20px 0">${avatar(time[i % 4], e, 76)}${avatar(time[(i + 2) % 4], e, 38)}</div>${corpo3d(time[(i + 3) % 4], e, 190)}<h2 style="font-size:16px;font-weight:600;margin:18px 0 0;${e === "waiting" ? "color:#ff9a4a" : ""}">${nome}</h2><p style="font-size:13px;line-height:18px;margin:6px 0 0">${quando}</p><p style="color:#a1a1a1;font-size:13px;line-height:18px;margin:6px 0 0">${faz}</p></div>`).join("")}</div>`
       + `<h2 style="font-size:18px;font-weight:600;margin:36px 0 14px">What it is doing</h2><div style="display:flex;gap:40px">${[["read", "Reading files"], ["write", "Writing files"], ["run", "Running a command"], ["web", "Browsing"]].map(([t, n]) => `<div style="display:flex;gap:14px;align-items:center">${trabalho(t, 44)}<span>${n}</span></div>`).join("")}</div>`
       + `<h2 style="font-size:18px;font-weight:600;margin:36px 0 14px">Every color and accessory</h2><div style="display:flex;gap:0;align-items:flex-end">${Object.keys(CORES).map((color, i) => corpo3d({ color, accessory: ["gradcap", "beret", "headphones", "glasses", "hardhat", "bowtie", "none"][i] }, "idle", 186)).join("")}</div>`);
   })], ["inteira"]]],
@@ -76,6 +82,6 @@ export const CENAS = [
     const cel = (t, d, h) => `<div><h2 style="font-size:15px;font-weight:600;margin:0">${t}</h2><p style="color:#a1a1a1;font-size:13px;margin:2px 0 10px">${d}</p>${h}</div>`;
     folha("Around the camera", "While an agent runs, the Mac shows it next to the camera, over any app. Nothing running, nothing there.",
       `<div style="display:grid;grid-template-columns:1fr 1fr;gap:26px 28px">${cel("Thinking", "The face on the left, what it does on the right", topoDoMac(84, ilhaFechada("thinking")))}${cel("Working", "The same signs as in the conversation", topoDoMac(84, ilhaFechada("working")))}${cel("Finished", "With CubeTrail in front. Stays for 6 seconds", topoDoMac(84, ilhaFechada("done")))}${cel("Several agents", "Up to 3 faces and the count", topoDoMac(84, ilhaFechada("team")))}`
-      + `${cel("Needs you", "Opens by itself. It never takes the keyboard from the app you are using", topoDoMac(250, ilhaAberta("waiting", rosto3d(EQUIPE.coder, "waiting", 76))))}${cel("Kept for later", "Taking the mouse away puts the request back in the strip", topoDoMac(250, ilhaFechada("kept")))}${cel("Too long to answer here", "Plans, questions and long commands only open", topoDoMac(250, ilhaAberta("long", rosto3d(EQUIPE.architect, "waiting", 76))))}${cel("With the mouse over it", "Everyone who is working. A click opens the conversation", topoDoMac(250, ilhaAberta("list")))}${cel("The answer", "The first lines, when you were in another app", topoDoMac(210, ilhaAberta("answer", rosto3d(EQUIPE.coder, "done", 76))))}${cel("Screen without a camera", "The same strip, at the top center", topoDoMac(210, ilhaFechada("working"), false))}</div>`);
+      + `${cel("Needs you", "Opens by itself. It never takes the keyboard from the app you are using", topoDoMac(250, ilhaAberta("waiting", avatar(EQUIPE.coder, "waiting", 76))))}${cel("Kept for later", "Taking the mouse away puts the request back in the strip", topoDoMac(250, ilhaFechada("kept")))}${cel("Too long to answer here", "Plans, questions and long commands only open", topoDoMac(250, ilhaAberta("long", avatar(EQUIPE.architect, "waiting", 76))))}${cel("With the mouse over it", "Everyone who is working. A click opens the conversation", topoDoMac(250, ilhaAberta("list")))}${cel("The answer", "The first lines, when you were in another app", topoDoMac(210, ilhaAberta("answer", avatar(EQUIPE.coder, "done", 76))))}${cel("Screen without a camera", "The same strip, at the top center", topoDoMac(210, ilhaFechada("working"), false))}</div>`);
   })], ["inteira"]]],
 ];

@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { Agent } from "../../domain/agent";
 import { STATE_DESCRIPTIONS, type AgentState } from "../../domain/agentState";
 import { WORK_DESCRIPTIONS, type WorkKind } from "../../domain/toolActivity";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { WorkBadge } from "../../shared/mascot/WorkBadge";
 import { buildEditAgentPath } from "../../routes";
 
@@ -10,7 +10,7 @@ export function ConversationHeader({ agent, state, work }: { agent: Agent; state
   return (
     <header className="flex flex-col items-center px-4 pb-3 text-center">
       <div className="relative">
-        <Mascot agent={agent} size={96} state={state} />
+        <AgentAvatar agent={agent} size={96} state={state} />
         {work && (
           <span className="absolute -right-3 -bottom-2">
             <WorkBadge key={work} kind={work} size={38} />

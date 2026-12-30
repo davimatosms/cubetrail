@@ -7,7 +7,7 @@ import { APP_ARTWORK } from "../../shared/apps/appArtwork";
 import { AppIcon } from "../../shared/apps/AppIcon";
 import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
 import { ConnectAppDialog } from "./ConnectAppDialog";
@@ -214,7 +214,7 @@ function ConnectedApp({ connection, onManage }: { connection: Connection; onMana
         {users.length > 0 ? "Who can use it" : "No agent can use it yet"}
         {users.map((agent) => (
           <span key={agent.id} role="img" aria-label={agent.name} title={agent.name}>
-            <Mascot agent={agent} size={28} />
+            <AgentAvatar agent={agent} size={28} />
           </span>
         ))}
       </div>

@@ -5,7 +5,7 @@ import type { Agent } from "../domain/agent";
 import { describePreview, type Thread } from "../domain/conversation";
 import { WORK_DESCRIPTIONS } from "../domain/toolActivity";
 import { buildAgentPath } from "../routes";
-import { Mascot } from "../shared/mascot/Mascot";
+import { AgentAvatar } from "../shared/penguin3d/AgentAvatar";
 import { formatActivityTime } from "../shared/time/formatActivityTime";
 
 interface AgentLinkProps {
@@ -25,7 +25,7 @@ export function AgentLink({ agent, latestThread, isWaitingForUser, isUnread, new
       className={({ isActive }) => `flex h-15 items-center gap-3 rounded-card px-2.5 max-md:justify-center max-md:px-0 ${agent.hidden && !isWaitingForUser ? "opacity-60" : ""} ${isActive ? "bg-selected" : "hover:bg-panel"}`}
     >
       <span className="relative">
-        <Mascot agent={agent} size={38} state={state} isCalm />
+        <AgentAvatar agent={agent} size={38} state={state} isCalm />
         {isWaitingForUser && (
           <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-canvas bg-attention" />
         )}

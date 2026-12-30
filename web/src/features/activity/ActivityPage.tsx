@@ -8,7 +8,7 @@ import type { FileChange } from "../../domain/fileChange";
 import { buildNewThreadPath, buildThreadPath, ROUTES } from "../../routes";
 import { EmptyScene } from "../../shared/feedback/EmptyScene";
 import { ErrorNotice } from "../../shared/feedback/Notice";
-import { Mascot } from "../../shared/mascot/Mascot";
+import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { describeDay, timeFormatter } from "../../shared/time/formatActivityTime";
 import { Button } from "../../shared/ui/Button";
 import { Select } from "../../shared/ui/Select";
@@ -73,7 +73,7 @@ function PendingSection({ agents, agentId, onOpenFiles }: SectionProps & { onOpe
             <li key={approval.id} className="flex items-start gap-4">
               {agent && (
                 <Link to={buildThreadPath(agent.id, approval.thread_id)} aria-label={`Open conversation with ${agent.name}`} title={agent.name} className="mt-2 rounded-field">
-                  <Mascot agent={agent} size={40} />
+                  <AgentAvatar agent={agent} size={40} />
                 </Link>
               )}
               <ApprovalCard approval={approval} onOpenFiles={onOpenFiles} />
@@ -129,7 +129,7 @@ function ActivityRow({ activity, agent }: { activity: Activity; agent?: Agent })
   return (
     <li>
       <Link to={buildThreadPath(agent.id, activity.thread_id)} className="flex items-center gap-5 rounded-field px-1 py-3 hover:bg-card">
-        <Mascot agent={agent} size={36} />
+        <AgentAvatar agent={agent} size={36} />
         <span className="min-w-0 flex-1">
           <span className="flex justify-between gap-3">
             <span className="font-medium">{agent.name}</span>
