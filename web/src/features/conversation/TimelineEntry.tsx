@@ -48,7 +48,7 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
     case "handoff":
       return <HandoffCard handoff={item.handoff} agents={agents} fallback={item.text} />;
     case "task":
-      return <DelegatedTask author={agents.find(({ id }) => id === item.agentId)} text={item.text} originThreadId={item.originThreadId} />;
+      return <DelegatedTask author={agents.find(({ id }) => id === item.agentId)} text={item.text} originThreadId={item.originThreadId} isAnswer={item.isAnswer} />;
     case "thinking":
       return <ThinkingBubble />;
     case "steps":

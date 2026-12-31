@@ -4,6 +4,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 
 ## Next version
 
+- Fixed: the card of a task passed to another agent stayed on "Sent" when the colleague answered by mentioning who asked.
 - Import context: coming from another app, start a conversation from its HANDOFF.md. You read the text first, possible keys are hidden, and the agent compares it with your project before anything changes.
 - Ask from any app on the Mac: Option + Shift + Space opens a field over what you are doing. Write or dictate, choose the agent and press Enter. Esc takes you back. Change the keys or turn it off in Settings.
 - Undo the files an answer changed: a button below the answer shows what happens to each file before you confirm. Files that changed again later stay as they are, and what commands changed does not go back.

@@ -11,14 +11,15 @@ interface DelegatedTaskProps {
   author: Agent | undefined;
   text: string;
   originThreadId: string;
+  isAnswer: boolean;
 }
 
-export function DelegatedTask({ author, text, originThreadId }: DelegatedTaskProps) {
+export function DelegatedTask({ author, text, originThreadId, isAnswer }: DelegatedTaskProps) {
   const name = author?.name ?? "another agent";
   return (
     <>
       <p className="self-center text-center text-detail text-ink-muted">
-        New task from {name}
+        {isAnswer ? `${name} answered` : `New task from ${name}`}
         <ThreadLink threadId={originThreadId}>See where it came from</ThreadLink>
       </p>
       <div className="flex max-w-[min(85%,36rem)] items-start gap-3 self-end">

@@ -23,3 +23,13 @@ it("uma entrega interrompida não rouba a resposta da seguinte", () => {
 it("a resposta de uma entrega que não foi carregada continua sendo um aviso", () => {
   expect(readHandoffs([answered("a")])).toEqual(["event"]);
 });
+
+it("devolver o trabalho citando quem pediu fecha a entrega, e a próxima abre outro cartão", () => {
+  const returned = (id: string) => buildMessage({ id, role: "agent", agent_id: "coder", content: "Pronto", linked_thread_id: "t2" });
+  expect(readHandoffs([handed("a"), returned("b"), handed("c"), returned("d")])).toEqual(["a finished", "task", "c finished de novo", "task"]);
+});
+
+it("na conversa do colega, a devolução é um aviso, e uma tarefa nova dele é um cartão", () => {
+  const received = buildMessage({ id: "a", role: "agent", agent_id: "coder", content: "Revise", linked_thread_id: "t2" });
+  expect(readHandoffs([received, handed("b"), handed("c")])).toEqual(["task", "event", "c running"]);
+});

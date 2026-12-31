@@ -10,8 +10,8 @@ export type ToolActivityStatus = "running" | "complete" | "failed" | "interrupte
 export type TimelineItem =
   | { type: "day"; id: string; date: Date }
   | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
-  /** O que outro agente pediu ao dono da conversa. */
-  | { type: "task"; id: string; agentId?: string; text: string; originThreadId: string }
+  /** O que outro agente pediu ao dono da conversa. `isAnswer`: devolveu o trabalho que tinha recebido dele. */
+  | { type: "task"; id: string; agentId?: string; text: string; originThreadId: string; isAnswer: boolean }
   /** `isByUser`: algo que a pessoa fez, como desfazer mudanças. */
   | { type: "event"; id: string; text: string; isFailure: boolean; isByUser?: boolean; linkedThreadId?: string }
   /** `text` é o aviso original, para quando não há mais o que mostrar no cartão. */
@@ -61,7 +61,8 @@ export function buildTimeline({ messages, approvals, draft, isBusy, threads = []
       continue;
     }
     if (message.linked_thread_id) {
-      items.push({ type: "task", id: message.id, agentId: message.agent_id, text: message.content, originThreadId: message.linked_thread_id });
+      const isAnswer = finishHandoff(items, message.linked_thread_id, "finished");
+      items.push({ type: "task", id: message.id, agentId: message.agent_id, text: message.content, originThreadId: message.linked_thread_id, isAnswer });
       continue;
     }
     if (message.content || message.attachments?.length) {
@@ -140,16 +141,25 @@ function addToHandoff(items: TimelineItem[], notice: Message, threads: Thread[])
   if (!thread) return false;
   const previous = items.findLast((item) => item.type === "handoff" && item.handoff.threadId === thread.id);
   const last = previous?.type === "handoff" ? previous.handoff : undefined;
-  if (notice.agent_id === thread.agent_id) {
-    // A entrega pode estar em uma página ainda não carregada.
-    if (last?.status !== "running") return false;
-    last.status = notice.status === "failed" ? "failed" : "finished";
-    return true;
-  }
-  if (notice.status === "failed") return false;
+  if (notice.agent_id === thread.agent_id) return finishHandoff(items, thread.id, notice.status === "failed" ? "failed" : "finished");
+  if (notice.status === "failed" || isHandingBack(items, thread.id)) return false;
   const handoff: Handoff = { authorId: notice.agent_id, threadId: thread.id, colleagueId: thread.agent_id, status: "running", isFollowUp: last !== undefined };
   items.push({ type: "handoff", id: notice.id, text: notice.content, handoff });
   return true;
+}
+
+/** Falso sem uma entrega em aberto, que pode estar em uma página ainda não carregada. */
+function finishHandoff(items: TimelineItem[], threadId: string, status: "finished" | "failed"): boolean {
+  const last = items.findLast((item) => item.type === "handoff" && item.handoff.threadId === threadId);
+  if (last?.type !== "handoff" || last.handoff.status !== "running") return false;
+  last.handoff.status = status;
+  return true;
+}
+
+/** Quem devolve o trabalho a quem pediu não espera resposta, então não há progresso a mostrar. */
+function isHandingBack(items: TimelineItem[], threadId: string): boolean {
+  const last = items.findLast((item) => (item.type === "task" && item.originThreadId === threadId) || (item.type === "event" && item.linkedThreadId === threadId) || (item.type === "handoff" && item.handoff.threadId === threadId));
+  return last?.type === "task" && !last.isAnswer;
 }
 
 /** Uma ferramenta em andamento tem o próprio sinal, e um pedido pendente espera a pessoa, não o agente. */

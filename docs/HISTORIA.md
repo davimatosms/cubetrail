@@ -287,6 +287,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | O aviso de versão nova nunca apareceu | Conferir o caminho inteiro, até o serviço de fora, e não só o teste com um servidor falso |
 | Um único link dentro de uma imagem SVG impedia o agente de ler a página inteira (V5-23) | O mesmo nome de propriedade pode guardar tipos diferentes em HTML e em SVG. Testar os dois |
 | O agente não lia partes de páginas longas que o navegador só desenha ao rolar. Apareceu ao sondar outro defeito, o do editor "vazio" fora da tela (V5-24) | Sondar o que o navegador devolve em cada caso antes de corrigir. A causa pode ser maior que o sintoma |
+| O cartão de uma tarefa passada a outro agente ficava em "Sent" quando o colega respondia citando quem pediu. Os testes só cobriam a resposta comum | Repetir a conversa com dois agentes reais, e não só com mensagens montadas (V5-26) |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
 
 ## 6. Limites conhecidos
