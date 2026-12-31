@@ -105,6 +105,9 @@ type Message struct {
 	CreatedAt     time.Time
 }
 
+// IsByUser reports whether an event is something the user did, such as undoing changes.
+func (m Message) IsByUser() bool { return m.Role == RoleEvent && m.AgentID == "" }
+
 // QueuedMessage is what the user wrote while an agent was working, and no agent read yet.
 type QueuedMessage struct {
 	ID          string

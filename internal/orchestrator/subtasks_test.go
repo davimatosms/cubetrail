@@ -150,6 +150,12 @@ func TestSubtaskWritesInACopyUntilItIsApplied(t *testing.T) {
 	if copies, err := f.store.Worktrees(t.Context()); err != nil || len(copies) != 0 {
 		t.Fatalf("the copy stayed: %v, %v", copies, err)
 	}
+	if err := f.runner.UndoAnswer(t.Context(), f.thread.ID, f.onlyChange(t).AnswerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(project, "b.txt")); !os.IsNotExist(err) {
+		t.Fatalf("the file of the subtask stayed: %v", err)
+	}
 }
 
 func TestSubtaskThatOnlyReadsCannotWrite(t *testing.T) {

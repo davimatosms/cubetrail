@@ -123,6 +123,8 @@ func historyPrompt(input promptInput) []llm.Message {
 			prompt = append(prompt, userPrompt(message, input.Attached))
 		case message.Role == domain.RoleEvent && message.Status == domain.StatusFailed && message.LinkedThreadID != "":
 			prompt = append(prompt, llm.Message{Role: llm.RoleUser, Content: "[CubeTrail]: " + message.Content + ". Tell the user, and go on only with what does not depend on it."})
+		case message.IsByUser():
+			prompt = append(prompt, llm.Message{Role: llm.RoleUser, Content: "[CubeTrail]: " + message.Content + ", by the user. These files are as they were before. Do not redo it unless the user asks."})
 		case message.Role != domain.RoleAgent:
 			// Other events are for the user, and tool results are added next to their calls.
 		case message.AgentID != input.Agent.ID:

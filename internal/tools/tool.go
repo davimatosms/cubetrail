@@ -38,6 +38,8 @@ type Scope struct {
 	ReadOnly bool
 	// Attach puts a file in the result that the user sees. Set for each call.
 	Attach func(ctx context.Context, name string, content []byte) error
+	// KeepBackup saves how a file was before a change, so that the user can undo it. Optional.
+	KeepBackup func(ctx context.Context, backup domain.FileBackup) error
 	// CommandEnded is told when a background command ends without being stopped. It may block.
 	// Empty when the work is over with the answer, so the agent has to wait for the command.
 	CommandEnded func(EndedCommand)

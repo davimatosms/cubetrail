@@ -162,6 +162,7 @@ func NewServer(options Options) *Server {
 	server.registerActivityRoutes()
 	server.registerSettingsRoutes()
 	server.registerProjectRoutes()
+	server.registerFileChangeRoutes()
 	server.registerOnboardingRoutes()
 	server.registerApprovalRoutes()
 	server.registerProviderRoutes()

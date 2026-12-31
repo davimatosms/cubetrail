@@ -43,7 +43,16 @@ func (s fileState) sameAs(other fileState) bool {
 	return s.exists == other.exists && bytes.Equal(s.content, other.content)
 }
 
+// readState reads a file that the tools can change, which has to be text.
 func readState(files *workspace.Files, name string) (fileState, error) {
+	state, err := readContent(files, name)
+	if err == nil && (!utf8.Valid(state.content) || bytes.IndexByte(state.content, 0) >= 0) {
+		return fileState{}, fmt.Errorf("%s is not a text file", name)
+	}
+	return state, err
+}
+
+func readContent(files *workspace.Files, name string) (fileState, error) {
 	info, err := files.Lstat(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return fileState{mode: 0o644}, nil
@@ -60,9 +69,6 @@ func readState(files *workspace.Files, name string) (fileState, error) {
 	content, err := files.ReadFile(name)
 	if err != nil {
 		return fileState{}, explainFileError(name, err)
-	}
-	if !utf8.Valid(content) || bytes.IndexByte(content, 0) >= 0 {
-		return fileState{}, fmt.Errorf("%s is not a text file", name)
 	}
 	return fileState{exists: true, content: content, mode: info.Mode().Perm()}, nil
 }
@@ -104,12 +110,13 @@ func writeCall(scope Scope, name string, change func(current fileState) (string,
 					if err := replaceFile(files, name, current, []byte(updated)); err != nil {
 						return "", err
 					}
+					note := keepBackup(ctx, scope, files, name, current, fileState{exists: true, content: []byte(updated)}, true)
 					if !current.exists && updated != "" && isDocument(name) && risk != RiskAlwaysAsk && scope.Attach != nil {
 						if err := scope.Attach(ctx, filepath.Base(name), []byte(updated)); err != nil {
-							return "Saved: " + name + ", but the user does not see a preview", nil // The file is there, so this is not a failure.
+							return "Saved: " + name + ", but the user does not see a preview" + note, nil // The file is there, so this is not a failure.
 						}
 					}
-					return "Saved: " + name, nil
+					return "Saved: " + name + note, nil
 				})
 			},
 		}, nil
@@ -127,12 +134,16 @@ func replaceFile(files *workspace.Files, name string, expected fileState, conten
 	if !current.sameAs(expected) {
 		return errChangedMeanwhile
 	}
+	return saveContent(files, name, content, current.mode)
+}
+
+func saveContent(files *workspace.Files, name string, content []byte, mode fs.FileMode) error {
 	folder := filepath.Dir(name)
 	if err := files.MkdirAll(folder, 0o755); err != nil {
 		return fmt.Errorf("create folder of %s: %w", name, err)
 	}
 	temporary := filepath.Join(folder, ".cubetrail-"+domain.NewID())
-	if err := writeSynced(files, temporary, content, current.mode); err != nil {
+	if err := writeSynced(files, temporary, content, mode); err != nil {
 		return errors.Join(fmt.Errorf("save %s: %w", name, err), files.Remove(temporary))
 	}
 	if err := files.Rename(temporary, name); err != nil {

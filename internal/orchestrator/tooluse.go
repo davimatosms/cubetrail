@@ -39,6 +39,9 @@ func (r *Runner) useTool(ctx context.Context, scope tools.Scope, toolbox *tools.
 		attachmentIDs = append(attachmentIDs, attachment.ID)
 		return nil
 	}
+	scope.KeepBackup = func(ctx context.Context, backup domain.FileBackup) error {
+		return r.Store.SaveFileBackup(ctx, scope.ThreadID, backup)
+	}
 	record := domain.ActionRecord{AgentID: scope.Agent.ID, AgentName: scope.Agent.Name, ThreadID: scope.Conversation(), Tool: request.Name, Outcome: domain.ActionNotRun}
 	output, err := r.executeTool(ctx, scope, toolbox, request, &record)
 	if logErr := r.recordAction(ctx, record); logErr != nil {

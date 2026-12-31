@@ -77,6 +77,9 @@ func (s *Store) MoveProject(ctx context.Context, id, dir string) error {
 		if _, err := tx.ExecContext(ctx, "UPDATE worktrees SET project_dir = ? WHERE project_dir = ?", dir, project.Dir); err != nil {
 			return err
 		}
+		if _, err := tx.ExecContext(ctx, "UPDATE file_changes SET dir = ? WHERE dir = ?", dir, project.Dir); err != nil {
+			return err
+		}
 		settings, err := readSettings(ctx, tx)
 		if err != nil || settings.ProjectDir != project.Dir {
 			return err

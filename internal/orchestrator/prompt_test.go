@@ -27,7 +27,7 @@ func TestPromptGoesFromStableToVolatile(t *testing.T) {
 			{Role: domain.RoleUser, Content: "oi"},
 			{Role: domain.RoleAgent, AgentID: "coder", ToolCalls: []domain.ToolCall{toolCall("a"), toolCall("b")}},
 			{Role: domain.RoleTool, ToolCallID: "a", Content: "achei"},
-			{Role: domain.RoleEvent, Content: "evento"},
+			{Role: domain.RoleEvent, AgentID: "coder", Content: "evento"},
 			{Role: domain.RoleAgent, AgentID: "revisor", Content: "revisei"},
 		},
 	})

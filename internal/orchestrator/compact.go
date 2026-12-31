@@ -231,7 +231,7 @@ func transcript(previousSummary string, messages []domain.Message) string {
 	}
 	text.WriteString("Conversation:\n")
 	for _, message := range messages {
-		if message.Role == domain.RoleEvent {
+		if message.Role == domain.RoleEvent && !message.IsByUser() {
 			continue
 		}
 		speaker := string(message.Role)

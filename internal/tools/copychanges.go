@@ -104,14 +104,54 @@ func (t BringChanges) Prepare(ctx context.Context, scope Scope, raw json.RawMess
 		Run: func(ctx context.Context) (string, error) {
 			writing.Lock()
 			defer writing.Unlock()
+			before, err := readAll(scope, changes.Files)
+			if err != nil {
+				return "", err
+			}
 			if _, err := git.RunWithInput(ctx, scope.Dir, changes.patch, "apply", "--whitespace=nowarn", "-"); err != nil {
 				return "", fmt.Errorf("nothing was applied, because it does not fit the current files. The copy is still in %s: %w", copyDir, err)
 			}
-			result := fmt.Sprintf("Applied %d files.", len(changes.Files))
+			result := fmt.Sprintf("Applied %d files", len(changes.Files)) + keepBackups(ctx, scope, changes.Files, before) + "."
 			if err := t.Discard(ctx, arguments.ID); err != nil {
 				result += " The copy could not be removed: " + err.Error()
 			}
 			return result, nil
 		},
 	}, nil
+}
+
+type readFile struct {
+	fileState
+	isReadable bool
+}
+
+// readAll reads the files as they are now. The ones that are not regular or too large have no copy.
+func readAll(scope Scope, changed []CommittedFile) ([]readFile, error) {
+	return withFiles(scope, func(files *workspace.Files) ([]readFile, error) {
+		states := make([]readFile, len(changed))
+		for i, file := range changed {
+			state, err := readContent(files, file.Path)
+			states[i] = readFile{state, err == nil}
+		}
+		return states, nil
+	})
+}
+
+func keepBackups(ctx context.Context, scope Scope, changed []CommittedFile, before []readFile) string {
+	after, err := readAll(scope, changed)
+	if err != nil {
+		return noUndoNote
+	}
+	note, err := withFiles(scope, func(files *workspace.Files) (note string, _ error) {
+		for i, file := range changed {
+			if failed := keepBackup(ctx, scope, files, file.Path, before[i].fileState, after[i].fileState, before[i].isReadable && after[i].isReadable); failed != "" {
+				note = failed
+			}
+		}
+		return note, nil
+	})
+	if err != nil {
+		return noUndoNote
+	}
+	return note
 }

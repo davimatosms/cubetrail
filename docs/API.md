@@ -85,6 +85,9 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `DELETE /api/pages/{id}` | Apaga a página |
 | `GET /api/agents/{id}/vision` | `model`, `images` e `pdfs`: o que o modelo do agente consegue abrir |
 | `POST /api/threads/{id}/rewind` | Volta para antes de `{message_id}`, uma mensagem da pessoa: ela e as seguintes são apagadas. Os arquivos do projeto não mudam |
+| `GET /api/threads/{id}/changes` | `answers`: respostas que mudaram arquivos pelas ferramentas de edição. `message_id` é a mensagem que a resposta atende, `files` o total, e `restored` e `kept` o que aconteceu ao desfazer |
+| `GET /api/threads/{id}/changes/{message}` | `files`, com `path` e `effect`: o que aconteceria agora ao desfazer. `restore`, `delete` ou `recreate`; `changed` e `no_copy` ficam como estão. Já desfeito responde `not_found` |
+| `POST /api/threads/{id}/changes/{message}/undo` | Desfaz e responde como a lista. Só com a conversa parada. Se nenhum arquivo pode voltar, responde `conflict` |
 | `POST /api/threads/{id}/branch` | Cria outra conversa com o que veio antes de `{message_id}` |
 | `GET /api/threads/{id}/subtasks` | `subtasks`: partes do trabalho em andamento |
 | `GET /api/threads/{id}/background` | `commands`: comandos em segundo plano, do mais antigo ao mais novo. `running` diz se ainda roda; `exit_code` é -1 quando foi parado |
