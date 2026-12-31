@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useChooseFolder, useInspectProject, type Project } from "../../api/onboarding";
+import { describeRules } from "../../domain/project";
 import { useUpdateSettings } from "../../api/settings";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
@@ -54,7 +55,7 @@ export function ProjectPicker({ project }: { project: Project }) {
       </CardRow>
       {project.valid && (
         <p className="pb-4 text-detail wrap-anywhere text-ink-muted">
-          {project.rules_files?.length ? `Agents follow ${project.rules_files.join(", ")}` : "Add an AGENTS.md or CLAUDE.md to tell agents how to work here."}
+          {describeRules(project)}
         </p>
       )}
       {failure && (
@@ -74,7 +75,7 @@ function describeProject({ dir, valid, reason, git, branch }: Project): string {
   return branch ? `Git project, on branch ${branch}` : "Git project found";
 }
 
-function PathDialog({ current, onClose }: { current: string; onClose: () => void }) {
+export function PathDialog({ current, onClose }: { current: string; onClose: () => void }) {
   const [dir, setDir] = useState(current);
   const inspect = useInspectProject();
   const update = useUpdateSettings();

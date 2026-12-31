@@ -6,6 +6,7 @@ export type MessageStatus = "complete" | "stopped" | "failed";
 export interface Thread {
   id: string;
   agent_id: string;
+  project_id: string;
   title: string;
   created_at: string;
   updated_at: string;
@@ -83,9 +84,9 @@ export function describePreview(thread: Thread): string {
   return thread.preview_role === "user" ? `You: ${thread.preview}` : thread.preview;
 }
 
-/** As conversas chegam ordenadas, então a primeira de cada agente é a mais recente. */
-export function findThreadsOfAgent(threads: Thread[], agentId: string): Thread[] {
-  return threads.filter((thread) => thread.agent_id === agentId);
+/** As conversas chegam ordenadas, então a primeira de cada agente é a mais recente. Sem projeto, traz as de todos. */
+export function findThreadsOfAgent(threads: Thread[], agentId: string, projectId?: string): Thread[] {
+  return threads.filter((thread) => thread.agent_id === agentId && (projectId === undefined || thread.project_id === projectId));
 }
 
 /** O que a pessoa escreveu enquanto um agente trabalhava e ninguém leu ainda. */

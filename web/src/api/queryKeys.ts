@@ -15,6 +15,7 @@ export const queryKeys = {
   threadApprovals: (threadId: string) => ["approvals", threadId],
   schedules: ["schedules"],
   settings: ["settings"],
+  projects: ["projects"],
   onboarding: ["onboarding"],
   claudeCode: ["claude-code"],
   claudeCodeUsage: ["claude-code", "usage"],
@@ -37,5 +38,5 @@ export const queryKeys = {
   appLogin: ["app-login"],
   soul: (agentId: string) => ["soul", agentId],
   memory: (agentId: string) => ["memory", agentId],
-  sharedMemory: ["shared-memory"],
+  sharedMemory: (projectId: string) => ["shared-memory", projectId],
 } as const;

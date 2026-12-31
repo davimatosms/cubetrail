@@ -34,7 +34,7 @@ export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClo
     onSuccess: ({ content }) => setText(content),
   });
   const save = useMutation({
-    mutationFn: (replace: boolean) => request("PUT", "/project/handoff", { content: text, replace }),
+    mutationFn: (replace: boolean) => request("PUT", "/project/handoff", { thread_id: thread.id, content: text, replace }),
     onSuccess: onClose,
     onError: (error) => setIsReplacing(hasErrorCode(error, "file_exists")),
   });

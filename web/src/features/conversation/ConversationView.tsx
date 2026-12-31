@@ -10,6 +10,7 @@ import type { Thread } from "../../domain/conversation";
 import { addFiles, type Attachment } from "../../domain/attachment";
 import { describeApproval } from "../../domain/approval";
 import type { FileChange } from "../../domain/fileChange";
+import type { Project } from "../../domain/project";
 import { buildTimeline, foldSteps } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
@@ -20,6 +21,7 @@ import { ConversationHeader } from "./ConversationHeader";
 import { FileDropZone } from "./FileDropZone";
 import { MessageComposer } from "./MessageComposer";
 import { MessageQueue } from "./MessageQueue";
+import { MissingFolder } from "./MissingFolder";
 import { NewConversation } from "./NewConversation";
 import { ThreadBar } from "./ThreadBar";
 import { Timeline } from "./Timeline";
@@ -34,13 +36,15 @@ import { useMarkAsSeen } from "./useMarkAsSeen";
 const SIDE_BY_SIDE_MIN_WIDTH = 1024;
 
 interface ConversationViewProps {
+  /** Ausente em um celular, que não troca de projeto. */
+  project: Project | undefined;
   agent: Agent;
   agents: Agent[];
   thread: Thread | undefined;
   agentThreads: Thread[];
 }
 
-export function ConversationView({ agent, agents, thread, agentThreads }: ConversationViewProps) {
+export function ConversationView({ project, agent, agents, thread, agentThreads }: ConversationViewProps) {
   useMarkAsSeen(agent, agentThreads[0]);
   const { sendCommand } = useLive();
   const [openFiles, setOpenFiles] = useState<FileChange[]>([]);
@@ -55,6 +59,7 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
   const lastModel = useLastModel(thread?.id, agent.id);
   const { sendMessage, error: sendError } = useSendMessage(agent.id, thread, startsInPlanMode);
   const error = sendError ?? planMode.error ?? dismissTodos.error;
+  const isFolderMissing = project !== undefined && !project.valid;
   const composerRef = useRef<HTMLTextAreaElement>(null);
   /** O que a pessoa já escreveu continua no campo, antes da sugestão. */
   function suggest(prompt: string) {
@@ -78,27 +83,30 @@ export function ConversationView({ agent, agents, thread, agentThreads }: Conver
         {thread && <BackgroundCommands key={`background-${thread.id}`} threadId={thread.id} />}
         {thread && <BrowserBar key={`browser-${thread.id}`} threadId={thread.id} />}
         {thread && <MessageQueue key={thread.id} thread={thread} />}
-        <MessageComposer
-          key={draft.version}
-          inputRef={composerRef}
-          startsFocused={draft.text !== ""}
-          initialDraft={draft.text}
-          agent={agent}
-          files={chosen.files}
-          fileProblem={chosen.problem}
-          onAttach={attach}
-          onRemoveFile={(file) => setChosen(({ files }) => ({ files: files.filter((other) => other !== file), problem: null }))}
-          isBusy={thread?.busy ?? false}
-          lastModel={lastModel}
-          isPlanMode={thread ? (thread.plan_mode ?? false) : startsInPlanMode}
-          onPlanModeChange={(isOn) => (thread ? planMode.mutate(isOn) : setStartsInPlanMode(isOn))}
-          onSend={async (text) => {
-            const wasSent = await sendMessage(text, chosen.files);
-            if (wasSent) setChosen({ files: [], problem: null });
-            return wasSent;
-          }}
-          onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
-        />
+        {isFolderMissing && <MissingFolder project={project} />}
+        <div inert={isFolderMissing} className={isFolderMissing ? "opacity-45" : undefined}>
+          <MessageComposer
+            key={draft.version}
+            inputRef={composerRef}
+            startsFocused={draft.text !== ""}
+            initialDraft={draft.text}
+            agent={agent}
+            files={chosen.files}
+            fileProblem={chosen.problem}
+            onAttach={attach}
+            onRemoveFile={(file) => setChosen(({ files }) => ({ files: files.filter((other) => other !== file), problem: null }))}
+            isBusy={thread?.busy ?? false}
+            lastModel={lastModel}
+            isPlanMode={thread ? (thread.plan_mode ?? false) : startsInPlanMode}
+            onPlanModeChange={(isOn) => (thread ? planMode.mutate(isOn) : setStartsInPlanMode(isOn))}
+            onSend={async (text) => {
+              const wasSent = await sendMessage(text, chosen.files);
+              if (wasSent) setChosen({ files: [], problem: null });
+              return wasSent;
+            }}
+            onStop={() => thread && sendCommand({ type: "thread.stop", thread_id: thread.id, payload: {} })}
+          />
+        </div>
       </FileDropZone>
       {returning && thread && (
         <ReturnDialog

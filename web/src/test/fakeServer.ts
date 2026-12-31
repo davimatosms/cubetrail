@@ -34,6 +34,7 @@ export class FakeServer {
     this.on("GET /api/approvals", { approvals: [] });
     this.on("GET /api/permission-rules", { rules: [] });
     this.on("GET /api/onboarding", { done: true, project: { dir: "/projeto", valid: true, git: true }, ready_providers: ["ollama"], missing: [] });
+    this.on("GET /api/projects", { projects: [{ id: "p1", current: true, dir: "/projeto", valid: true, git: true }] });
     this.on("GET /api/connections", { connections: [] });
     this.on("GET /api/skills", { skills: [] });
     this.on("GET /api/memory", { content: "" });
@@ -132,7 +133,7 @@ export function buildAgent(id: string, name: string, changes: Partial<Agent> = {
 }
 
 export function buildThread(id: string, agentId: string, changes: Partial<Thread> = {}): Thread {
-  return { id, agent_id: agentId, title: `Conversation ${id}`, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z", busy: false, ...changes };
+  return { id, agent_id: agentId, project_id: "p1", title: `Conversation ${id}`, created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-01T12:00:00Z", busy: false, ...changes };
 }
 
 let position = 0;

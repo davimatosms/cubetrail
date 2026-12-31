@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useAgents } from "../../api/conversations";
 import { useCreatePermissionRule, useDeletePermissionRule, usePermissionRules } from "../../api/permissionRules";
+import { useProjects } from "../../api/projects";
+import { findProjectName } from "../../domain/project";
 import { describeRule, type RuleEffect } from "../../domain/permissionRule";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
@@ -11,6 +13,11 @@ import { Select } from "../../shared/ui/Select";
 export function PermissionRulesSection() {
   const { data: rules = [], error } = usePermissionRules();
   const { data: agents = [] } = useAgents();
+  const { data: projects = [] } = useProjects();
+  const nameProject = (projectId: string) => {
+    const project = projects.find(({ id }) => id === projectId);
+    return project && findProjectName(project);
+  };
   const deleteRule = useDeletePermissionRule();
 
   return (
@@ -22,7 +29,7 @@ export function PermissionRulesSection() {
         <CardRow
           key={rule.id}
           title={<code className="font-mono text-detail">{rule.pattern}</code>}
-          description={describeRule(rule, agents.find(({ id }) => id === rule.agent_id)?.name)}
+          description={describeRule(rule, agents.find(({ id }) => id === rule.agent_id)?.name, nameProject(rule.project_id))}
         >
           <span className={`text-detail font-semibold ${rule.effect === "allow" ? "text-success" : "text-danger"}`}>{rule.effect === "allow" ? "Allow" : "Never"}</span>
           <Button variant="secondary" aria-label={`Remove rule ${rule.pattern}`} disabled={deleteRule.isPending} onClick={() => deleteRule.mutate(rule.id)}>

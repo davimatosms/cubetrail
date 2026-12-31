@@ -2,6 +2,7 @@ import { Activity, ChevronRight, Clock, FolderOpen, Plus, Puzzle, Search, Settin
 import { useState } from "react";
 import { NavLink } from "react-router";
 import { usePendingApprovals, useThreads } from "../api/conversations";
+import { useCurrentProject } from "../api/projects";
 import { useVersion } from "../api/version";
 import type { Agent } from "../domain/agent";
 import { findThreadsOfAgent, hasNews } from "../domain/conversation";
@@ -11,6 +12,7 @@ import { AgentLink } from "./AgentLink";
 import { AgentMenu } from "./AgentMenu";
 import { NewVersion } from "./NewVersion";
 import { PlanUsage } from "./PlanUsage";
+import { ProjectSwitcher } from "./ProjectSwitcher";
 import { SHORTCUTS } from "../shared/shortcuts";
 
 const SECTIONS: { label: string; path: string; Icon: LucideIcon }[] = [
@@ -25,12 +27,13 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
   const { data: threads = [] } = useThreads();
   const { data: approvals = [] } = usePendingApprovals();
   const { data: version } = useVersion();
+  const project = useCurrentProject();
   const workingAgents = agents.filter((agent) => findThreadsOfAgent(threads, agent.id).some((thread) => thread.busy)).map((agent) => agent.name);
   const [showsHidden, setShowsHidden] = useState(false);
   const [error, setError] = useState<Error>();
 
   const isWaitingForUser = (agent: Agent) => {
-    const agentThreads = findThreadsOfAgent(threads, agent.id);
+    const agentThreads = findThreadsOfAgent(threads, agent.id, project?.id);
     return approvals.some((approval) => agentThreads.some((thread) => thread.id === approval.thread_id));
   };
   // Um agente oculto que espera a pessoa volta para a lista.
@@ -38,7 +41,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
   const listed = agents.filter((agent) => !hidden.includes(agent));
 
   function renderAgent(agent: Agent) {
-    const latestThread = findThreadsOfAgent(threads, agent.id)[0];
+    const latestThread = findThreadsOfAgent(threads, agent.id, project?.id)[0];
     const isUnread = hasNews(latestThread, agent.seen_at);
     const newTaskFrom = isUnread && latestThread?.busy ? agents.find(({ id }) => id === latestThread.task_from)?.name : undefined;
     return (
@@ -53,6 +56,7 @@ export function Sidebar({ agents, onSearch }: { agents: Agent[]; onSearch: () =>
 
   return (
     <nav aria-label="Main" className="flex w-16 shrink-0 flex-col pr-1 md:w-60">
+      {!isPhone() && <ProjectSwitcher agents={agents} />}
       <div className="flex h-12 shrink-0 items-center justify-center px-3 text-detail font-medium text-ink-muted md:justify-between">
         <h2 className="max-md:sr-only">Agents</h2>
         {!isPhone() && <span className="flex items-center md:gap-1">

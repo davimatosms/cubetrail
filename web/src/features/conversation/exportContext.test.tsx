@@ -43,7 +43,7 @@ it("só escreve quando a pessoa pede e salva o texto que ela editou", async () =
   await user.type(await field(), " edited");
   await user.click(await screen.findByRole("button", { name: "Save to project" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(server.requests.at(-1)).toEqual({ route: SAVE, body: { content: "# Handoff edited", replace: false } });
+  expect(server.requests.at(-1)).toEqual({ route: SAVE, body: { thread_id: "t1", content: "# Handoff edited", replace: false } });
 });
 
 it("pergunta antes de substituir e guarda a edição ao voltar", async () => {
@@ -62,7 +62,7 @@ it("pergunta antes de substituir e guarda a edição ao voltar", async () => {
   await user.click(screen.getByRole("button", { name: "Save to project" }));
   await user.click(await screen.findByRole("button", { name: "Replace" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(server.requests.at(-1)?.body).toEqual({ content: "# Handoff edited", replace: true });
+  expect(server.requests.at(-1)?.body).toEqual({ thread_id: "t1", content: "# Handoff edited", replace: true });
 });
 
 it("mostra a falha ao salvar sem perder a edição", async () => {

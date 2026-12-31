@@ -2,6 +2,7 @@ import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type { OllamaDownload } from "./aiProviders";
 import type { Approval } from "../domain/approval";
 import type { BackgroundCommand, Draft, Message, QueuedMessage, Subtask, Thread, Todo } from "../domain/conversation";
+import { refreshProject } from "./projects";
 import { queryKeys } from "./queryKeys";
 
 export interface MessagePage {
@@ -131,7 +132,7 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       void client.invalidateQueries({ queryKey: queryKeys.pages });
       return;
     case "settings.updated":
-      void client.invalidateQueries({ queryKey: queryKeys.settings });
+      void refreshProject(client);
       return;
     case "schedule.run":
       void client.invalidateQueries({ queryKey: queryKeys.schedules });

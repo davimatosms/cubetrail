@@ -63,11 +63,11 @@ it("oferece permitir sempre só quando o servidor deixa", async () => {
   const approval = buildApproval({ tool_name: "shell_exec", title: "Run a command", details: { command: "npm test" }, can_always_allow: true });
   const server = serverWithApproval(approval).on("POST /api/approvals/a1/decision", { ...approval, status: "approved" });
   const user = renderApp(server, "/agents/coder");
-  await user.click(await screen.findByRole("button", { name: "Always allow" }));
+  await user.click(await screen.findByRole("button", { name: "Always allow in projeto" }));
   expect(server.requests).toEqual([{ route: "POST /api/approvals/a1/decision", body: { decision: "approved", always: true } }]);
   server.emit("approval.required", "t1", buildApproval());
   expect(await screen.findByRole("button", { name: "Approve" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Always allow" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Always allow in projeto" })).not.toBeInTheDocument();
 });
 
 it("mostra o plano e devolve o que a pessoa quer mudar", async () => {

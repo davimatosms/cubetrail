@@ -2,6 +2,8 @@ export type RuleEffect = "allow" | "deny";
 
 export interface PermissionRule {
   id: string;
+  /** Vazio quando vale para todos os projetos. */
+  project_id: string;
   /** Vazio quando vale para todos os agentes. */
   agent_id: string;
   /** Vazio quando a regra é de comando. */
@@ -13,8 +15,8 @@ export interface PermissionRule {
   created_at: string;
 }
 
-export function describeRule(rule: PermissionRule, agentName: string | undefined): string {
+export function describeRule(rule: PermissionRule, agentName: string | undefined, projectName?: string): string {
   const verb = rule.kind === "site" ? "read this site" : rule.kind === "search" ? "search the web" : rule.app ? `use in ${rule.app}` : "run";
-  if (rule.effect === "allow") return `${agentName ?? "Every agent"} can ${verb} without asking`;
+  if (rule.effect === "allow") return `${agentName ?? "Every agent"} can ${verb} without asking${projectName ? `, in ${projectName}` : ""}`;
   return agentName ? `${agentName} can never ${verb}` : `No agent can ${verb}`;
 }

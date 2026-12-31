@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { useThreads } from "../../api/conversations";
+import { useProjects } from "../../api/projects";
 import { useSchedules, useTestSchedule } from "../../api/schedules";
 import { useDecideApproval } from "../../api/useDecideApproval";
 import { describeApproval, type Approval, type ApprovalDecision, type ApprovalStatus } from "../../domain/approval";
 import { describeFileChanges, type FileChange, revealHiddenCharacters } from "../../domain/fileChange";
 import { isPhone } from "../../domain/phone";
+import { findProjectName } from "../../domain/project";
 import { isRunning } from "../../domain/schedule";
 import { buildThreadPath } from "../../routes";
 import { ErrorNotice } from "../../shared/feedback/Notice";
@@ -38,6 +41,9 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
   const isPending = approval.status === "pending";
   const canAlwaysAllow = approval.can_always_allow && !isPhone();
   const canEdit = isPending && Object.keys(editable).length > 0;
+  const thread = useThreads().data?.find(({ id }) => id === approval.thread_id);
+  const project = useProjects().data?.find(({ id }) => id === thread?.project_id);
+  const projectName = project && findProjectName(project);
   const isCommand = approval.tool_name === "shell_exec";
   const answer = (decision: Omit<Parameters<typeof decide.mutate>[0], "approvalId">) => {
     keepFocus();
@@ -95,7 +101,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
       ) : approval.status === "pending" ? (
         <>
           {canAlwaysAllow && (
-            <p className="mt-3 text-detail text-ink-muted">Always allow covers only {approval.tool_name === "web_search" ? "web searches" : `this ${approval.tool_name === "web_read" || approval.tool_name === "browser_open" ? "site" : isCommand ? "command" : "action"}`}, for this agent. You can undo it in Settings.</p>
+            <p className="mt-3 text-detail text-ink-muted">Always allow covers only {approval.tool_name === "web_search" ? "web searches" : `this ${approval.tool_name === "web_read" || approval.tool_name === "browser_open" ? "site" : isCommand ? "command" : "action"}`}, for this agent{projectName && `, in ${projectName}`}. You can undo it in Settings.</p>
           )}
           {draft !== undefined && (
             <textarea
@@ -115,7 +121,7 @@ export function ApprovalCard({ approval, onOpenFiles, hasShortcuts = false }: Ap
             </Button>
             {canAlwaysAllow && (
               <Button variant="secondary" disabled={decide.isPending} onClick={() => answer({ decision: "approved", always: true })}>
-                Always allow
+                {projectName ? `Always allow in ${projectName}` : "Always allow"}
               </Button>
             )}
             <Button variant="secondary" disabled={decide.isPending} onClick={reject} aria-keyshortcuts={showsShortcuts ? "Meta+Backspace" : undefined}>
