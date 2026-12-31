@@ -42,7 +42,7 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 | `GET /api/onboarding` | `done`, `project`, `ready_providers` e `missing`, com `project`, `ai` ou `model` |
 | `POST /api/onboarding/project` | Confere `{dir}` sem escolher a pasta: `valid`, `reason`, `git`, `branch` e `rules_files`, os `AGENTS.md` e `CLAUDE.md` que os agentes seguem |
 | `POST /api/onboarding/choose-folder` | Abre o seletor de pastas do sistema e responde como a rota acima. `dir` vem vazio se a pessoa desistir |
-| `POST /api/onboarding/complete` | Conclui, ou responde `onboarding_incomplete` |
+| `POST /api/onboarding/complete` | Cria a equipe de `{templates}`, com os ids dos modelos, e conclui. Responde as configurações e `agent_ids`, na ordem dos modelos. Um agente que já existe não é criado de novo. Se falta algo, responde `onboarding_incomplete` e não cria ninguém |
 
 ## Agentes
 

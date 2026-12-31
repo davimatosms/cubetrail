@@ -19,11 +19,11 @@ type AgentTemplate struct {
 // AgentTemplates returns the templates that ship with CubeTrail.
 func AgentTemplates() ([]AgentTemplate, error) {
 	templates := []AgentTemplate{
-		{ID: "personal", Name: "Personal agent", Role: "Helps with your day: notes, plans and questions", Color: "ice", Accessory: "bowtie"},
 		{ID: "architect", Name: "Architect", Role: "Plans the solution and splits the work", Color: "violet", Accessory: "beret"},
 		{ID: "coder", Name: "Coder", Role: "Writes and changes the code", Color: "blue", Accessory: "headphones"},
 		{ID: "reviewer", Name: "Reviewer", Role: "Looks for mistakes before you approve", Color: "teal", Accessory: "glasses"},
 		{ID: "devops", Name: "DevOps", Role: "Runs tests, builds and releases", Color: "pink", Accessory: "hardhat"},
+		{ID: "personal", Name: "Personal agent", Role: "Helps with your day: notes, plans and questions", Color: "ice", Accessory: "bowtie"},
 	}
 	for i := range templates {
 		content, err := defaultSouls.ReadFile("souls/" + templates[i].ID + ".md")

@@ -7,10 +7,12 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/git"
+	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/models"
 	"github.com/davimatosms/cubetrail/internal/workspace"
 )
@@ -193,16 +195,47 @@ func firstModel(settings domain.Settings, ready []string) (choice domain.ModelCh
 	return domain.ModelChoice{}, isReady(models.ProviderClaudeCode) || isReady(models.ProviderChatGPT) || isReady(models.ProviderOllama)
 }
 
-// completeOnboarding records the end of the first use, unless something is missing.
+type completeOnboardingRequest struct {
+	Templates []string `json:"templates"` // The chosen team. The first conversation is with the first one.
+}
+
+type completeOnboardingResponse struct {
+	domain.Settings
+	AgentIDs []string `json:"agent_ids"`
+}
+
+// completeOnboarding creates the chosen team and ends the first use, or changes nothing if something is still missing.
 func (s *Server) completeOnboarding(w http.ResponseWriter, r *http.Request) error {
+	var request completeOnboardingRequest
+	if err := readJSON(w, r, &request); err != nil {
+		return err
+	}
+	team, err := chosenTemplates(request.Templates)
+	if err != nil {
+		return err
+	}
 	ready, err := s.readyProviders(r.Context())
 	if err != nil {
 		return err
 	}
-	settings, err := s.store.UpdateSettings(r.Context(), func(settings *domain.Settings) error {
-		_, err := workspace.ResolveProject(settings.ProjectDir, s.dataDir)
-		if missing := onboardingGaps(*settings, err == nil, ready); len(missing) > 0 {
-			return &apiError{Status: http.StatusConflict, Code: "onboarding_incomplete", Message: "still missing: " + strings.Join(missing, ", ")}
+	settings, err := s.store.Settings(r.Context())
+	if err != nil {
+		return err
+	}
+	if err := s.checkOnboarding(settings, ready); err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(team))
+	for _, template := range team {
+		id, err := s.ensureAgent(r.Context(), template, settings.MaxSteps)
+		if err != nil {
+			return err
+		}
+		ids = append(ids, id)
+	}
+	settings, err = s.store.UpdateSettings(r.Context(), func(settings *domain.Settings) error {
+		if err := s.checkOnboarding(*settings, ready); err != nil {
+			return err
 		}
 		settings.ComplexModel, _ = firstModel(*settings, ready)
 		settings.OnboardingDone = true
@@ -211,6 +244,46 @@ func (s *Server) completeOnboarding(w http.ResponseWriter, r *http.Request) erro
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, settings)
+	writeJSON(w, http.StatusOK, completeOnboardingResponse{Settings: settings, AgentIDs: ids})
 	return nil
+}
+
+func (s *Server) checkOnboarding(settings domain.Settings, ready []string) error {
+	_, err := workspace.ResolveProject(settings.ProjectDir, s.dataDir)
+	if missing := onboardingGaps(settings, err == nil, ready); len(missing) > 0 {
+		return &apiError{Status: http.StatusConflict, Code: "onboarding_incomplete", Message: "still missing: " + strings.Join(missing, ", ")}
+	}
+	return nil
+}
+
+func chosenTemplates(ids []string) ([]memory.AgentTemplate, error) {
+	templates, err := memory.AgentTemplates()
+	if err != nil {
+		return nil, err
+	}
+	chosen := slices.DeleteFunc(templates, func(template memory.AgentTemplate) bool { return !slices.Contains(ids, template.ID) })
+	if len(chosen) == 0 || len(chosen) != len(ids) {
+		return nil, badRequest("choose at least one agent, each one once, from the templates")
+	}
+	return chosen, nil
+}
+
+// ensureAgent finds the agent that an attempt before this one created, or creates it.
+func (s *Server) ensureAgent(ctx context.Context, template memory.AgentTemplate, maxSteps int) (string, error) {
+	agents, err := s.store.Agents(ctx)
+	if err != nil {
+		return "", err
+	}
+	agent, err := domain.NewAgent(domain.Agent{Name: template.Name, Role: template.Role, Color: template.Color, Accessory: template.Accessory, MaxSteps: maxSteps}, time.Now().UTC())
+	if err != nil {
+		return "", err
+	}
+	if i := slices.IndexFunc(agents, func(existing domain.Agent) bool { return existing.Slug == agent.Slug }); i >= 0 {
+		return agents[i].ID, nil
+	}
+	// The instructions come first: an agent that exists always has them.
+	if err := s.identities.Write(agent.Slug, memory.SoulFile, template.Instructions); err != nil {
+		return "", err
+	}
+	return agent.ID, s.store.CreateAgent(ctx, agent)
 }
