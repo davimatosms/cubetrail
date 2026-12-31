@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { AskMessage } from "../ask/useAskWindow";
 import type { DictationMessage } from "../conversation/useDictation";
 
 /** O que só o app do Mac sabe. Chega de `desktop/macos/island.swift`. */
@@ -20,6 +21,7 @@ declare global {
     webkit?: {
       messageHandlers?: {
         island?: { postMessage: (message: MacMessage) => void };
+        ask?: { postMessage: (message: AskMessage) => void };
         dictation?: { postMessage: (message: DictationMessage) => void };
       };
     };

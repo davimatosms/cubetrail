@@ -1,5 +1,7 @@
 package domain
 
+import "regexp"
+
 // ModelChoice names a model of a provider. The zero value means "not chosen".
 type ModelChoice struct {
 	Provider string `json:"provider"`
@@ -35,7 +37,10 @@ type Settings struct {
 	Notifications   NotificationSettings `json:"notifications"`
 	Animations      bool                 `json:"animations"`
 	Island          bool                 `json:"island"` // Agents at work around the camera of the Mac.
-	OnboardingDone  bool                 `json:"onboarding_done"`
+	ShortcutOn      bool                 `json:"shortcut_on"`
+	// Shortcut opens the ask field over any app of the Mac, such as "Alt+Shift+Space".
+	Shortcut       string `json:"shortcut"`
+	OnboardingDone bool   `json:"onboarding_done"`
 }
 
 // DefaultSettings returns the preferences of a new installation.
@@ -47,10 +52,16 @@ func DefaultSettings() Settings {
 		Notifications:   NotificationSettings{NeedsApproval: true, Failure: true, ScheduleDone: true},
 		Animations:      true,
 		Island:          true,
+		ShortcutOn:      true,
+		Shortcut:        "Alt+Shift+Space",
 	}
 }
 
 func isTokenBudget(tokens int) bool { return tokens >= 1_000 && tokens <= 10_000_000 }
+
+// shortcutPattern uses the key names of the browser. Two modifiers, because with one the
+// shortcut would take combinations such as Command+C from every app.
+var shortcutPattern = regexp.MustCompile(`^((Control|Alt|Shift|Meta)\+){2,4}(Space|Key[A-Z]|Digit[0-9])$`)
 
 // Validate checks the limits. The project folder is checked by the workspace package.
 func (s Settings) Validate() error {
@@ -61,6 +72,8 @@ func (s Settings) Validate() error {
 		return invalid("turn_token_budget", "the token limit goes from 1,000 to 10,000,000")
 	case s.ToolOutputLimit < 500 || s.ToolOutputLimit > 100_000:
 		return invalid("tool_output_limit", "the tool output goes from 500 to 100,000 characters")
+	case !shortcutPattern.MatchString(s.Shortcut):
+		return invalid("shortcut", "use two of Control, Option, Shift and Command with a letter, a number or Space")
 	case (s.SimpleModel.Provider == "") != (s.SimpleModel.Model == ""):
 		return invalid("simple_model", "enter the provider and the model together")
 	case (s.ComplexModel.Provider == "") != (s.ComplexModel.Model == ""):

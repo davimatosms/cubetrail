@@ -251,6 +251,14 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **O agente fica sabendo:** a conversa registra o que foi desfeito, e os agentes leem isso. Sem esse aviso, ele continuaria o trabalho como se a mudança existisse.
 - **Limite:** o que um comando mudou não volta. Se um formatador rodou depois da edição, o arquivo conta como mudado e também fica. Não há refazer. O trabalho de um agente chamado por outro é desfeito na conversa dele.
 
+### D-28 · Atalho global em uma janela própria
+
+- **Problema:** para pedir algo a um agente era preciso trocar de janela.
+- **Escolha:** em 31/12/2026, `⌥ ⇧ Espaço` passou a abrir um campo por cima de qualquer app no Mac (V5-31). O pedido vai para uma conversa nova no projeto selecionado.
+- **Por quê:** a janela recebe o teclado sem trazer o CubeTrail para a frente, então fechar devolve a pessoa ao que ela fazia. O registro da combinação é do próprio macOS e não pede acesso ao teclado.
+- **Dois modificadores no mínimo:** com um só, seria possível tomar `⌘C` de todos os apps.
+- **Limite:** só funciona com o CubeTrail aberto e não envia arquivos.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

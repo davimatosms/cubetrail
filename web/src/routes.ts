@@ -15,6 +15,8 @@ export const ROUTES = {
   pair: "/pair",
   /** A segunda janela do app do Mac, em volta da câmera. */
   island: "/island",
+  /** A terceira, que o atalho abre por cima de qualquer app. */
+  ask: "/ask",
 } as const;
 
 export function buildAgentPath(agentId: string): string {

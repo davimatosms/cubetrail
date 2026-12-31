@@ -4,6 +4,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 
 ## Next version
 
+- Ask from any app on the Mac: Option + Shift + Space opens a field over what you are doing. Write or dictate, choose the agent and press Enter. Esc takes you back. Change the keys or turn it off in Settings.
 - Undo the files an answer changed: a button below the answer shows what happens to each file before you confirm. Files that changed again later stay as they are, and what commands changed does not go back.
 - A new first use, inside the camp: choose the project folder, connect your AI and pick your team. Architect, Coder, Reviewer and DevOps come selected, and all of them are created at once.
 - The first conversation suggests three requests that only read your project. A click fills the message, and you decide when to send it.

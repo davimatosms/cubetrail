@@ -78,6 +78,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var serverPort: Int?
     private var statusItem: NSStatusItem!
     private var island: Island?
+    private var ask: AskWindow?
     private var dictation: DictationBridge?
     private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
 
@@ -205,13 +206,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { dictation?.cancel() }
 
-    /// The first page signs this app in, and only then can the island open its own.
+    /// The first page signs this app in, and only then can the other windows open theirs.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard island == nil, let serverPort, let address = URL(string: "http://127.0.0.1:\(serverPort)/island") else { return }
-        island = Island(address: address, isAppInFront: { [weak self] in NSApp.isActive && self?.window.isVisible == true }, onOpen: { [weak self] path in
+        guard island == nil, let serverPort, let address = URL(string: "http://127.0.0.1:\(serverPort)") else { return }
+        let open: (String) -> Void = { [weak self] path in
             self?.showWindow()
             self?.webView.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('cubetrail:open', { detail: path }))", arguments: ["path": path], in: nil, in: .page)
-        })
+        }
+        island = Island(address: address.appendingPathComponent("island"), isAppInFront: { [weak self] in NSApp.isActive && self?.window.isVisible == true && self?.ask?.isOpen != true }, onOpen: open)
+        ask = AskWindow(address: address.appendingPathComponent("ask"), onOpen: open)
     }
 
     private func openInBrowser(_ address: URL) {

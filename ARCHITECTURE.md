@@ -391,6 +391,12 @@ Ao trocar para um modelo menor, o histórico é resumido em partes que cabem nel
 - Os botões ficam travados por meio segundo, porque a ilha pode abrir embaixo do mouse.
 - `settings.updated` avisa as duas janelas quando um ajuste muda.
 
+**O atalho global.** Só existe no app do Mac. `desktop/macos/ask.swift` registra a combinação no macOS, sem pedir permissão, e mostra uma terceira janela com a rota `/ask`. A página lê os ajustes e diz ao Swift qual combinação vale. Vazia, o atalho fica desligado.
+
+- A janela recebe o teclado sem ativar o CubeTrail. Ao fechar, o teclado volta sozinho para o app em que a pessoa estava.
+- O pedido usa o mesmo envio da conversa, em uma conversa nova no projeto selecionado.
+- Clicar fora esconde a janela e guarda o texto. O ditado para quando ela perde o teclado.
+
 **Base visual.** Textos, cantos, sombras, cores e estados de botão saem de uma escala única, no `@theme` de `web/src/styles.css`. Os valores do Tailwind para texto, canto e sombra foram apagados: `text-sm` e `rounded-xl` não existem mais. Os espaços usam os passos de 4 px do Tailwind. `visualBase.test.ts` falha se aparecer um valor solto. Um link com cara de botão usa `BUTTON_LINK`. O contorno do foco pelo teclado é azul.
 
 ## 22. Atualização do app no Mac (V5-13)

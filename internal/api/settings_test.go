@@ -26,3 +26,16 @@ func TestSettingsChangeReachesTheOtherWindow(t *testing.T) {
 		t.Fatal("no event")
 	}
 }
+
+func TestShortcutNeedsTwoModifiers(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	if got := call(t, server, "GET", "/api/settings", "", 200); got["shortcut_on"] != true || got["shortcut"] != "Alt+Shift+Space" {
+		t.Fatalf("got %v", got)
+	}
+	for _, shortcut := range []string{"", "Space", "Meta+KeyC", "Control+Alt+Enter", "Control+Alt+KeyA+KeyB"} {
+		call(t, server, "PATCH", "/api/settings", `{"shortcut":"`+shortcut+`"}`, 400)
+	}
+	if got := call(t, server, "PATCH", "/api/settings", `{"shortcut":"Control+Alt+KeyA","shortcut_on":false}`, 200); got["shortcut"] != "Control+Alt+KeyA" || got["shortcut_on"] != false {
+		t.Fatalf("got %v", got)
+	}
+}

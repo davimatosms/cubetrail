@@ -3,6 +3,7 @@ import { useAgents } from "./api/conversations";
 import { ActionLogPage } from "./features/activity/ActionLogPage";
 import { ActivityPage } from "./features/activity/ActivityPage";
 import { EditAgentPage, NewAgentPage } from "./features/agents/AgentPages";
+import { AskPage } from "./features/ask/AskPage";
 import { ConversationPage } from "./features/conversation/ConversationPage";
 import { IslandPage } from "./features/island/IslandPage";
 import { LibraryPage } from "./features/library/LibraryPage";
@@ -21,6 +22,7 @@ export function App() {
       <Route path={ROUTES.onboarding} element={<OnboardingPage />} />
       <Route path={ROUTES.pair} element={<PairPage />} />
       <Route path={ROUTES.island} element={<IslandPage />} />
+      <Route path={ROUTES.ask} element={<AskPage />} />
       <Route element={<AppLayout />}>
         <Route path={ROUTES.agent} element={<ConversationPage />} />
         <Route path={ROUTES.thread} element={<ConversationPage />} />

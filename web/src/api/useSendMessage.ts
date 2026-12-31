@@ -8,8 +8,8 @@ import { ApiError, request } from "./client";
 import { useLive } from "./liveContext";
 import { queryKeys } from "./queryKeys";
 
-/** Envia para a conversa aberta ou, na primeira mensagem, cria a conversa antes. */
-export function useSendMessage(agentId: string, thread: Thread | undefined, startsInPlanMode: boolean) {
+/** Envia para a conversa aberta ou, na primeira mensagem, cria a conversa antes. Sem `onCreated`, vai para a conversa nova. */
+export function useSendMessage(agentId: string, thread: Thread | undefined, startsInPlanMode: boolean, onCreated?: (thread: Thread) => void) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const { isConnected, sendCommand } = useLive();
@@ -21,7 +21,8 @@ export function useSendMessage(agentId: string, thread: Thread | undefined, star
     setError(null);
     try {
       if (!isConnected) throw new ApiError("No connection. Your message is still here, try again in a moment.", "offline");
-      const target = thread ?? created.current ?? (await request<Thread>("POST", "/threads", { agent_id: agentId, title: buildThreadTitle(text || (files[0]?.name ?? "")), plan_mode: startsInPlanMode || undefined }));
+      const unsent = created.current?.agent_id === agentId ? created.current : undefined;
+      const target = thread ?? unsent ?? (await request<Thread>("POST", "/threads", { agent_id: agentId, title: buildThreadTitle(text || (files[0]?.name ?? "")), plan_mode: startsInPlanMode || undefined }));
       created.current = target;
       const attachments = await Promise.all(files.map((file) => uploadAttachment(target.id, file)));
       const payload = { content: text, attachment_ids: attachments.map(({ id }) => id) };
@@ -31,7 +32,8 @@ export function useSendMessage(agentId: string, thread: Thread | undefined, star
       created.current = undefined;
       if (!thread) {
         client.setQueryData<Thread[]>(queryKeys.threads, (threads = []) => [target, ...threads.filter(({ id }) => id !== target.id)]);
-        await navigate(buildThreadPath(agentId, target.id), { replace: true });
+        if (onCreated) onCreated(target);
+        else await navigate(buildThreadPath(agentId, target.id), { replace: true });
       }
       return true;
     } catch (failure) {

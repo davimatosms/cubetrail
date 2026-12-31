@@ -11,6 +11,7 @@ import { PermissionRulesSection } from "./PermissionRulesSection";
 import { ProjectSection } from "./ProjectSection";
 import { HooksSection } from "./HooksSection";
 import { ReviewerSection } from "./ReviewerSection";
+import { ShortcutSection } from "./ShortcutSection";
 import { SharedMemorySection } from "./SharedMemorySection";
 
 export function SettingsPage() {
@@ -31,6 +32,7 @@ export function SettingsPage() {
           <ReviewerSection />
           <HooksSection />
           <LimitsSection />
+          <ShortcutSection />
           <NotificationsSection />
           <AppearanceSection />
         </div>

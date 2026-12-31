@@ -54,7 +54,7 @@ export class FakeServer {
     this.on("GET /api/providers", { providers: [{ id: "gemini", name: "Google Gemini", connected: false }] });
     let settings = {
       project_dir: "/projeto", simple_model: { provider: "", model: "" }, complex_model: { provider: "", model: "" }, reviewer_model: { provider: "", model: "" }, max_steps: 8, turn_token_budget: 20_000, tool_output_limit: 4000,
-      notifications: { needs_approval: true, failure: true, schedule_done: false }, animations: true, island: true, onboarding_done: true,
+      notifications: { needs_approval: true, failure: true, schedule_done: false }, animations: true, island: true, shortcut_on: true, shortcut: "Alt+Shift+Space", onboarding_done: true,
     };
     this.on("GET /api/settings", () => settings);
     this.on("PATCH /api/settings", (changes: unknown) => (settings = { ...settings, ...(changes as object) }));

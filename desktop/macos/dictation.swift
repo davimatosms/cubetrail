@@ -31,11 +31,15 @@ final class DictationBridge: NSObject, WKScriptMessageHandler {
         self.webView = webView
         self.isFromApp = isFromApp
         super.init()
-        // Nobody should be heard while using another app. The question about the microphone also takes the focus, before listening.
-        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            if self?.session?.isListening == true { self?.finish() }
+        // Nobody should be heard while using another window. The question about the microphone also takes the focus, before listening.
+        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { [weak self] notification in
+            guard let self, notification.object as? NSWindow === self.webView?.window, self.session?.isListening == true else { return }
+            self.finish()
         }
     }
+
+    /// The person may be answering macOS about the microphone.
+    var isStarting: Bool { session?.isListening == false }
 
     // MARK: From the page
 
@@ -97,8 +101,10 @@ final class DictationBridge: NSObject, WKScriptMessageHandler {
     /// The person may have allowed the microphone while another app was in front.
     private func startedListening(_ session: Session) {
         session.isListening = true
+        // macOS gives the focus back to an app, and never to a panel over it.
+        if let panel = webView?.window as? NSPanel, panel.isVisible { panel.makeKey() }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.returnTime) { [weak self] in
-            if !NSApp.isActive, session === self?.session { self?.finish() }
+            if self?.webView?.window?.isKeyWindow != true, session === self?.session { self?.finish() }
         }
     }
 

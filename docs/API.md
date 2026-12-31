@@ -221,7 +221,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `PUT /api/projects/{id}` | Aponta o novo lugar da pasta: `{dir}`. `conflict` se um agente trabalha nele |
 | `DELETE /api/projects/{id}` | Tira da lista e pausa os agendamentos. Não apaga arquivos, conversas nem regras: voltam com a mesma pasta. Recusa o último e `conflict` se um agente trabalha nele |
 | `GET /api/settings` | Lê |
-| `PATCH /api/settings` | Muda `project_dir` (pasta nova vira um projeto), `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit`, `notifications` (`needs_approval`, `failure` e `schedule_done`), `animations` e `island` (os agentes em volta da câmera do Mac) |
+| `PATCH /api/settings` | Muda `project_dir` (pasta nova vira um projeto), `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit`, `notifications` (`needs_approval`, `failure` e `schedule_done`), `animations`, `island` (os agentes em volta da câmera do Mac), `shortcut_on` e `shortcut` (o atalho global do Mac, como `Alt+Shift+Space`: dois ou mais de `Control`, `Alt`, `Shift` e `Meta` com `Space`, `KeyA` a `KeyZ` ou `Digit0` a `Digit9`) |
 | `GET /api/health` | Diz se o servidor está no ar |
 
 ## WebSocket

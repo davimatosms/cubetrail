@@ -19,5 +19,8 @@ export interface Settings {
   animations: boolean;
   /** No app do Mac, mostra em volta da câmera quem está trabalhando. */
   island: boolean;
+  /** No app do Mac, abre o campo por cima de qualquer app. */
+  shortcut_on: boolean;
+  shortcut: string;
   onboarding_done: boolean;
 }

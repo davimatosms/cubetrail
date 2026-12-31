@@ -1,0 +1,5 @@
+:root:has(.ask),
+:root:has(.ask) body {
+  overflow: hidden;
+  background: transparent;
+}

@@ -20,6 +20,8 @@ type settingsRequest struct {
 	Notifications   *domain.NotificationSettings `json:"notifications"`
 	Animations      *bool                        `json:"animations"`
 	Island          *bool                        `json:"island"`
+	ShortcutOn      *bool                        `json:"shortcut_on"`
+	Shortcut        *string                      `json:"shortcut"`
 }
 
 func (s *Server) registerSettingsRoutes() {
@@ -59,6 +61,8 @@ func (s *Server) updateSettings(w http.ResponseWriter, r *http.Request) error {
 		setIfPresent(&settings.Notifications, request.Notifications)
 		setIfPresent(&settings.Animations, request.Animations)
 		setIfPresent(&settings.Island, request.Island)
+		setIfPresent(&settings.ShortcutOn, request.ShortcutOn)
+		setIfPresent(&settings.Shortcut, request.Shortcut)
 		return settings.Validate()
 	})
 	if err != nil {

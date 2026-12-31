@@ -16,7 +16,7 @@ for arch in arm64 amd64; do
   CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$version" -o "$work/ade-$arch" ./cmd/ade &
 done
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos$minimum" -o "$work/window-$arch" desktop/macos/{main,island,dictation,peer}.swift &
+  swiftc -O -target "$arch-apple-macos$minimum" -o "$work/window-$arch" desktop/macos/{main,island,ask,dictation,peer}.swift &
   swiftc -O -target "$arch-apple-macos$minimum" -o "$work/dictation-$arch" desktop/macos/dictation/main.swift desktop/macos/peer.swift &
 done
 for job in $(jobs -p); do wait "$job"; done
