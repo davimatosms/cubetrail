@@ -15,6 +15,8 @@ final class DictationBridge: NSObject, WKScriptMessageHandler {
         let id: Int
         var helper: Peer?
         var isListening = false
+        /// macOS is downloading the language, and the person may have gone to do something else.
+        var isPreparing = false
         init(id: Int) { self.id = id }
     }
 
@@ -87,6 +89,7 @@ final class DictationBridge: NSObject, WKScriptMessageHandler {
         session.helper = helper
         helper.receive({ [weak self] message in
             DispatchQueue.main.async {
+                if message["state"] as? String == "preparing" { session.isPreparing = true }
                 if message["state"] as? String == "listening" { self?.startedListening(session) }
                 self?.send(message, from: session)
             }
@@ -102,7 +105,7 @@ final class DictationBridge: NSObject, WKScriptMessageHandler {
     private func startedListening(_ session: Session) {
         session.isListening = true
         // macOS gives the focus back to an app, and never to a panel over it.
-        if let panel = webView?.window as? NSPanel, panel.isVisible { panel.makeKey() }
+        if !session.isPreparing, let panel = webView?.window as? NSPanel, panel.isVisible { panel.makeKey() }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.returnTime) { [weak self] in
             if self?.webView?.window?.isKeyWindow != true, session === self?.session { self?.finish() }
         }
