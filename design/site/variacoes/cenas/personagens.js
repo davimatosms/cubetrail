@@ -110,4 +110,4 @@ const MESTRES={
  puxa:()=>velho({bracos:[{de:L(.85,.0,.35),via:L(.55,-.40,1.15),para:[.60,-.42,1.46]},{de:[.90,.2,.2],via:[1.18,.0,.80],para:[.80,.12,1.46]}]},{x:-.17,z:.05,mao:[[.78,1.55,1.30],[.68,.98,1.42]]}),
  reverencia:()=>velho({bracos:[{de:L(.85,.05,.3),via:L(.75,-.30,1.05),para:L(.10,-.16,1.55)},{de:[.85,.05,.3],via:[.75,-.30,1.05],para:[.10,-.16,1.55]}]},{x:.13,y:.03}),
 };
-export{PERSONAGENS,DIRECAO,MESTRES};
+export{PERSONAGENS,DIRECAO,MESTRES,personagem,quimono,palha,sabio};
