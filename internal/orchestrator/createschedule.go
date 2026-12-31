@@ -64,6 +64,7 @@ func (t createSchedule) Prepare(_ context.Context, scope tools.Scope, raw json.R
 		if err != nil {
 			return "", err
 		}
+		thread.ProjectID = scope.Project.ID
 		if err := t.runner.Store.CreateScheduledTask(ctx, task, thread); err != nil {
 			return "", err
 		}

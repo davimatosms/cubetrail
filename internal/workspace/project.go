@@ -48,6 +48,12 @@ func contains(outer, inner string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
+// IsFolder reports whether the folder is still there.
+func IsFolder(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
 // IsGitRepository reports whether the folder is the root of a git repository or worktree.
 func IsGitRepository(path string) bool {
 	_, err := os.Stat(filepath.Join(path, ".git"))

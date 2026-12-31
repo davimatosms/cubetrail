@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// SharedSlug is where the memory of the whole team is kept. No agent can have this slug.
+// SharedSlug is where the memory of the whole team is kept for the first project. The other
+// projects add their ID to it. No agent can have a slug like these.
 const SharedSlug = "_shared"
 
 const (

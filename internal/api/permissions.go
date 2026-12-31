@@ -9,6 +9,7 @@ import (
 
 type permissionRuleResponse struct {
 	ID        string            `json:"id"`
+	ProjectID string            `json:"project_id"` // Empty for every project.
 	AgentID   string            `json:"agent_id"`
 	App       string            `json:"app"`
 	Kind      domain.RuleKind   `json:"kind"`
@@ -37,7 +38,7 @@ func (s *Server) listPermissionRules(w http.ResponseWriter, r *http.Request) err
 		names[connection.ID] = connection.Name
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"rules": mapSlice(rules, func(rule domain.PermissionRule) permissionRuleResponse {
-		return permissionRuleResponse{ID: rule.ID, AgentID: rule.AgentID, App: names[rule.ConnectionID], Kind: rule.Kind, Pattern: rule.Pattern, Effect: rule.Effect, CreatedAt: rule.CreatedAt}
+		return permissionRuleResponse{ID: rule.ID, ProjectID: rule.ProjectID, AgentID: rule.AgentID, App: names[rule.ConnectionID], Kind: rule.Kind, Pattern: rule.Pattern, Effect: rule.Effect, CreatedAt: rule.CreatedAt}
 	})})
 	return nil
 }
@@ -68,6 +69,13 @@ func (s *Server) createPermissionRule(w http.ResponseWriter, r *http.Request) er
 		if _, err := s.store.Agent(r.Context(), rule.AgentID); err != nil {
 			return err
 		}
+	}
+	if rule.Effect == domain.RuleAllow { // What the user forbids is forbidden everywhere.
+		project, err := s.store.CurrentProject(r.Context())
+		if err != nil {
+			return err
+		}
+		rule.ProjectID = project.ID
 	}
 	if err := s.store.CreatePermissionRule(r.Context(), rule); err != nil {
 		return err

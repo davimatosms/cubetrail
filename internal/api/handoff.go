@@ -38,17 +38,22 @@ func (s *Server) writeHandoff(w http.ResponseWriter, r *http.Request) error {
 // works in an isolated copy.
 func (s *Server) saveHandoff(w http.ResponseWriter, r *http.Request) error {
 	var input struct {
-		Content string `json:"content"`
-		Replace bool   `json:"replace"`
+		ThreadID string `json:"thread_id"`
+		Content  string `json:"content"`
+		Replace  bool   `json:"replace"`
 	}
 	if err := readJSONUpTo(w, r, &input, maxHandoffBody); err != nil {
 		return err
 	}
-	settings, err := s.store.Settings(r.Context())
+	thread, err := s.store.Thread(r.Context(), input.ThreadID)
 	if err != nil {
 		return err
 	}
-	err = tools.SaveDocument(settings.ProjectDir, handoffFile, input.Content, input.Replace)
+	project, err := s.store.ProjectOf(r.Context(), thread)
+	if err != nil {
+		return err
+	}
+	err = tools.SaveDocument(project.Dir, handoffFile, input.Content, input.Replace)
 	switch {
 	case errors.Is(err, tools.ErrDocumentExists):
 		return &apiError{Status: http.StatusConflict, Code: "file_exists", Message: err.Error()}

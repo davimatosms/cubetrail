@@ -155,6 +155,11 @@ func (s *Server) createSchedule(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	project, err := s.store.CurrentProject(r.Context())
+	if err != nil {
+		return err
+	}
+	thread.ProjectID = project.ID
 	if err := s.store.CreateScheduledTask(r.Context(), task, thread); err != nil {
 		return err
 	}

@@ -156,7 +156,8 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request) error {
 func (s *Server) identitySlug(r *http.Request) (string, error) {
 	id := r.PathValue("id")
 	if id == "" {
-		return memory.SharedSlug, nil
+		project, err := s.store.CurrentProject(r.Context())
+		return project.Memory, err
 	}
 	agent, err := s.store.Agent(r.Context(), id)
 	return agent.Slug, err

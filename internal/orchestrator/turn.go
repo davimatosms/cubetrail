@@ -1,9 +1,11 @@
 package orchestrator
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -77,11 +79,16 @@ func (r *Runner) answer(ctx context.Context, thread domain.Thread, agent domain.
 	if err != nil {
 		return "", err
 	}
+	project, err := r.Store.ProjectOf(ctx, thread)
+	if err != nil {
+		return "", err
+	}
+	settings.ProjectDir = project.Dir // The user may be looking at another project.
 	dir, err := r.workingDir(ctx, thread, agent, settings)
 	if err != nil {
 		return "", err
 	}
-	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir, ReadOnly: restricted.readOnly}
+	scope := tools.Scope{Agent: agent, ThreadID: thread.ID, Dir: dir, Project: project, ReadOnly: restricted.readOnly}
 	if !restricted.isAwaited {
 		scope.CommandEnded = func(ended tools.EndedCommand) { r.returnCommand(thread.ID, agent.ID, ended, restricted) }
 	}
@@ -160,6 +167,8 @@ func (r *Runner) workingDir(ctx context.Context, thread domain.Thread, agent dom
 	switch {
 	case agent.WorkspaceMode == domain.WorkspaceNone || settings.ProjectDir == "":
 		return "", nil
+	case !workspace.IsFolder(settings.ProjectDir):
+		return "", fmt.Errorf("the project folder %s was moved or deleted, find it to continue", filepath.Base(settings.ProjectDir))
 	case agent.WorkspaceMode == domain.WorkspaceWorktree:
 		first, err := r.firstThread(ctx, thread)
 		if err != nil {
@@ -224,7 +233,7 @@ func (r *Runner) preparePrompt(ctx context.Context, scope tools.Scope, selection
 	if err != nil {
 		return nil, err
 	}
-	shared, err := r.Identities.Read(memory.SharedSlug, memory.MemoryFile)
+	shared, err := r.Identities.Read(cmp.Or(scope.Project.Memory, memory.SharedSlug), memory.MemoryFile)
 	if err != nil {
 		return nil, err
 	}

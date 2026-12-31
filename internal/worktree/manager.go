@@ -124,6 +124,27 @@ func exists(path string) bool {
 	return err == nil
 }
 
+// Repair tells the copies of a project where its folder is now.
+func (m *Manager) Repair(ctx context.Context, projectDir string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	worktrees, err := m.store.Worktrees(ctx)
+	if err != nil {
+		return err
+	}
+	args := []string{"worktree", "repair"}
+	for _, worktree := range worktrees {
+		if path := m.path(worktree.ThreadID); worktree.ProjectDir == projectDir && exists(path) {
+			args = append(args, path)
+		}
+	}
+	if len(args) == 2 {
+		return nil
+	}
+	_, err = git.Run(ctx, projectDir, args...)
+	return err
+}
+
 // List returns every copy.
 func (m *Manager) List(ctx context.Context) ([]Status, error) {
 	worktrees, err := m.store.Worktrees(ctx)

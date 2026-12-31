@@ -204,6 +204,7 @@ func (r *Runner) taskThread(ctx context.Context, from domain.Thread, author doma
 	}
 	thread.Summary = fmt.Sprintf("%s handed you a task from another conversation. The user asked there:\n%s\n\n%s answered:\n%s\n\nDo only your task. End with its result in a few sentences: it goes back to that conversation.",
 		author.Name, tools.Truncate(request, maxTaskBackground), author.Name, tools.Truncate(reply, maxTaskBackground))
+	thread.ProjectID = from.ProjectID
 	return thread, r.Store.CreateThread(ctx, thread)
 }
 

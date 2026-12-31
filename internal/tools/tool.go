@@ -30,6 +30,8 @@ type Scope struct {
 	ThreadID string
 	// Dir is the folder the agent may touch. Empty when there is none.
 	Dir string
+	// Project is where the conversation works. Its folder is not always the one of Dir.
+	Project domain.Project
 	// ParentID is the conversation that split this work. Empty outside a subtask.
 	ParentID string
 	// ReadOnly is for the main agent, and for the subtasks that share the folder with other work.

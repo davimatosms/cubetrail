@@ -122,7 +122,7 @@ func (t splitWork) run(ctx context.Context, parent tools.Scope, tasks []subtaskR
 		if err != nil {
 			return "", err
 		}
-		thread.ParentID = parent.ThreadID
+		thread.ParentID, thread.ProjectID = parent.ThreadID, parent.Project.ID
 		if err := t.runner.Store.CreateThread(ctx, thread); err != nil {
 			return "", err
 		}
@@ -168,7 +168,7 @@ func (t splitWork) runPart(ctx context.Context, parent tools.Scope, thread domai
 	defer cancel(nil)
 	defer context.AfterFunc(reserved, func() { cancel(context.Cause(reserved)) })()
 
-	scope := tools.Scope{Agent: task.agent, ThreadID: thread.ID, ParentID: parent.ThreadID, Dir: parent.Dir, ReadOnly: parent.ReadOnly || !task.Writes}
+	scope := tools.Scope{Agent: task.agent, ThreadID: thread.ID, ParentID: parent.ThreadID, Dir: parent.Dir, Project: parent.Project, ReadOnly: parent.ReadOnly || !task.Writes}
 	if task.agent.ID != parent.Agent.ID {
 		scope.Dir = consultedDir(task.agent, parent.Dir, t.settings.ProjectDir)
 	}

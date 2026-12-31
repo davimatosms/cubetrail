@@ -17,6 +17,7 @@ const (
 type threadResponse struct {
 	ID        string        `json:"id"`
 	AgentID   string        `json:"agent_id"`
+	ProjectID string        `json:"project_id"`
 	Title     string        `json:"title"`
 	CreatedAt time.Time     `json:"created_at"`
 	UpdatedAt time.Time     `json:"updated_at"`
@@ -33,7 +34,7 @@ type threadResponse struct {
 }
 
 func newThreadResponse(thread domain.Thread) threadResponse {
-	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt, Todos: thread.Todos, PlanMode: thread.PlanMode}
+	return threadResponse{ID: thread.ID, AgentID: thread.AgentID, ProjectID: thread.ProjectID, Title: thread.Title, CreatedAt: thread.CreatedAt, UpdatedAt: thread.UpdatedAt, Todos: thread.Todos, PlanMode: thread.PlanMode}
 }
 
 func (s *Server) describeThread(thread domain.Thread) threadResponse {
@@ -95,7 +96,11 @@ func (s *Server) createThread(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	thread.PlanMode = request.PlanMode
+	project, err := s.store.CurrentProject(r.Context())
+	if err != nil {
+		return err
+	}
+	thread.PlanMode, thread.ProjectID = request.PlanMode, project.ID
 	if err := s.store.CreateThread(r.Context(), thread); err != nil {
 		return err
 	}

@@ -45,7 +45,6 @@ type Project struct {
 
 // Store keeps the hooks of the user and what they trust.
 type Store interface {
-	Settings(ctx context.Context) (domain.Settings, error)
 	Hooks(ctx context.Context) ([]domain.Hook, error)
 	TrustedHooks(ctx context.Context, projectDir string) (string, error)
 }
@@ -73,6 +72,8 @@ type Event struct {
 	Arguments json.RawMessage      `json:"arguments"`
 	Dir       string               `json:"dir"`
 	Outcome   domain.ActionOutcome `json:"outcome,omitempty"`
+	// ProjectDir has the hooks of the project. Dir may be an isolated copy of it.
+	ProjectDir string `json:"-"`
 }
 
 // FailedError is a hook that ended with an error. Before an action, it blocks the action.
@@ -97,11 +98,7 @@ func (r *Runner) Run(ctx context.Context, event Event) error {
 	if err != nil {
 		return err
 	}
-	settings, err := r.Store.Settings(ctx)
-	if err != nil {
-		return err
-	}
-	project, err := r.Project(ctx, settings.ProjectDir)
+	project, err := r.Project(ctx, event.ProjectDir)
 	if err != nil {
 		return err
 	}
@@ -125,7 +122,7 @@ func (r *Runner) Run(ctx context.Context, event Event) error {
 	}
 	for _, hook := range project.Hooks {
 		if hook.Covers(event.Moment, event.Tool) {
-			output, err := r.Shell.RunConfined(ctx, settings.ProjectDir, hook.Command, bytes.NewReader(input), timeout)
+			output, err := r.Shell.RunConfined(ctx, event.ProjectDir, hook.Command, bytes.NewReader(input), timeout)
 			if err != nil {
 				return &FailedError{hook.Command, output, err}
 			}

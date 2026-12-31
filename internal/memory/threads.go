@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, coalesce(parent_id, '')"
+	threadColumns  = "id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, coalesce(parent_id, ''), coalesce(project_id, '')"
 	messageColumns = "position, id, thread_id, role, agent_id, content, tool_calls, tool_call_id, status, provider, model, tokens_in, tokens_out, cached_tokens, created_at, provider_state, linked_thread_id"
 )
 
@@ -34,8 +34,8 @@ func insertThread(ctx context.Context, tx *sql.Tx, thread domain.Thread) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO threads (id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, parent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''))",
-		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos, thread.PlanMode, thread.ParentID)
+	_, err = tx.ExecContext(ctx, "INSERT INTO threads (id, agent_id, title, summary, summarized_until, created_at, updated_at, todos, plan_mode, parent_id, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), nullif(?, ''))",
+		thread.ID, thread.AgentID, thread.Title, thread.Summary, thread.SummarizedUntil, thread.CreatedAt.UnixMilli(), thread.UpdatedAt.UnixMilli(), todos, thread.PlanMode, thread.ParentID, thread.ProjectID)
 	if err != nil {
 		return fmt.Errorf("create conversation: %w", err)
 	}
@@ -54,9 +54,14 @@ func (s *Store) Thread(ctx context.Context, id string) (domain.Thread, error) {
 	return threads[0], nil
 }
 
-// Threads returns every conversation, most recently active first.
+// Threads returns every conversation, most recently active first, without those of removed projects.
 func (s *Store) Threads(ctx context.Context) ([]domain.Thread, error) {
-	return s.queryThreads(ctx, "WHERE parent_id IS NULL")
+	return s.queryThreads(ctx, "WHERE parent_id IS NULL AND coalesce(project_id, '') NOT IN (SELECT id FROM projects WHERE hidden = 1)")
+}
+
+// ThreadsOfProject includes the subtasks.
+func (s *Store) ThreadsOfProject(ctx context.Context, projectID string) ([]domain.Thread, error) {
+	return s.queryThreads(ctx, "WHERE project_id = ?", projectID)
 }
 
 // Subtasks returns the pieces of work that were split from a conversation.
@@ -81,7 +86,7 @@ func (s *Store) queryThreads(ctx context.Context, where string, args ...any) ([]
 		var thread domain.Thread
 		var createdAt, updatedAt int64
 		var todos string
-		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos, &thread.PlanMode, &thread.ParentID); err != nil {
+		if err := rows.Scan(&thread.ID, &thread.AgentID, &thread.Title, &thread.Summary, &thread.SummarizedUntil, &createdAt, &updatedAt, &todos, &thread.PlanMode, &thread.ParentID, &thread.ProjectID); err != nil {
 			return nil, fmt.Errorf("read conversations: %w", err)
 		}
 		if err := json.Unmarshal([]byte(todos), &thread.Todos); err != nil {

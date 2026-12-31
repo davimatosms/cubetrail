@@ -20,6 +20,7 @@ type Thread struct {
 	Todos           []Todo // Steps of the work in progress.
 	PlanMode        bool   // Agents only read until the user approves a plan.
 	ParentID        string // The conversation that split this work. Empty for the conversations of the user.
+	ProjectID       string // Where it works. Empty only before the user chooses the first project.
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
@@ -134,6 +135,6 @@ func NewBranch(from Thread, now time.Time) (Thread, error) {
 	title := []rune(strings.TrimSuffix(from.Title, branchSuffix))
 	title = title[:min(len(title), maxTitleLength-utf8.RuneCountInString(branchSuffix))]
 	branch, err := NewThread(from.AgentID, strings.TrimSpace(string(title))+branchSuffix, now)
-	branch.PlanMode = from.PlanMode
+	branch.PlanMode, branch.ProjectID = from.PlanMode, from.ProjectID
 	return branch, err
 }

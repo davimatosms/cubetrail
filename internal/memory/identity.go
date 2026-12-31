@@ -147,7 +147,8 @@ func validateIdentity(content string) error {
 }
 
 func checkSlug(slug string) error {
-	if slug != SharedSlug && (slug == "" || domain.Slugify(slug) != slug) {
+	name := strings.TrimPrefix(slug, SharedSlug+"-") // The other projects have a shared memory each.
+	if slug != SharedSlug && (name == "" || domain.Slugify(name) != name) {
 		return fmt.Errorf("invalid agent identifier: %q", slug)
 	}
 	return nil

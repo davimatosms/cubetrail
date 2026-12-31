@@ -27,7 +27,7 @@ func (w Watcher) Fingerprint(ctx context.Context, task domain.ScheduledTask) (st
 	var err error
 	switch task.Trigger.Kind {
 	case domain.TriggerProject:
-		content, err = w.project(ctx)
+		content, err = w.project(ctx, task.ThreadID)
 	case domain.TriggerApp:
 		content, err = w.Apps.Read(ctx, task.AgentID, task.Trigger)
 	default:
@@ -42,12 +42,16 @@ func (w Watcher) Fingerprint(ctx context.Context, task domain.ScheduledTask) (st
 
 // project describes the last commit and what changed after it.
 // shortcut: a change inside a file that git does not track yet is not seen, hash those files if that matters.
-func (w Watcher) project(ctx context.Context) (string, error) {
-	settings, err := w.Store.Settings(ctx)
+func (w Watcher) project(ctx context.Context, threadID string) (string, error) {
+	thread, err := w.Store.Thread(ctx, threadID)
 	if err != nil {
 		return "", err
 	}
-	if settings.ProjectDir == "" || !workspace.IsGitRepository(settings.ProjectDir) {
+	project, err := w.Store.ProjectOf(ctx, thread)
+	if err != nil {
+		return "", err
+	}
+	if project.Dir == "" || !workspace.IsGitRepository(project.Dir) {
 		return "", errors.New("the project folder must be a Git repository")
 	}
 	var content string
@@ -56,7 +60,7 @@ func (w Watcher) project(ctx context.Context) (string, error) {
 		{"diff", "HEAD", "--no-ext-diff", "--no-textconv", "--full-index"},
 		{"ls-files", "--others", "--exclude-standard", "-z"},
 	} {
-		output, err := git.Run(ctx, settings.ProjectDir, args...)
+		output, err := git.Run(ctx, project.Dir, args...)
 		if err != nil {
 			return "", err
 		}

@@ -36,8 +36,12 @@ func (s *Store) ResolveApproval(ctx context.Context, id string, answer domain.Ap
 		if !approval.CanAlwaysAllow {
 			return &domain.ValidationError{Field: "always", Message: "this request can only be approved once"}
 		}
+		var projectID string
+		if err := tx.QueryRowContext(ctx, "SELECT coalesce(project_id, '') FROM threads WHERE id = ?", approval.ThreadID).Scan(&projectID); err != nil {
+			return fmt.Errorf("find the project of the request: %w", err)
+		}
 		return insertPermissionRule(ctx, tx, domain.PermissionRule{
-			ID: domain.NewID(), AgentID: approval.AgentID, ConnectionID: approval.Rule.ConnectionID, Kind: approval.Rule.Kind, Pattern: approval.Rule.Text,
+			ID: domain.NewID(), ProjectID: projectID, AgentID: approval.AgentID, ConnectionID: approval.Rule.ConnectionID, Kind: approval.Rule.Kind, Pattern: approval.Rule.Text,
 			Effect: domain.RuleAllow, CreatedAt: time.Now().UTC(),
 		})
 	})

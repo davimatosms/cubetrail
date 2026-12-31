@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -100,7 +101,7 @@ func (t ForgetMemory) Prepare(_ context.Context, scope Scope, raw json.RawMessag
 // whoseMemory asks before changing the memory of the team, because it guides every agent.
 func whoseMemory(scope Scope, isShared bool, verb string) (slug, title string, risk Risk) {
 	if isShared {
-		return memory.SharedSlug, verb + " the memory of the whole team", RiskAlwaysAsk
+		return cmp.Or(scope.Project.Memory, memory.SharedSlug), verb + " the memory of the whole team", RiskAlwaysAsk
 	}
 	return scope.Agent.Slug, verb + " memory", RiskNone
 }

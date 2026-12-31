@@ -28,12 +28,12 @@ func (s *Store) UpdateSettings(ctx context.Context, change func(*domain.Settings
 		if err := change(&settings); err != nil {
 			return err
 		}
-		content, err := json.Marshal(settings)
-		if err != nil {
-			return err
+		if settings.ProjectDir != "" {
+			if err := ensureProject(ctx, tx, settings.ProjectDir); err != nil {
+				return err
+			}
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO settings (id, content) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET content = excluded.content", string(content))
-		return err
+		return writeSettings(ctx, tx, settings)
 	})
 	if err != nil {
 		return domain.Settings{}, fmt.Errorf("save settings: %w", err)

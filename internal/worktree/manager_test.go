@@ -181,3 +181,36 @@ func TestProjectNeedsAFirstCommit(t *testing.T) {
 	f.commitProject()
 	f.copyDir(f.project)
 }
+
+func TestMovedProjectKeepsItsCopies(t *testing.T) {
+	f := newFixture(t)
+	f.commitProject()
+	if _, err := f.store.UpdateSettings(t.Context(), func(settings *domain.Settings) error {
+		settings.ProjectDir = f.project
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	dir := f.copyDir(f.project)
+	f.write(filepath.Join(dir, "app", "a.txt"), "changed")
+	project, err := f.store.CurrentProject(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved := f.project + "-moved"
+	if err := os.Rename(f.project, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.MoveProject(t.Context(), project.ID, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Repair(t.Context(), moved); err != nil {
+		t.Fatal(err)
+	}
+	if again := f.copyDir(moved); again != dir {
+		t.Fatalf("got %s, want %s", again, dir)
+	}
+	if status := f.git(dir, "status", "--porcelain"); !strings.Contains(status, "a.txt") {
+		t.Fatalf("got %q", status)
+	}
+}

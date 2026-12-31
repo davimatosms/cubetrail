@@ -124,11 +124,11 @@ func waitForSignal(t *testing.T, name string, signal <-chan struct{}) {
 }
 
 func TestSaveHandoff(t *testing.T) {
-	server, store, _, project := newHandoffServer(t, nil)
+	server, _, thread, project := newHandoffServer(t, nil)
 	file := filepath.Join(project, "HANDOFF.md")
 	save := func(content string, replace bool, wantStatus int, wantCode string) {
 		t.Helper()
-		body, err := json.Marshal(map[string]any{"content": content, "replace": replace})
+		body, err := json.Marshal(map[string]any{"thread_id": thread.ID, "content": content, "replace": replace})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -157,10 +157,9 @@ func TestSaveHandoff(t *testing.T) {
 	save(" \n", true, 400, "invalid_field")
 	expect(largest)
 
-	if _, err := store.UpdateSettings(t.Context(), func(settings *domain.Settings) error {
-		settings.ProjectDir = ""
-		return nil
-	}); err != nil {
+	var store *memory.Store
+	server, store = newServerWithStore(t)
+	if err := store.CreateThread(t.Context(), domain.Thread{ID: thread.ID, AgentID: thread.AgentID, Title: "x"}); err != nil {
 		t.Fatal(err)
 	}
 	save("text", true, 409, "no_project")

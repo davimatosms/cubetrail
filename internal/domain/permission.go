@@ -25,8 +25,9 @@ type RuleSubject struct {
 
 // PermissionRule is a decision of the user that is worth for the next requests too.
 type PermissionRule struct {
-	ID      string
-	AgentID string // Empty for every agent.
+	ID        string
+	ProjectID string // Empty for every project.
+	AgentID   string // Empty for every agent.
 	// ConnectionID ties the rule to one connected app, so another with the same name gets nothing.
 	ConnectionID string
 	Kind         RuleKind

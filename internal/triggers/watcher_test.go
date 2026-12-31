@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/git"
@@ -17,7 +18,14 @@ func TestProjectFingerprintFollowsFilesAndCommits(t *testing.T) {
 	}
 	t.Cleanup(func() { store.Close() })
 	project := t.TempDir()
-	watcher, task := Watcher{Store: store}, domain.ScheduledTask{Trigger: domain.Trigger{Kind: domain.TriggerProject}}
+	thread, err := domain.NewThread("coder", "watch", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CreateThread(t.Context(), thread); err != nil {
+		t.Fatal(err)
+	}
+	watcher, task := Watcher{Store: store}, domain.ScheduledTask{ThreadID: thread.ID, Trigger: domain.Trigger{Kind: domain.TriggerProject}}
 	if _, err := watcher.Fingerprint(t.Context(), task); err == nil {
 		t.Fatal("watched without a project")
 	}

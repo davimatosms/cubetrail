@@ -77,7 +77,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `GET /api/threads/{id}/messages` | `messages` e `has_more`. Para a página anterior, envie `before` com a menor `position` recebida. `limit` vai até 200 |
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
 | `POST /api/threads/{id}/handoff` | Escreve o contexto para outro app, com uma chamada ao modelo: `content` e `hidden_keys`, quantas possíveis chaves foram escondidas. Usa só o que a pessoa e os agentes escreveram, sem o resumo automático nem os resultados das ferramentas. Se a conversa não couber, ficam as mensagens mais novas. Não grava nada. Fechar a conexão interrompe. Sem mensagens, `nothing_to_export` |
-| `PUT /api/project/handoff` | Grava `{content, replace}` em `HANDOFF.md`, na raiz do projeto, com até 1 MB. Se o arquivo existe, só com `replace: true`; senão, `file_exists`. Sem projeto, `no_project` |
+| `PUT /api/project/handoff` | Grava `{thread_id, content, replace}` em `HANDOFF.md`, na raiz do projeto da conversa, com até 1 MB. Se o arquivo existe, só com `replace: true`; senão, `file_exists`. Sem projeto, `no_project` |
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
 | `GET /api/files` | Arquivos feitos pelos agentes, do mais novo ao mais antigo. `agent_id` filtra. Envie `next_before` em `before` para continuar; zero é o fim |
@@ -213,8 +213,12 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `POST /api/phone/code` | Código de pareamento, com `url` e `expires_at`. Vale uma vez, por 5 minutos e até 5 tentativas |
 | `DELETE /api/phones/{id}` | Tira o acesso do celular e encerra o que ele tem aberto |
 | `POST /api/pair` | Só na porta dos celulares: `{code, name}`. Pelo QR code, só `{name}`, dentro do canal cifrado |
+| `GET /api/projects` | `projects`: `id`, `current`, `dir`, `valid`, `reason`, `git`, `branch` e `rules_files`. Pasta sumida vem com `valid: false` |
+| `POST /api/projects/{id}/select` | Mostra este projeto. As conversas dos outros continuam trabalhando |
+| `PUT /api/projects/{id}` | Aponta o novo lugar da pasta: `{dir}`. `conflict` se um agente trabalha nele |
+| `DELETE /api/projects/{id}` | Tira da lista e pausa os agendamentos. Não apaga arquivos, conversas nem regras: voltam com a mesma pasta. Recusa o último e `conflict` se um agente trabalha nele |
 | `GET /api/settings` | Lê |
-| `PATCH /api/settings` | Muda `project_dir`, `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit`, `notifications` (`needs_approval`, `failure` e `schedule_done`), `animations` e `island` (os agentes em volta da câmera do Mac) |
+| `PATCH /api/settings` | Muda `project_dir` (pasta nova vira um projeto), `simple_model`, `complex_model` e `reviewer_model` (`{provider, model}`; vazio desliga o revisor automático), `max_steps`, `turn_token_budget`, `tool_output_limit`, `notifications` (`needs_approval`, `failure` e `schedule_done`), `animations` e `island` (os agentes em volta da câmera do Mac) |
 | `GET /api/health` | Diz se o servidor está no ar |
 
 ## WebSocket

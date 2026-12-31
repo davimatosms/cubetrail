@@ -78,7 +78,7 @@ func (r *Runner) executeTool(ctx context.Context, scope tools.Scope, toolbox *to
 	if scope.ReadOnly && !call.ChangesNothing() {
 		return "", errReadOnly
 	}
-	rules, err := r.Store.PermissionRules(ctx)
+	rules, err := r.Store.PermissionRulesIn(ctx, scope.Project.ID)
 	if err != nil {
 		return "", err
 	}
@@ -163,7 +163,7 @@ func (r *Runner) finishAction(ctx context.Context, scope tools.Scope, record *do
 	if slices.Contains(internalTools, record.Tool) {
 		return run(ctx)
 	}
-	event := hooks.Event{Moment: domain.HookBefore, Agent: scope.Agent.Name, Tool: record.Tool, Title: record.Title, Arguments: arguments, Dir: scope.Dir}
+	event := hooks.Event{Moment: domain.HookBefore, Agent: scope.Agent.Name, Tool: record.Tool, Title: record.Title, Arguments: arguments, Dir: scope.Dir, ProjectDir: scope.Project.Dir}
 	if err := r.Hooks.Run(ctx, event); err != nil {
 		if ctx.Err() == nil {
 			record.Decision, record.Rule = domain.DecidedByHook, hookName(err)
