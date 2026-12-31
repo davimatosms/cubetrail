@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import type { TimelineItem } from "../../domain/timeline";
+import type { ConversationItem } from "../../domain/timeline";
 import { enterMessage } from "../../shared/motion/enterAndLeave";
 
 /** Distância do fim em que ainda consideramos que a pessoa está acompanhando a conversa. */
@@ -7,14 +7,14 @@ const FOLLOW_DISTANCE = 80;
 
 interface TimelineProps {
   label: string;
-  items: TimelineItem[];
+  items: ConversationItem[];
   /** Antes disso, o que chega é histórico e aparece parado. */
   isHistoryLoaded: boolean;
   /** Item para mostrar no lugar do fim da conversa. */
   requestedId: string | undefined;
   /** Muda a cada pedido, para o mesmo item poder ser pedido de novo. */
   requestKey: string;
-  renderItem: (item: TimelineItem) => ReactNode;
+  renderItem: (item: ConversationItem) => ReactNode;
   hasOlder: boolean;
   isLoadingOlder: boolean;
   onLoadOlder: () => void;
@@ -54,7 +54,7 @@ export function Timeline({ label, items, isHistoryLoaded, requestedId, requestKe
     const lastKnown = items.findLastIndex(({ id }) => known.has(id));
     items.forEach((item, i) => {
       const element = listRef.current?.children[i];
-      if (i > lastKnown && isArrival(item) && element instanceof HTMLElement) enterMessage(element, item.type === "approval");
+      if (i > lastKnown && item.type !== "thinking" && element instanceof HTMLElement) enterMessage(element, item.type === "approval");
     });
   }, [items, isHistoryLoaded]);
 
@@ -102,9 +102,4 @@ export function Timeline({ label, items, isHistoryLoaded, requestedId, requestKe
       </ol>
     </div>
   );
-}
-
-/** Os três pontos já se movem, e uma ferramenta que terminou é a mesma linha com outro id. */
-function isArrival(item: TimelineItem): boolean {
-  return item.type !== "thinking" && !(item.type === "toolActivity" && item.status !== "running");
 }

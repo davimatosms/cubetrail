@@ -163,6 +163,24 @@ it("mostra o navegador aberto e a foto da página", async () => {
   await waitFor(() => expect(screen.queryByText("Browser open on app.example.com")).not.toBeInTheDocument());
 });
 
+it("guarda os comandos em uma linha que abre, e avisa se algum falhou", async () => {
+  const server = serverWithThread().on("GET /api/threads/t1/messages", {
+    messages: [
+      buildMessage({ role: "user", content: "Hi" }),
+      buildMessage({ content: "", tool_calls: [{ id: "c1", name: "shell_exec", arguments: { command: "go test" } }] }),
+      buildMessage({ role: "tool", tool_call_id: "c1", content: "exit 1", status: "failed" }),
+      buildMessage({ content: "The tests fail" }),
+    ],
+    has_more: false,
+  });
+  const user = renderApp(server, "/agents/coder");
+  const line = await screen.findByText(/^1 step/);
+  expect(line).toHaveTextContent("1 step· 1 failed");
+  expect(screen.getByText("Ran go test")).not.toBeVisible();
+  await user.click(line);
+  expect(screen.getByText("Ran go test")).toBeVisible();
+});
+
 it("mostra os passos do trabalho e some quando terminam", async () => {
   const server = serverWithThread(true);
   renderApp(server, "/agents/coder");

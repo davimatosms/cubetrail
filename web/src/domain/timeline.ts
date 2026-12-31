@@ -18,6 +18,15 @@ export type TimelineItem =
   | { type: "approval"; id: string; approval: Approval; attachments?: Attachment[] }
   | { type: "thinking"; id: string };
 
+export type ToolActivity = Extract<TimelineItem, { type: "toolActivity" }>;
+
+/** O que a conversa mostra: as ferramentas de uma resposta viram uma linha só. */
+export type ConversationItem =
+  | Exclude<TimelineItem, ToolActivity>
+  | { type: "steps"; id: string; activities: ToolActivity[] }
+  /** Arquivos que uma ferramenta mostrou. Ficam à vista mesmo com os passos fechados. */
+  | { type: "files"; id: string; files: Attachment[] };
+
 export interface TimelineSource {
   messages: Message[];
   approvals: Approval[];
@@ -79,6 +88,39 @@ export function buildTimeline({ messages, approvals, draft, isBusy, threads = []
   if (draft?.text) items.push({ type: "message", id: draft.messageId, author: "agent", agentId: draft.agentId, text: draft.text, isWriting: true });
   else if (isBusy && !items.some(isAlreadyShowingProgress)) items.push({ type: "thinking", id: "thinking" });
   return items;
+}
+
+/** Deixa só as mensagens. Os passos entram no fim de cada resposta, quando ela termina ou espera a pessoa. */
+export function foldSteps(items: TimelineItem[], isBusy: boolean): ConversationItem[] {
+  const shown: ConversationItem[] = [];
+  let steps: ToolActivity[] = [];
+
+  function endAnswer() {
+    const last = steps.at(-1);
+    if (!last) return;
+    // O pedido que espera a pessoa continua no fim da conversa.
+    const end = shown.findLastIndex((item) => !isPending(item)) + 1;
+    shown.splice(end, 0, { type: "steps", id: `steps-${last.id}`, activities: steps });
+    steps = [];
+  }
+
+  for (const item of items) {
+    if (item.type === "toolActivity") {
+      steps.push(item);
+      if (item.attachments?.length) shown.push({ type: "files", id: `files-${item.id}`, files: item.attachments });
+      continue;
+    }
+    if (item.type === "task" || (item.type === "message" && item.author === "user")) endAnswer();
+    shown.push(item);
+  }
+  const isWaitingForUser = shown.some(isPending);
+  if (!isBusy || isWaitingForUser) endAnswer();
+  else if (!items.some((item) => item.type === "thinking" || (item.type === "message" && item.isWriting))) shown.push({ type: "thinking", id: "thinking" });
+  return shown;
+}
+
+function isPending(item: ConversationItem): boolean {
+  return item.type === "approval" && item.approval.status === "pending";
 }
 
 /** A entrega abre um cartão, e o aviso de que o colega terminou só muda esse cartão. */

@@ -1,7 +1,7 @@
 import type { Agent } from "../../domain/agent";
 import type { Approval } from "../../domain/approval";
 import type { Attachment } from "../../domain/attachment";
-import type { TimelineItem } from "../../domain/timeline";
+import type { ConversationItem } from "../../domain/timeline";
 import type { FileChange } from "../../domain/fileChange";
 import { formatDay } from "../../shared/time/formatActivityTime";
 import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
@@ -10,13 +10,13 @@ import { ShownFile } from "./AttachmentPreview";
 import { DelegatedTask, ThreadLink } from "./DelegatedTask";
 import { HandoffCard } from "./HandoffCard";
 import { MessageBubble } from "./MessageBubble";
+import { AnswerSteps } from "./AnswerSteps";
 import { isPhone } from "../../domain/phone";
 import type { ReturnRequest } from "./ReturnDialog";
 import { ThinkingBubble } from "./ThinkingBubble";
-import { ToolActivityLine } from "./ToolActivityLine";
 
 interface TimelineEntryProps {
-  item: TimelineItem;
+  item: ConversationItem;
   owner: Agent;
   agents: Agent[];
   onOpenFiles: (files: FileChange[]) => void;
@@ -48,13 +48,10 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
       return <DelegatedTask author={agents.find(({ id }) => id === item.agentId)} text={item.text} originThreadId={item.originThreadId} />;
     case "thinking":
       return <ThinkingBubble />;
-    case "toolActivity":
-      return (
-        <>
-          <ToolActivityLine text={item.text} status={item.status} output={item.output} />
-          <ShownFiles files={item.attachments} onPreview={onPreview} />
-        </>
-      );
+    case "steps":
+      return <AnswerSteps activities={item.activities} />;
+    case "files":
+      return <ShownFiles files={item.files} onPreview={onPreview} />;
     case "approval":
       return (
         <>

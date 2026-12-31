@@ -1,5 +1,6 @@
 import { buildApproval, buildMessage } from "../test/fakeServer";
-import { buildTimeline } from "./timeline";
+import type { Message } from "./conversation";
+import { buildTimeline, foldSteps } from "./timeline";
 
 const source = { approvals: [], draft: null, isBusy: false };
 const read = { id: "c1", name: "fs_read", arguments: { path: "a/runner.go" } };
@@ -44,4 +45,33 @@ it("mostra que o agente pensa só enquanto nada mais indica isso", () => {
   expect(types({ messages: [buildMessage({ tool_calls: [read] })] })).not.toContain("thinking");
   expect(types({ approvals: [buildApproval()] })).not.toContain("thinking");
   expect(types({ isBusy: false })).not.toContain("thinking");
+});
+
+describe("os passos de cada resposta", () => {
+  const user = (content: string) => buildMessage({ role: "user", content });
+  const uses = (id: string, change = {}) => [buildMessage({ content: "", tool_calls: [{ ...read, id }] }), buildMessage({ role: "tool", tool_call_id: id, content: "ok", ...change })];
+  const fold = (change: Partial<Parameters<typeof buildTimeline>[0]> & { messages: Message[] }) => foldSteps(buildTimeline({ ...source, ...change }), change.isBusy ?? false);
+  const types = (change: Parameters<typeof fold>[0]) => fold(change).map(({ type }) => type);
+
+  it("ficam em uma linha no fim de cada uma", () => {
+    const items = fold({ messages: [user("a"), ...uses("c1"), buildMessage({ content: "b" }), ...uses("c2"), user("c"), ...uses("c3", { status: "failed" }), buildMessage({ content: "d" })] });
+    expect(items.map(({ type }) => type)).toEqual(["day", "message", "message", "steps", "message", "message", "steps"]);
+    expect(items.flatMap((item) => (item.type === "steps" ? [item.activities.map(({ status }) => status)] : []))).toEqual([["complete", "complete"], ["failed"]]);
+  });
+
+  it("não aparecem enquanto o agente trabalha, e os três pontos dizem que ele continua", () => {
+    const running = buildMessage({ content: "", tool_calls: [{ ...read, id: "c2" }] });
+    expect(types({ isBusy: true, messages: [user("a"), ...uses("c1"), buildMessage({ content: "b" }), running] })).toEqual(["day", "message", "message", "thinking"]);
+    expect(types({ isBusy: true, messages: [user("a"), ...uses("c1")] })).toEqual(["day", "message", "thinking"]);
+  });
+
+  it("vêm antes do pedido que espera a pessoa", () => {
+    const messages = [user("a"), ...uses("c0"), buildMessage({ content: "b", tool_calls: [read] })];
+    expect(types({ isBusy: true, approvals: [buildApproval()], messages })).toEqual(["day", "message", "message", "steps", "approval"]);
+  });
+
+  it("deixam à vista os arquivos que o agente mostrou", () => {
+    const attachments = [{ id: "f1", name: "a.png", media_type: "image/png", size: 10 }];
+    expect(types({ messages: [user("a"), ...uses("c1", { attachments }), buildMessage({ content: "b" })] })).toEqual(["day", "message", "files", "message", "steps"]);
+  });
 });

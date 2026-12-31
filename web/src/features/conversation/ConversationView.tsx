@@ -10,7 +10,7 @@ import type { Thread } from "../../domain/conversation";
 import { addFiles, type Attachment } from "../../domain/attachment";
 import { describeApproval } from "../../domain/approval";
 import type { FileChange } from "../../domain/fileChange";
-import { buildTimeline } from "../../domain/timeline";
+import { buildTimeline, foldSteps } from "../../domain/timeline";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { FileChangePanel } from "../approvals/FileChangePanel";
 import { FilePreviewPanel } from "../library/FilePreviewPanel";
@@ -143,6 +143,8 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
     [messages.data, approvals, draft, thread.busy, threads],
   );
 
+  const shownItems = useMemo(() => foldSteps(items, thread.busy), [items, thread.busy]);
+
   // Uma mensagem achada na busca pode estar em uma página que ainda não foi carregada.
   const location = useLocation();
   const requested = Number(new URLSearchParams(location.search).get("message"));
@@ -180,7 +182,7 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
       )}
       <Timeline
         label={`Conversation with ${agent.name}`}
-        items={items}
+        items={shownItems}
         isHistoryLoaded={messages.data !== undefined && !isLoadingApprovals}
         requestedId={requestedId}
         requestKey={location.key}

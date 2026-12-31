@@ -212,6 +212,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Motivo:** com o ajudante ouvindo, o comando do agente recebeu só silêncio. O reconhecimento é o do próprio Mac: sem custo, sem tokens e sem o áudio sair do computador.
 - **Custo:** só funciona a partir do macOS 26. O reconhecimento antigo, que existe desde antes, perdeu partes das frases gravadas para o teste, e o novo não. Nos Macs mais antigos, o microfone não aparece.
 
+### D-23 · A conversa mostra só as mensagens
+
+- **Problema:** cada comando do agente virava uma linha, e em um trabalho longo elas escondiam o que ele disse.
+- **Escolha:** em 30/12/2026, os comandos saíram da conversa (V5-26). Enquanto o agente trabalha, o topo diz o que ele faz. No fim da resposta, uma linha conta os passos, avisa se algum falhou e abre a lista completa.
+- **Por quê:** apagar tudo tiraria da pessoa a única forma de conferir, na conversa, o que um agente com permissão total fez no computador dela.
+- **Limite:** durante o trabalho, os passos já feitos só aparecem quando a resposta termina ou quando o agente pede uma aprovação.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

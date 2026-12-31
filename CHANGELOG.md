@@ -2,6 +2,10 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
+## Next version
+
+- Conversations show only the messages. What the agent did is now one line at the end of each answer, such as "6 steps": click it to see every command and its result. It also says when a step failed. Approvals and files stay in view.
+
 ## 0.1.14 (December 30, 2026)
 
 - Every agent now has a round 3D portrait, like the ones on the site, in the list, conversations, Activity and the strip around the camera. The face shows what the agent is doing, and the eyes move. With Reduce motion on, it stays still.
