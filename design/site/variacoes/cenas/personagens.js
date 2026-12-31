@@ -2,7 +2,7 @@
 // modo: {folha: sem pés e centrado na origem, passo: -1 a 1, frio, pisca, golpe}
 import {T,RoundedBoxGeometry,pinguim,forma,pintura,ss,mat,malha,cachecol,mochila} from "./base.js";
 const E=new T.SphereGeometry(1,48,32),PI=Math.PI;
-const COR={arquiteto:["#6a55f2","#4a34cf"],coder:["#2f8bff","#1559e0"],revisor:["#25bfa3","#0c8c7b"],devops:["#ff7fb0","#e0478c"],mestre:["#e0a04a","#b8742a"],guia:["#4b66ff","#2a3de0"],prancha:["#f2604c","#c23a2e"],sanfona:["#f0c33c","#cf9a1c"],peixes:["#454d66","#2a3044"]};
+const COR={arquiteto:["#6a55f2","#4a34cf"],coder:["#2f8bff","#1559e0"],revisor:["#25bfa3","#0c8c7b"],devops:["#ff7fb0","#e0478c"],mestre:["#8794a3","#64707f"],guia:["#4b66ff","#2a3de0"],prancha:["#f2604c","#c23a2e"],sanfona:["#f0c33c","#cf9a1c"],peixes:["#454d66","#2a3044"]};
 const larg=y=>1+.13*ss(.35,-.75,y)-.05*ss(.2,.95,y);
 const frente=(x,Y)=>{const y=Y/1.24,w=larg(y);return Math.sqrt(Math.max(0,1-y*y-(x/w)**2))*w*.96};
 const cap=(r,l)=>new T.CapsuleGeometry(r,l,10,20);
@@ -40,11 +40,11 @@ const fones=({A},k=1)=>{const m=mat("#12131c",{roughness:.35,clearcoat:.8,clearc
 const topete=({p,s,esc},n=3,h=.2)=>{for(let i=0;i<n;i++){const a=(i-(n-1)/2)*.42;p(cap(.05,h),esc,[Math.sin(a)*.22*s[0],1.24*s[1]+h*.42-Math.abs(a)*.08,.05],[.15,0,-a*1.3])}};
 const oculos=({G,P},{y=.5,r=.235}={})=>{const m=mat("#10121a",{roughness:.2});for(const l of[-1,1]){const c=P(l*.275,y,.085);G.add(malha(new T.TorusGeometry(r,.034,20,64),m,c,[-.14,l*.2,0]),malha(tubo([[c[0]+l*r*.95,c[1],c[2]-.03],P(l*.74,y+.04,.04),P(l*.9,y+.05,0)],.024),m))}const a=P(0,y+.03,.05);G.add(malha(cap(.028,.07),m,a,[0,0,PI/2]))};
 const capacete=({A},luz)=>{const m=mat("#ffc22e",{roughness:.3,clearcoat:.8,clearcoatRoughness:.1}),b=new T.Group();b.add(malha(new T.SphereGeometry(.80,64,40,0,PI*2,0,PI/2),m,[0,0,0],[0,0,0],[1,.86,1]),malha(new T.CylinderGeometry(.92,.94,.07,72),m,[0,0,.05]));for(const d of[-.22,0,.22])b.add(malha(new T.TorusGeometry(.72,.055,16,60,PI),m,[d,0,0],[0,PI/2,0],[1,.93,1]));if(luz)b.add(malha(new T.CylinderGeometry(.17,.14,.16,40),mat("#2b2d3d",{roughness:.5}),[0,.28,.80],[PI/2-.1,0,0]),malha(new T.CylinderGeometry(.13,.13,.03,40),mat("#fff6cf",{emissive:"#ffe9a0",emissiveIntensity:2.2}),[0,.29,.89],[PI/2-.1,0,0]));b.position.set(0,.98,-.03);b.rotation.x=-.12;A.add(b)};
-const quimono=({A,G,P,p,s})=>{const m=mat("#8a2340",{roughness:.85,sheen:.5,sheenColor:new T.Color("#d06a80"),side:T.DoubleSide}),g=mat("#f3e3c4",{roughness:.85}),f=mat("#2b2138",{roughness:.8});
+const quimono=({A,G,P,p,s},velho)=>{const m=mat("#8a2340",{roughness:.85,sheen:.5,sheenColor:new T.Color("#d06a80"),side:T.DoubleSide}),g=mat("#f3e3c4",{roughness:.85}),f=mat("#2b2138",{roughness:.8});
  A.add(malha(casca(.505,.93,1.045),m));for(const l of[1,-1])G.add(malha(tubo([P(l*.74,.02,.06),P(l*.42,-.18,.075),P(l*.1,-.42,.085),P(-l*.12,-.60,.09)],.062),g));
  A.add(malha(new T.TorusGeometry(1.03,.075,16,90),f,[0,-.62,0],[PI/2,0,0],[1,.965,1.5]));const n=P(.0,-.62,.17);p(E,f,n,[0,0,0],[.13,.11,.08]);for(const l of[-1,1])p(cap(.055,.26),f,[n[0]+l*.10,n[1]-.23,n[2]+.01],[-.12,0,l*.35]);
  // sobrancelhas enormes e penas brancas no alto
- const b=mat("#6b3a1c",{roughness:.95});for(const l of[-1,1])for(let i=0;i<5;i++){const c=P(l*(.15+i*.10),.76+i*.012-i*i*.012,.07);p(cap(.066-i*.006,.13+i*.05),b,c,[-.35,l*.3,l*(1.0+i*.2)])}for(const a of[-.5,0,.5])p(cap(.05,.13),b,[a*.22,1.27*s[1],0],[0,0,-a*1.3])};
+ if(velho)return;const b=mat("#6b3a1c",{roughness:.95});for(const l of[-1,1])for(let i=0;i<5;i++){const c=P(l*(.15+i*.10),.76+i*.012-i*i*.012,.07);p(cap(.066-i*.006,.13+i*.05),b,c,[-.35,l*.3,l*(1.0+i*.2)])}for(const a of[-.5,0,.5])p(cap(.05,.13),b,[a*.22,1.27*s[1],0],[0,0,-a*1.3])};
 const cajado=(h=2.9)=>{const b=new T.Group();b.add(malha(tubo([[0,0,0],[.04,h*.35,0],[-.03,h*.7,0],[0,h,0]],.055),mat("#7a4a2a",{roughness:.85})));const g=mat("#a9e2ff",{roughness:.08,clearcoat:1,emissive:"#4fb8ff",emissiveIntensity:.35});b.add(malha(new T.OctahedronGeometry(.25),g,[0,h+.22,0],[0,.4,0],[.8,1.35,.8]),malha(new T.OctahedronGeometry(.14),g,[.17,h+.03,.05],[0,.2,-.6],[.7,1.3,.7]),malha(new T.OctahedronGeometry(.12),g,[-.15,h+.02,.05],[0,.2,.6],[.7,1.3,.7]));return b};
 const em=(G,o,pos,rot=[0,0,0])=>{o.position.set(...pos);o.rotation.set(...rot);G.add(o)};
 const tela=(w,h,f)=>{const c=document.createElement("canvas");c.width=w;c.height=h;f(c.getContext("2d"),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
@@ -57,6 +57,16 @@ const cinto=({A,P,p,s})=>{A.add(malha(new T.TorusGeometry(1.0,.06,16,90),mat("#7
 const caixa=()=>{const b=new T.Group(),m=mat("#e8453c",{roughness:.35,clearcoat:.6});b.add(malha(new RoundedBoxGeometry(.95,.46,.46,8,.05),m,[0,-.40,0]),malha(new RoundedBoxGeometry(.98,.08,.49,6,.03),mat("#b52c28",{roughness:.4}),[0,-.22,0]),malha(new T.TorusGeometry(.2,.035,12,40,PI),mat("#2b2d3d",{roughness:.4}),[0,-.18,0]),malha(new RoundedBoxGeometry(.14,.12,.04,4,.015),mat("#f0c040",{metalness:.5,roughness:.3}),[0,-.26,.24]));return b};
 
 const L=(x,y,z)=>[-x,y,z];
+// Mestre: chapéu de palha, sobrancelhas e barba brancas. mecha é um tubo que afina até a ponta.
+const pelo=()=>mat("#f7f4ee",{roughness:.75,sheen:.6,sheenColor:new T.Color("#ffffff")});
+const mecha=(pts,r,ponta=.12,ach=1)=>{const n=40,k=16,c=new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q))),g=new T.TubeGeometry(c,n,1,k),V=g.attributes.position,o=new T.Vector3(),v=new T.Vector3();for(let i=0;i<=n;i++){const t=i/n;c.getPointAt(t,o);const f=r*(ponta+(1-ponta)*Math.pow(Math.sin(Math.PI*Math.min(1,.28+t*.72)),.8));for(let j=0;j<=k;j++){const q=i*(k+1)+j;v.fromBufferAttribute(V,q).sub(o).multiplyScalar(f);v.z*=ach;v.add(o);V.setXYZ(q,v.x,v.y,v.z)}}g.computeVertexNormals();const G=new T.Group(),m=pelo();G.add(new T.Mesh(g,m));for(const t of[0,1]){c.getPointAt(t,o);const f=r*(ponta+(1-ponta)*Math.pow(Math.sin(Math.PI*Math.min(1,.28+t*.72)),.8));G.add(malha(E,m,o.toArray(),[0,0,0],[f,f,f*ach]))}return G};
+const palha=({A},{r=1.40,h=.80,y=.90,inc=-.20}={})=>{const m=mat("#e9c98a",{roughness:.85,side:T.DoubleSide}),d=mat("#c99a55",{roughness:.85}),b=new T.Group();b.add(malha(new T.ConeGeometry(r,h,90,1,true),m,[0,h/2,0]));for(let i=0;i<=6;i++){const t=i/7;b.add(malha(new T.TorusGeometry(r*(1-t),i?.012:.035,12,90),d,[0,h*t,0],[PI/2,0,0]))}b.add(malha(E,d,[0,h-.01,0],[0,0,0],[.07,.05,.07]));b.position.set(0,y,-.02);b.rotation.set(inc,0,.06);A.add(b)};
+const sabio=({G,P},{barba=1,larga=1}={})=>{for(const l of[-1,1]){
+  G.add(mecha([P(l*.10,.76,.06),P(l*.30,.88,.10),P(l*.55,.80,.16),P(l*.74,.56,.24)],.105,.12));
+  G.add(mecha([P(l*.22,.78,.07),P(l*.42,.80,.12),P(l*.60,.66,.18),P(l*.70,.42,.24)],.075,.12))}
+ const z=(x,y,d)=>[x,y,frente(x,Math.max(y,-.55))+d];
+ for(const[x,w,f]of[[0,.19,1],[-.16,.14,.82],[.16,.14,.82],[-.30,.10,.55],[.30,.10,.55]])G.add(mecha([z(x*.5*larga,.20,.03),z(x*1.1*larga,-.10,.17),z(x*.85*larga,-.06-.42*barba*f,.26),z(x*.3*larga+.05,-.16-.80*barba*f,.34)],w*larga,.06,.62));
+ for(const l of[-1,1])G.add(mecha([z(l*.03,.235,.12),z(l*.22,.19,.13),z(l*.40,.02,.15),z(l*.46,-.16,.20)],.068,.10))};
 const peixe=(c,k)=>{const b=new T.Group(),m=mat(c,{roughness:.3,clearcoat:.7});b.add(malha(E,m,[0,0,0],[0,0,0],[.52,.17,.2]),malha(new T.ConeGeometry(.2,.32,28),m,[-.60,0,0],[0,0,-PI/2],[1,1,.35]),malha(E,mat("#ffffff"),[.33,.05,.14],[0,0,0],[.055,.055,.04]),malha(E,mat("#10121a",{roughness:.1}),[.345,.05,.172],[0,0,0],[.03,.03,.02]));b.scale.setScalar(k);return b};
 const prancha=()=>{const b=new T.Group();b.add(malha(new T.CapsuleGeometry(.34,1.75,12,40),mat("#3dd6c0",{roughness:.25,clearcoat:.9}),[0,0,0],[0,0,0],[1,1,.12]));for(const[y,c]of[[.45,"#fff1dc"],[.18,"#ffb52e"],[-.55,"#fff1dc"]])b.add(malha(new RoundedBoxGeometry(.66,.15,.10,4,.03),mat(c,{roughness:.4}),[0,y,0]));return b};
 const goggles=({A,P,p})=>{A.add(malha(new T.TorusGeometry(.80,.07,16,80),mat("#2b2138",{roughness:.7}),[0,.80,0],[PI/2,0,0]));const c=P(0,.80,.02);p(new RoundedBoxGeometry(.98,.36,.24,8,.12),mat("#fff1dc",{roughness:.4}),c,[-.55,0,0]);p(new RoundedBoxGeometry(.82,.25,.2,8,.1),mat("#ff8f3f",{roughness:.06,clearcoat:1,metalness:.3}),[c[0],c[1]+.03,c[2]+.06],[-.55,0,0])};
@@ -89,4 +99,15 @@ const DIRECAO={
   personagem("devops",{palpebra:[.22,0],fechado:[false,true],sobr:{y:.70,a:[.25,-.15],r:.045},bico:.35,bicoX:1,bracos:[{via:L(1.52,-.25,.1),para:L(1.05,-.70,.4)},{via:[1.52,-.25,.1],para:[1.05,-.70,.4]}],veste:q=>{capacete(q);q.G.rotation.x=-.07}}),
   personagem("mestre",{fechado:[true,true],pe:[0,.42],bracos:[{para:L(1.62,.62,.35)},{de:[.95,.2,.25],para:[1.35,.42,1.15]}],veste:q=>{quimono(q);q.G.rotation.z=.13}})],
  expedicao:()=>["architect","coder","reviewer","devops","master"].map(n=>PERSONAGENS[n]({}))};
-export{PERSONAGENS,DIRECAO};
+const LAR=()=>mat("#ff8a2b",{roughness:.38});
+// inclina só o corpo: os pés ficam sempre no chão
+const velho=(o,{x=0,z=0,y=0,mao}={})=>{const F=new T.Group(),c=personagem("mestre",{s:[1.10,.94,1.08],fechado:[true,true],...o,veste:q=>{quimono(q,true);palha(q,{r:1.5,h:.70});sabio(q,{barba:.72,larga:1.15})}},{folha:true}),K=new T.Group();c.position.y=1.2;K.add(c);K.rotation.set(x,0,z);K.position.y=y;F.add(K);
+ for(const l of[-1,1])for(const d of[-1,0,1])F.add(malha(E,LAR(),[l*.44+d*.12,.075,.60-Math.abs(d)*.05],[0,d*.25,0],[.10,.075,.27]));
+ if(mao){const m=mat("#d9b77c",{roughness:.9}),[a,b]=mao;F.add(malha(tubo([[a[0],a[1]+6,a[2]],[a[0],a[1]+2,a[2]],a,b,[b[0]+.02,b[1]-.45,b[2]+.03],[b[0]+.10,.05,b[2]+.12]],.045),m))}return F};
+const MESTRES={
+ parado:()=>velho({bracos:[{para:L(.95,-.42,-.75)},{para:[.95,-.42,-.75]}]}),
+ alcanca:()=>velho({bracos:[{de:L(.85,.0,.35),via:L(.55,-.20,1.15),para:[.62,.02,1.50]},{de:[.90,.2,.2],via:[1.15,.35,.75],para:[.80,.72,1.42]}]},{x:-.03,mao:[[.80,1.98,1.52],[.72,1.25,1.60]]}),
+ puxa:()=>velho({bracos:[{de:L(.85,.0,.35),via:L(.55,-.40,1.15),para:[.60,-.42,1.46]},{de:[.90,.2,.2],via:[1.18,.0,.80],para:[.80,.12,1.46]}]},{x:-.17,z:.05,mao:[[.78,1.55,1.30],[.68,.98,1.42]]}),
+ reverencia:()=>velho({bracos:[{de:L(.85,.05,.3),via:L(.75,-.30,1.05),para:L(.10,-.16,1.55)},{de:[.85,.05,.3],via:[.75,-.30,1.05],para:[.10,-.16,1.55]}]},{x:.13,y:.03}),
+};
+export{PERSONAGENS,DIRECAO,MESTRES};
