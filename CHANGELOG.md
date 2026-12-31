@@ -2,7 +2,7 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
-## Next version
+## 0.1.14 (December 30, 2026)
 
 - Every agent now has a round 3D portrait, like the ones on the site, in the list, conversations, Activity and the strip around the camera. The face shows what the agent is doing, and the eyes move. With Reduce motion on, it stays still.
 - Dictate a message on macOS 26 or later: click the microphone, speak in English or Portuguese, and the text appears in the field for you to review. Nothing is sent by itself, and the audio is not saved and does not leave your Mac. macOS asks once to let "CubeTrail Dictation" use the microphone.

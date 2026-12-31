@@ -1,7 +1,7 @@
 <p align="center"><img src="design/readme/banner.jpg" alt="CubeTrail. Big climbs need good company. Four penguins walk on the snow in front of a mountain." width="100%"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-0.1.13-1C66EE" alt="Version 0.1.13">
+  <img src="https://img.shields.io/badge/release-0.1.14-1C66EE" alt="Version 0.1.14">
   <img src="https://img.shields.io/badge/platform-macOS-444444" alt="macOS">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1C9E8F" alt="MIT license"></a>
 </p>
