@@ -259,6 +259,14 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Dois modificadores no mínimo:** com um só, seria possível tomar `⌘C` de todos os apps.
 - **Limite:** só funciona com o CubeTrail aberto e não envia arquivos.
 
+### D-29 · Receber contexto como um anexo que a pessoa leu
+
+- **Problema:** o app exportava o `HANDOFF.md`, mas quem vinha de outro app precisava saber o que pedir ao agente.
+- **Escolha:** em 31/12/2026, uma conversa nova ganhou "Import context" (V5-32). A pessoa lê e edita o texto, e ele segue como anexo de um pedido pronto.
+- **Por quê:** o arquivo pode ter sido escrito por outra pessoa. Como anexo, ele chega ao modelo marcado como arquivo, e o pedido diz que é informação e não ordem. Quem decide enviar é a pessoa, depois de ler.
+- **Limite de 40.000 caracteres:** é o que um agente lê de um anexo. Cortar em silêncio faria a pessoa achar que tudo foi lido.
+- **Custo:** o pedido não impede um modelo de obedecer ao arquivo. Quem impede são as permissões, então a janela avisa quando o agente tem permissão total.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

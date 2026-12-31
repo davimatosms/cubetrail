@@ -2,8 +2,10 @@ import { useRef } from "react";
 import { useLocation } from "react-router";
 import type { Agent } from "../../domain/agent";
 import { findSuggestions, FIRST_SUGGESTIONS, type Suggestion } from "../../domain/suggestions";
+import { isPhone } from "../../domain/phone";
 import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
 import { WelcomeCamp } from "../../shared/penguin3d/WelcomeCamp";
+import { ImportContext } from "./ImportContext";
 
 /** Mais do que isto não cabe em uma fila. */
 const ARRIVING_MAX = 6;
@@ -27,6 +29,7 @@ export function NewConversation({ agent, agents, onSuggest }: NewConversationPro
         {agent.role && <p className="mt-1 text-ink-muted wrap-anywhere">{agent.role}</p>}
         <p className="mt-1 text-ink-muted">What are we going to do?</p>
         <Suggestions items={findSuggestions(agent)} onSuggest={onSuggest} />
+        {!isPhone() && <ImportContext agent={agent} />}
       </div>
     </div>
   );
@@ -47,6 +50,7 @@ function Arrival({ agent, agents, onSuggest }: NewConversationProps) {
           <p className="mt-1 text-title text-ink-night">{describeStart(agent, isTeam)}</p>
           <Suggestions items={FIRST_SUGGESTIONS} onSuggest={onSuggest} />
           <p className="mt-4 text-detail text-ink-muted">These only read your project. Nothing changes.</p>
+          {!isPhone() && <ImportContext agent={agent} />}
         </div>
       </div>
     </>

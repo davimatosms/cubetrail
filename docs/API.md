@@ -78,6 +78,7 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `POST /api/threads/{id}/attachments` | Envia um arquivo de até 10 MB: o conteúdo no corpo e o nome, codificado como URL, em `X-File-Name`. Aceita PNG, JPEG, GIF, WebP, PDF e texto. Sem mensagem, é apagado depois de um dia |
 | `POST /api/threads/{id}/handoff` | Escreve o contexto para outro app, com uma chamada ao modelo: `content` e `hidden_keys`, quantas possíveis chaves foram escondidas. Usa só o que a pessoa e os agentes escreveram, sem o resumo automático nem os resultados das ferramentas. Se a conversa não couber, ficam as mensagens mais novas. Não grava nada. Fechar a conexão interrompe. Sem mensagens, `nothing_to_export` |
 | `PUT /api/project/handoff` | Grava `{thread_id, content, replace}` em `HANDOFF.md`, na raiz do projeto da conversa, com até 1 MB. Se o arquivo existe, só com `replace: true`; senão, `file_exists`. Sem projeto, `no_project` |
+| `POST /api/handoff/read` | Recebe um arquivo de texto no corpo, com até 40.000 caracteres, e devolve `content` e `hidden_keys`. Não grava nada. Vazio, longo demais ou que não é texto responde `invalid_field` |
 | `GET /api/search?q=` | `messages`: as 20 mais recentes com todas as palavras, com `thread_id`, `position`, `role`, `created_at` e `snippet`, em partes `{text, is_match}` |
 | `GET /api/attachments/{id}` | O arquivo |
 | `GET /api/files` | Arquivos feitos pelos agentes, do mais novo ao mais antigo. `agent_id` filtra. Envie `next_before` em `before` para continuar; zero é o fim |

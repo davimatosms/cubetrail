@@ -167,9 +167,23 @@ func TestSaveHandoff(t *testing.T) {
 
 func TestPhonesDoNotExport(t *testing.T) {
 	server, cookie := newPhoneServer(t)
-	for _, route := range [][2]string{{"POST", "/api/threads/t1/handoff"}, {"PUT", "/api/project/handoff"}} {
+	for _, route := range [][2]string{{"POST", "/api/threads/t1/handoff"}, {"PUT", "/api/project/handoff"}, {"POST", "/api/handoff/read"}} {
 		if response := fromPhone(server, route[0], route[1], "{}", cookie); response.Code != 403 || !strings.Contains(response.Body.String(), "computer_only") {
 			t.Errorf("%v: %d %s", route, response.Code, response.Body)
 		}
+	}
+}
+
+func TestReadHandoffHidesKeysAndRefusesWhatIsNotText(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	got := call(t, server, "POST", "/api/handoff/read", "\ufeff# Handoff\r\napi_key=abc123def\n", 200)
+	if content := got["content"].(string); !strings.HasPrefix(content, "# Handoff") || strings.Contains(content, "abc123def") || got["hidden_keys"] != 1.0 {
+		t.Fatalf("got %v", got)
+	}
+	call(t, server, "POST", "/api/handoff/read", strings.Repeat("é", orchestrator.MaxAttachedText), 200)
+	for name, content := range map[string]string{
+		"empty": " \n", "binary": "a\x00b", "not UTF-8": "\xff\xfe#", "PDF": "%PDF-1.7", "long": strings.Repeat("a", orchestrator.MaxAttachedText+1), "huge": strings.Repeat("a", 1<<20),
+	} {
+		t.Run(name, func(t *testing.T) { call(t, server, "POST", "/api/handoff/read", content, 400) })
 	}
 }

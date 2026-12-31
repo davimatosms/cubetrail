@@ -215,7 +215,7 @@ func estimateTokens(message domain.Message) int {
 			break // The model does not get these.
 		}
 		if attachment.MediaType == domain.MediaTypeText {
-			size += min(attachment.Size, maxAttachedText)
+			size += min(attachment.Size, MaxAttachedText)
 		} else {
 			size += attachedFileTokens * bytesPerToken
 		}

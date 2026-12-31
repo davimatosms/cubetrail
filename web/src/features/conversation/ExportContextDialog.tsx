@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { hasErrorCode, request } from "../../api/client";
 import { useSettings } from "../../api/settings";
 import type { Thread } from "../../domain/conversation";
@@ -7,13 +7,7 @@ import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 import { Dialog } from "../../shared/ui/Dialog";
 import { TextArea } from "../../shared/ui/TextArea";
-
-const FILE_NAME = "HANDOFF.md";
-
-interface Handoff {
-  content: string;
-  hidden_keys: number;
-}
+import { Actions, describeHiddenKeys, FILE_NAME, type Handoff } from "./handoff";
 
 /** Escreve o contexto da conversa para outro app. Nada é gravado antes de a pessoa ler. */
 export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClose: () => void }) {
@@ -162,14 +156,6 @@ export function ExportContextDialog({ thread, onClose }: { thread: Thread; onClo
       {renderStep()}
     </Dialog>
   );
-}
-
-function Actions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap justify-end gap-2">{children}</div>;
-}
-
-function describeHiddenKeys(count: number): string {
-  return count === 1 ? "1 possible key was hidden." : `${count} possible keys were hidden.`;
 }
 
 function download(text: string) {

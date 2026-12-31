@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	// maxAttachedText bounds, in characters, the text of one file sent with every request.
-	maxAttachedText = 40_000
+	// MaxAttachedText bounds, in characters, the text of one file sent with every request.
+	MaxAttachedText = 40_000
 	// maxAttachedBytes bounds the images and PDFs of one request. Providers refuse about 20 MB
 	// after encoding, and the most recent ones matter more.
 	maxAttachedBytes = 14 << 20
@@ -51,7 +51,7 @@ func (r *Runner) loadAttachments(ctx context.Context, history []domain.Message, 
 				return nil, err
 			}
 			if isText {
-				loaded[attachment.ID] = attachedFile{text: fmt.Sprintf("[File attached by the user: %q]\n%s\n[End of the file]", attachment.Name, tools.Truncate(string(content), min(maxAttachedText, maxPieceSize(historyLimit))))}
+				loaded[attachment.ID] = attachedFile{text: fmt.Sprintf("[File attached by the user: %q]\n%s\n[End of the file]", attachment.Name, tools.Truncate(string(content), min(MaxAttachedText, maxPieceSize(historyLimit))))}
 				continue
 			}
 			remaining -= attachment.Size
