@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { useDismissTodos, useDraft, useLastModel, useMessages, useThreadApprovals, useThreads } from "../../api/conversations";
+import { useFileChanges } from "../../api/fileChanges";
 import { useLive } from "../../api/liveContext";
 import { usePlanMode } from "../../api/planMode";
 import { useAgentState } from "../../api/useAgentState";
@@ -30,6 +32,7 @@ import { ReturnDialog, type ReturnRequest } from "./ReturnDialog";
 import { Subtasks } from "./Subtasks";
 import { TaskSteps } from "./TaskSteps";
 import { TimelineEntry } from "./TimelineEntry";
+import { UndoDialog } from "./UndoDialog";
 import { useMarkAsSeen } from "./useMarkAsSeen";
 
 /** Largura em que a mudança cabe ao lado da conversa sem cobri-la. */
@@ -72,7 +75,7 @@ export function ConversationView({ project, agent, agents, thread, agentThreads 
     <>
       <FileDropZone className="flex min-w-0 flex-1 flex-col rounded-panel bg-panel" onDrop={attach}>
         <ThreadBar agent={agent} thread={thread} agentThreads={agentThreads} />
-        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onPreview={(file) => { setOpenFiles([]); setPreview(file); }} onReturn={thread.busy ? undefined : setReturning} /> : <NewConversation agent={agent} agents={agents} onSuggest={suggest} />}
+        {thread ? <ThreadTimeline agent={agent} agents={agents} thread={thread} onOpenFiles={setOpenFiles} onPreview={(file) => { setOpenFiles([]); setPreview(file); }} onReturn={thread.busy ? undefined : setReturning} onUndone={() => composerRef.current?.focus()} /> : <NewConversation agent={agent} agents={agents} onSuggest={suggest} />}
         {error !== null && (
           <div className="px-4 pt-2">
             <ErrorNotice error={error} />
@@ -139,9 +142,11 @@ interface ThreadTimelineProps {
   onOpenFiles: (files: FileChange[]) => void;
   onPreview: (file: Attachment) => void;
   onReturn: ((request: ReturnRequest) => void) | undefined;
+  /** O botão de desfazer some, e o foco precisa de outro lugar. */
+  onUndone: () => void;
 }
 
-function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onReturn }: ThreadTimelineProps) {
+function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onReturn, onUndone }: ThreadTimelineProps) {
   const messages = useMessages(thread.id);
   const { data: approvals = [], isPending: isLoadingApprovals } = useThreadApprovals(thread.id);
   const draft = useDraft(thread.id);
@@ -151,7 +156,9 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
     [messages.data, approvals, draft, thread.busy, threads],
   );
 
-  const shownItems = useMemo(() => foldSteps(items, thread.busy), [items, thread.busy]);
+  const { data: changes } = useFileChanges(thread.id);
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const shownItems = useMemo(() => foldSteps(items, thread.busy, changes), [items, thread.busy, changes]);
 
   // Uma mensagem achada na busca pode estar em uma página que ainda não foi carregada.
   const location = useLocation();
@@ -194,11 +201,12 @@ function ThreadTimeline({ agent, agents, thread, onOpenFiles, onPreview, onRetur
         isHistoryLoaded={messages.data !== undefined && !isLoadingApprovals}
         requestedId={requestedId}
         requestKey={location.key}
-        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onPreview={onPreview} onReturn={onReturn} nextApprovalId={pendingApproval?.id} />}
+        renderItem={(item) => <TimelineEntry item={item} owner={agent} agents={agents} onOpenFiles={onOpenFiles} onPreview={onPreview} onReturn={onReturn} onUndo={thread.busy ? undefined : setUndoing} nextApprovalId={pendingApproval?.id} />}
         hasOlder={messages.hasNextPage}
         isLoadingOlder={messages.isFetchingNextPage}
         onLoadOlder={() => void messages.fetchNextPage()}
       />
+      {undoing && <UndoDialog threadId={thread.id} messageId={undoing} onClose={() => setUndoing(null)} onDone={() => { flushSync(() => setUndoing(null)); onUndone(); }} />}
     </>
   );
 }

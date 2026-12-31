@@ -74,4 +74,15 @@ describe("os passos de cada resposta", () => {
     const attachments = [{ id: "f1", name: "a.png", media_type: "image/png", size: 10 }];
     expect(types({ messages: [user("a"), ...uses("c1", { attachments }), buildMessage({ content: "b" })] })).toEqual(["day", "message", "files", "message", "steps"]);
   });
+
+  it("vêm antes dos arquivos mudados, que ficam na resposta certa mesmo depois de desfazer", () => {
+    const first = { ...user("a"), id: "m1" };
+    const second = { ...user("c"), id: "m2" };
+    const undone = buildMessage({ id: "e1", role: "event", agent_id: "", content: "Changes undone in a.go" });
+    const changes = [{ message_id: "m1", files: 2, restored: 2, kept: 0 }, { message_id: "m2", files: 1, restored: 0, kept: 0 }];
+    const messages = [first, ...uses("c1"), buildMessage({ content: "b" }), second, ...uses("c2"), buildMessage({ content: "d" }), undone];
+    const items = foldSteps(buildTimeline({ ...source, messages }), false, changes);
+    expect(items.map(({ type }) => type)).toEqual(["day", "message", "message", "steps", "changes", "message", "message", "steps", "changes", "event"]);
+    expect(items.flatMap((item) => (item.type === "changes" ? [item.changes.message_id] : []))).toEqual(["m1", "m2"]);
+  });
 });

@@ -2,6 +2,7 @@ import type { Attachment } from "./attachment";
 import type { Approval } from "./approval";
 import type { Draft, Message, Thread } from "./conversation";
 import type { Handoff } from "./handoff";
+import type { AnswerChanges } from "./fileUndo";
 import { describeToolCall, isVisibleTool } from "./toolActivity";
 
 export type ToolActivityStatus = "running" | "complete" | "failed" | "interrupted";
@@ -11,7 +12,8 @@ export type TimelineItem =
   | { type: "message"; id: string; author: "user" | "agent"; agentId?: string; text: string; attachments?: Attachment[]; isInterrupted?: boolean; isWriting?: boolean }
   /** O que outro agente pediu ao dono da conversa. */
   | { type: "task"; id: string; agentId?: string; text: string; originThreadId: string }
-  | { type: "event"; id: string; text: string; isFailure: boolean; linkedThreadId?: string }
+  /** `isByUser`: algo que a pessoa fez, como desfazer mudanças. */
+  | { type: "event"; id: string; text: string; isFailure: boolean; isByUser?: boolean; linkedThreadId?: string }
   /** `text` é o aviso original, para quando não há mais o que mostrar no cartão. */
   | { type: "handoff"; id: string; text: string; handoff: Handoff }
   | { type: "toolActivity"; id: string; tool: string; text: string; status: ToolActivityStatus; output?: string; attachments?: Attachment[] }
@@ -25,7 +27,8 @@ export type ConversationItem =
   | Exclude<TimelineItem, ToolActivity>
   | { type: "steps"; id: string; activities: ToolActivity[] }
   /** Arquivos que uma ferramenta mostrou. Ficam à vista mesmo com os passos fechados. */
-  | { type: "files"; id: string; files: Attachment[] };
+  | { type: "files"; id: string; files: Attachment[] }
+  | { type: "changes"; id: string; changes: AnswerChanges };
 
 export interface TimelineSource {
   messages: Message[];
@@ -54,7 +57,7 @@ export function buildTimeline({ messages, approvals, draft, isBusy, threads = []
     }
     if (message.role === "event") {
       if (addToHandoff(items, message, threads)) continue;
-      items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed", linkedThreadId: message.linked_thread_id });
+      items.push({ type: "event", id: message.id, text: message.content, isFailure: message.status === "failed", isByUser: !message.agent_id, linkedThreadId: message.linked_thread_id });
       continue;
     }
     if (message.linked_thread_id) {
@@ -91,16 +94,21 @@ export function buildTimeline({ messages, approvals, draft, isBusy, threads = []
 }
 
 /** Deixa só as mensagens. Os passos entram no fim de cada resposta, quando ela termina ou espera a pessoa. */
-export function foldSteps(items: TimelineItem[], isBusy: boolean): ConversationItem[] {
+export function foldSteps(items: TimelineItem[], isBusy: boolean, changes: AnswerChanges[] = []): ConversationItem[] {
   const shown: ConversationItem[] = [];
   let steps: ToolActivity[] = [];
+  /** O que a resposta atende. O servidor guarda as mudanças com o mesmo id. */
+  let answerId: string | undefined;
 
   function endAnswer() {
     const last = steps.at(-1);
-    if (!last) return;
+    const changed = changes.find(({ message_id }) => message_id === answerId);
+    const ending: ConversationItem[] = [];
+    if (last) ending.push({ type: "steps", id: `steps-${last.id}`, activities: steps });
+    if (changed) ending.push({ type: "changes", id: `changes-${changed.message_id}`, changes: changed });
     // O pedido que espera a pessoa continua no fim da conversa.
     const end = shown.findLastIndex((item) => !isPending(item)) + 1;
-    shown.splice(end, 0, { type: "steps", id: `steps-${last.id}`, activities: steps });
+    shown.splice(end, 0, ...ending);
     steps = [];
   }
 
@@ -110,7 +118,10 @@ export function foldSteps(items: TimelineItem[], isBusy: boolean): ConversationI
       if (item.attachments?.length) shown.push({ type: "files", id: `files-${item.id}`, files: item.attachments });
       continue;
     }
-    if (item.type === "task" || (item.type === "message" && item.author === "user")) endAnswer();
+    if (item.type === "task" || (item.type === "message" && item.author === "user") || (item.type === "event" && item.isByUser)) {
+      endAnswer();
+      answerId = item.id;
+    }
     shown.push(item);
   }
   const isWaitingForUser = shown.some(isPending);

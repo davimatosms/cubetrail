@@ -11,6 +11,7 @@ import { DelegatedTask, ThreadLink } from "./DelegatedTask";
 import { HandoffCard } from "./HandoffCard";
 import { MessageBubble } from "./MessageBubble";
 import { AnswerSteps } from "./AnswerSteps";
+import { ChangesLine } from "./ChangesLine";
 import { isPhone } from "../../domain/phone";
 import type { ReturnRequest } from "./ReturnDialog";
 import { ThinkingBubble } from "./ThinkingBubble";
@@ -23,10 +24,12 @@ interface TimelineEntryProps {
   onPreview: (file: Attachment) => void;
   onReturn?: (request: ReturnRequest) => void;
   /** O pedido que responde ao teclado. */
+  /** Ausente enquanto o agente trabalha. */
+  onUndo?: (messageId: string) => void;
   nextApprovalId?: string;
 }
 
-export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onReturn, nextApprovalId }: TimelineEntryProps) {
+export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onReturn, onUndo, nextApprovalId }: TimelineEntryProps) {
   switch (item.type) {
     case "day":
       return <p className="self-center text-label text-ink-muted">{formatDay(item.date, new Date())}</p>;
@@ -50,6 +53,8 @@ export function TimelineEntry({ item, owner, agents, onOpenFiles, onPreview, onR
       return <ThinkingBubble />;
     case "steps":
       return <AnswerSteps activities={item.activities} />;
+    case "changes":
+      return <ChangesLine changes={item.changes} onUndo={onUndo} />;
     case "files":
       return <ShownFiles files={item.files} onPreview={onPreview} />;
     case "approval":

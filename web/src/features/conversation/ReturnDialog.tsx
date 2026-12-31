@@ -34,7 +34,7 @@ export function ReturnDialog({ mode, message, thread, onDone, onClose }: ReturnD
           ? "This message and everything after it will be deleted forever. Its text goes back to the message box."
           : "A new conversation starts with everything before this message. This one stays as it is."}
       </p>
-      <p className="mt-2">Files don’t go back: what the agents changed in the project stays changed.</p>
+      <p className="mt-2">Files don’t go back: what the agents changed in the project stays changed.{isRewind && " To undo the changes of an answer, use its Undo button first."}</p>
       {message.attachments?.length ? <p className="mt-2">Attach the files of this message again if you still need them.</p> : null}
     </ConfirmDialog>
   );

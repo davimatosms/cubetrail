@@ -3,6 +3,8 @@ export const queryKeys = {
   threads: ["threads"],
   messages: (threadId: string) => ["messages", threadId],
   permissionRules: ["permission-rules"],
+  changes: (threadId: string) => ["changes", threadId],
+  undoPreview: (threadId: string, messageId: string) => ["changes", threadId, messageId],
   background: (threadId: string) => ["background", threadId],
   browser: (threadId: string) => ["browser", threadId],
   subtasks: (threadId: string) => ["subtasks", threadId],

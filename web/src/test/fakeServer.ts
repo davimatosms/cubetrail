@@ -71,6 +71,7 @@ export class FakeServer {
     vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
       const url = new URL(path, window.location.origin);
       const route = `${init.method ?? "GET"} ${url.pathname}`;
+      if (/^GET \/api\/threads\/[^/]+\/changes$/.test(route) && !server.handlers.has(route)) return Response.json({ answers: [] });
       const body = init.body instanceof File ? init.body.name : init.body ? JSON.parse(String(init.body)) : undefined;
       if (route.split(" ")[0] !== "GET") server.requests.push({ route, body });
       const handler = server.handlers.get(route);

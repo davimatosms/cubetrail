@@ -261,3 +261,35 @@ it("não mostra o aviso com a permissão total desligada", async () => {
   await screen.findByText("Hi");
   expect(screen.queryByRole("link", { name: "Full access is on" })).not.toBeInTheDocument();
 });
+
+it("mostra o que volta antes de desfazer e o resultado depois", async () => {
+  const asked = buildMessage({ id: "m1", role: "user", content: "Change it" });
+  const files = [{ path: "a.go", effect: "restore" }, { path: "b.go", effect: "delete" }, { path: "README.md", effect: "changed" }];
+  const server = serverWithThread()
+    .on("GET /api/threads/t1/messages", { messages: [asked, buildMessage({ content: "Done" })], has_more: false })
+    .on("GET /api/threads/t1/changes", { answers: [{ message_id: "m1", files: 3, restored: 0, kept: 0 }] })
+    .on("GET /api/threads/t1/changes/m1", { files })
+    .on("POST /api/threads/t1/changes/m1/undo", { answers: [{ message_id: "m1", files: 3, restored: 2, kept: 1 }] });
+  const user = renderApp(server, "/agents/coder");
+  await user.click(await screen.findByRole("button", { name: "Undo 3 files changed" }));
+  expect(await screen.findByText("Changed again after this answer. It stays as it is")).toBeInTheDocument();
+  expect(screen.getByText("What commands changed does not go back.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Undo 2 files" }));
+  expect(await screen.findByText("2 files are back to how they were · 1 kept")).toBeInTheDocument();
+  expect(screen.getByLabelText("Message Coder")).toHaveFocus();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("não deixa desfazer enquanto o agente trabalha, nem quando nada pode voltar", async () => {
+  const server = serverWithThread(true)
+    .on("GET /api/threads/t1/messages", { messages: [buildMessage({ id: "m1", role: "user", content: "A" }), buildMessage({ content: "Done" }), buildMessage({ id: "m2", role: "user", content: "B" })], has_more: false })
+    .on("GET /api/threads/t1/changes", { answers: [{ message_id: "m1", files: 1, restored: 0, kept: 0 }] })
+    .on("GET /api/threads/t1/changes/m1", { files: [{ path: "a.go", effect: "changed" }] });
+  const user = renderApp(server, "/agents/coder");
+  expect(await screen.findByText("1 file changed")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
+  server.on("GET /api/threads", { threads: [buildThread("t1", "coder")] });
+  server.emit("thread.status", "t1", { busy: false });
+  await user.click(await screen.findByRole("button", { name: "Undo 1 file changed" }));
+  expect(await screen.findByRole("button", { name: "Nothing to undo" })).toBeDisabled();
+});

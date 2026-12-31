@@ -242,6 +242,15 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Visual:** uma cena 3D única ocupa a tela, e a câmera anda entre os passos. O primeiro mockup foi recusado por não parecer premium, e o aprovado foi um protótipo clicável. O azul do acampamento em tela cheia fica só no primeiro uso e na primeira conversa. O resto do app continua preto.
 - **Limite:** pedir só leitura é uma instrução ao agente. A proteção de verdade continua sendo a aprovação antes de mudar arquivos ou rodar comandos.
 
+### D-27 · Desfazer uma resposta, sem depender do Git
+
+- **Problema:** voltar a conversa a uma mensagem não devolvia os arquivos.
+- **Escolha:** em 31/12/2026, cada mudança feita pelas ferramentas de edição passou a guardar como o arquivo era (V5-30). Um botão no fim da resposta devolve os arquivos, depois de mostrar o que acontece com cada um.
+- **Por quê:** o projeto pode não ter Git, e mexer no histórico ou no stash da pessoa seria um risco. A cópia fica no banco do app e sai de lá ao desfazer ou ao apagar a conversa.
+- **Proteção:** o app compara o arquivo com o que a resposta deixou. Se algo mudou depois, ou no meio da resposta, ele fica como está. Arquivos que podem ter segredos, ou com mais de 1 MB, não são copiados e também ficam como estão.
+- **O agente fica sabendo:** a conversa registra o que foi desfeito, e os agentes leem isso. Sem esse aviso, ele continuaria o trabalho como se a mudança existisse.
+- **Limite:** o que um comando mudou não volta. Se um formatador rodou depois da edição, o arquivo conta como mudado e também fica. Não há refazer. O trabalho de um agente chamado por outro é desfeito na conversa dele.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

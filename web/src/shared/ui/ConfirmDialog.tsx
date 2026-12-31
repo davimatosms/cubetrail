@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   /** Vermelho quando a ação perde alguma coisa. */
   isDanger?: boolean;
+  /** O botão espera, enquanto a ação roda ou não é possível. */
   isWorking: boolean;
   error?: unknown;
   onConfirm: () => void;

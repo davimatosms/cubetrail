@@ -43,6 +43,7 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
         client.setQueryData(queryKeys.draft(threadId), null);
         // Corrige qualquer evento que tenha se cruzado com uma leitura.
         void client.invalidateQueries({ queryKey: queryKeys.messages(threadId) });
+        void client.invalidateQueries({ queryKey: queryKeys.changes(threadId) });
       }
       void client.invalidateQueries({ queryKey: queryKeys.threads });
       return;
@@ -51,7 +52,7 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
       client.setQueryData<QueuedMessage[]>(queryKeys.queue(threadId), (payload as { messages: QueuedMessage[] }).messages);
       return;
     case "thread.rewound":
-      for (const queryKey of [queryKeys.messages(threadId), ["approvals"], queryKeys.threads]) void client.invalidateQueries({ queryKey });
+      for (const queryKey of [queryKeys.messages(threadId), queryKeys.changes(threadId), ["approvals"], queryKeys.threads]) void client.invalidateQueries({ queryKey });
       return;
     case "subtasks.updated":
       client.setQueryData<Subtask[]>(queryKeys.subtasks(threadId), (payload as { subtasks: Subtask[] }).subtasks);
