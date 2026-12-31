@@ -57,7 +57,7 @@ it("avisa quando outro projeto espera a pessoa", async () => {
 
 it("com a pasta sumida, deixa ler a conversa e procurar a pasta", async () => {
   const server = installProjects()
-    .on("GET /api/projects", { projects: [{ ...PROJECTS[0], valid: false, reason: "Folder not found" }] })
+    .on("GET /api/projects", { projects: [{ ...PROJECTS[0], valid: false }] })
     .on("POST /api/onboarding/choose-folder", { dir: "/novo", valid: true, git: true })
     .on("PUT /api/projects/p1", new FakeError(409, "conflict", "an agent is working in this project"));
   const user = userEvent.setup();

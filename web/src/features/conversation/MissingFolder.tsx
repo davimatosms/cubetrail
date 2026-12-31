@@ -8,7 +8,7 @@ import { Button } from "../../shared/ui/Button";
 export function MissingFolder({ project }: { project: Project }) {
   const find = useFindProjectFolder(project.id);
   return (
-    <div className="mx-4 mt-2">
+    <div className="mx-4 my-2">
       <div role="status" className="flex flex-wrap items-center gap-3.5 rounded-card border border-line bg-card px-4 py-3">
         <TriangleAlert size={20} aria-hidden="true" className="shrink-0 text-attention" />
         <div className="min-w-0 flex-1 basis-60">

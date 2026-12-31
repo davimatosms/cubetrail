@@ -126,7 +126,8 @@ O esquema está em `internal/memory/migrations/`, a única fonte. Cada arquivo r
 | `threads` e `messages` | Conversas, resumo do histórico antigo e o estado que o provedor pede de volta (`provider_state`) |
 | `pending_tasks` | Tarefa passada a um colega cujo resultado ainda não voltou para quem pediu |
 | `approvals` | Pedidos de aprovação e a decisão |
-| `settings` | Uma linha com as preferências |
+| `settings` | Uma linha com as preferências. `project_dir` é a pasta do projeto que a pessoa está vendo |
+| `projects` | Pastas de trabalho. Conversas e regras de permissão apontam para o `id`, que não muda se a pasta mudar de lugar. Remover só esconde |
 | `worktrees` | Cópias isoladas. Não somem junto com a conversa, para que nenhuma pasta fique esquecida no disco |
 | `connections` e `agent_connections` | Apps e quais agentes podem usá-los. **Sem credenciais** |
 | `scheduled_tasks` e `scheduled_runs` | Tarefas agendadas e execuções |

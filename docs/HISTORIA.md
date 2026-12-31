@@ -226,6 +226,14 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Por quê:** o cartão é simples de entender, e o vídeo, com 9,6 MB, só é baixado depois do clique. O clique também permite tocar com som, o que os navegadores proíbem em vídeo que começa sozinho.
 - **Limite:** o vídeo foi ao ar um pouco antes da versão 0.1.15, a primeira com a conversa que ele mostra.
 
+### D-25 · Cada conversa pertence a um projeto
+
+- **Problema:** o app tinha uma pasta só. Trocar de pasta fazia as conversas antigas trabalharem na nova, com as mesmas permissões e a mesma memória.
+- **Escolha:** em 31/12/2026, o app passou a ter vários projetos (V5-29). Os agentes são os mesmos em todos. Conversas, agendamentos, memória compartilhada e "Always allow" são de cada projeto. A conversa fica no projeto em que começou, mesmo que a pessoa esteja vendo outro.
+- **Por quê:** uma permissão dada em um projeto de teste não deve valer no projeto do trabalho. Já o que a pessoa proibiu continua proibido em todos, para a mudança não enfraquecer nenhuma proteção que já existia.
+- **Dados antigos:** tudo vai para o projeto que estava em uso. A conversa com cópia isolada de outra pasta vai para o projeto dessa pasta. Um teste parte do banco da versão 0.1.15.
+- **Limite:** Activity, Library, Scheduled e a busca mostram todos os projetos juntos. Se a pasta mudar de lugar, a pessoa precisa confiar de novo nos hooks do projeto.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

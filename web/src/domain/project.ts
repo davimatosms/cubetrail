@@ -4,7 +4,6 @@ export interface Project {
   dir: string;
   /** Falso quando a pasta sumiu ou não pode ser usada. */
   valid: boolean;
-  reason?: string;
   git: boolean;
   branch?: string;
   /** Arquivos como AGENTS.md, que os agentes seguem. */
@@ -24,8 +23,8 @@ export function shortenPath(dir: string): string {
   return dir.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
 }
 
-export function describeFolder({ valid, reason, git, branch }: Project): string {
-  if (!valid) return reason ?? "Folder not found";
+export function describeFolder({ valid, git, branch }: Project): string {
+  if (!valid) return "Folder not found";
   if (!git) return "No Git";
   return branch ? `on branch ${branch}` : "Git project";
 }

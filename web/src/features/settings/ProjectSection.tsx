@@ -40,7 +40,7 @@ function ProjectRow({ project, canRemove }: { project: Project; canRemove: boole
   const [isRemoving, setIsRemoving] = useState(false);
   return (
     <div>
-      <CardRow Icon={Folder} title={name} description={`${shortenPath(project.dir)} · ${describeFolder(project)}`}>
+      <CardRow Icon={Folder} title={name} description={project.valid ? `${shortenPath(project.dir)} · ${describeFolder(project)}` : describeFolder(project)}>
         {!project.valid && (
           <Button variant="secondary" aria-label={`Find the folder of ${name}`} onClick={() => !find.isPending && find.mutate()} aria-disabled={find.isPending}>
             Find folder
