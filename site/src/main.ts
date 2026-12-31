@@ -1,5 +1,6 @@
 import "@fontsource-variable/mona-sans/wdth.css";
 import { startApprovalDemo } from "./approvalDemo";
+import { startFilm } from "./film";
 import { startMarquee } from "./marquee";
 import { startScrollTrail } from "./scrollTrail";
 import { spreadTeamOnScroll } from "./teamSpread";
@@ -16,6 +17,9 @@ startScrollTrail(hero);
 
 const team = document.querySelector<HTMLElement>(".team");
 if (team && !isStill) spreadTeamOnScroll(team);
+
+const film = document.querySelector<HTMLElement>(".film-card");
+if (film) startFilm(film);
 
 const marquee = document.querySelector<HTMLElement>(".marquee");
 if (marquee && !isStill) startMarquee(marquee);

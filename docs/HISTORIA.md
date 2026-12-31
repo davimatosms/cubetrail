@@ -219,6 +219,13 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Por quê:** apagar tudo tiraria da pessoa a única forma de conferir, na conversa, o que um agente com permissão total fez no computador dela.
 - **Limite:** durante o trabalho, os passos já feitos só aparecem quando a resposta termina ou quando o agente pede uma aprovação.
 
+### D-24 · O vídeo fica em um cartão, e o Mestre abre o vídeo
+
+- **Problema:** a primeira ideia era o pinguim Mestre abaixar um telão conforme a pessoa rolava a página. Eram 132 imagens em 3D, com 6 MB, e elas ficaram granuladas.
+- **Escolha:** em 30/12/2026, a seção virou um cartão com um botão de tocar (V5-27). A cena do telão virou a abertura do próprio vídeo, que passou a ter 56 segundos.
+- **Por quê:** o cartão é simples de entender, e o vídeo, com 9,6 MB, só é baixado depois do clique. O clique também permite tocar com som, o que os navegadores proíbem em vídeo que começa sozinho.
+- **Limite:** o vídeo mostra a conversa da V5-26 antes de ela sair em uma versão do app.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |
