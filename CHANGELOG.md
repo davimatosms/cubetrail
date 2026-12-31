@@ -2,7 +2,7 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
-## Next version
+## 0.1.15 (December 30, 2026)
 
 - Conversations show only the messages. What the agent did is now one line at the end of each answer, such as "6 steps": click it to see every command and its result. It also says when a step failed. Approvals and files stay in view.
 

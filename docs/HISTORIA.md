@@ -8,17 +8,17 @@ O que foi feito, com quais tecnologias e por quê. Para quem está vendo o proje
 
 ## 1. O projeto em números
 
-Contagem de 30/12/2026, no commit `d6e65cb`.
+Contagem de 30/12/2026, no commit `31593c8`.
 
 | Medida | Valor |
 |---|---|
 | Período | 22 a 30/12/2026 |
-| Commits | 239 |
+| Commits | 246 |
 | Código Go, sem testes | 25.097 linhas |
 | Testes em Go | 13.347 linhas, 374 funções de teste |
-| Interface em TypeScript, sem testes | 13.052 linhas |
-| Testes da interface | 210 |
-| Versão publicada | 0.1.14 |
+| Interface em TypeScript, sem testes | 13.113 linhas |
+| Testes da interface | 215 |
+| Versão publicada | 0.1.15 |
 
 O código foi escrito com agentes de IA. O dono do projeto definiu o produto, aprovou os planos e o design e autorizou cada publicação.
 
@@ -34,7 +34,7 @@ Linhas e commits mostram tamanho, não qualidade. O que sustenta a qualidade sã
 | 25/12 | Aplicativo e instalador | Instalador `.dmg` com visual próprio e site na Vercel |
 | 26/12 | V3 | Pinguim com estados, acampamento em 3D, telas vazias, ilha em volta da câmera e escala visual única. Plano em [PLANO-DESIGN.md](PLANO-DESIGN.md) |
 | 26 e 27/12 | V4 | Economia de tokens, permissão total, retomada entre agentes e seletor de modelo |
-| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versões 0.1.11 e 0.1.12 em 28/12, a última com exportar o contexto pelo app. Versão 0.1.13 em 30/12, com teclado no app do Mac, leitura de páginas e comandos em segundo plano. Versão 0.1.14 em 30/12, com os agentes em 3D e o ditado por voz |
+| 27/12 em diante | V5 | Preparação do lançamento, documentação, economia de tokens e atualização pelo app. Versões 0.1.11 e 0.1.12 em 28/12, a última com exportar o contexto pelo app. Versão 0.1.13 em 30/12, com teclado no app do Mac, leitura de páginas e comandos em segundo plano. Versão 0.1.14 em 30/12, com os agentes em 3D e o ditado por voz. Versão 0.1.15 em 30/12, com a conversa só de mensagens |
 
 Dois itens da V2 continuam abertos: aplicativo assinado (V2-31) e Windows e Linux (V2-36). O detalhe de cada item está no [quadro](https://github.com/users/davimatosms/projects/3).
 
@@ -224,7 +224,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Problema:** a primeira ideia era o pinguim Mestre abaixar um telão conforme a pessoa rolava a página. Eram 132 imagens em 3D, com 6 MB, e elas ficaram granuladas.
 - **Escolha:** em 30/12/2026, a seção virou um cartão com um botão de tocar (V5-27). A cena do telão virou a abertura do próprio vídeo, que passou a ter 56 segundos.
 - **Por quê:** o cartão é simples de entender, e o vídeo, com 9,6 MB, só é baixado depois do clique. O clique também permite tocar com som, o que os navegadores proíbem em vídeo que começa sozinho.
-- **Limite:** o vídeo mostra a conversa da V5-26 antes de ela sair em uma versão do app.
+- **Limite:** o vídeo foi ao ar um pouco antes da versão 0.1.15, a primeira com a conversa que ele mostra.
 
 ## 5. O que deu errado e o que mudou
 
