@@ -1,34 +1,64 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { buildAgent, FakeError, FakeServer } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 
 const project = { dir: "/projeto", valid: true, git: true, branch: "main" };
 
-it("leva quem é novo a criar o primeiro agente e abre a conversa dele", async () => {
+it("leva quem é novo da pasta até a conversa com a equipe escolhida", async () => {
   let done = false;
   const server = new FakeServer()
-    .on("GET /api/onboarding", () => ({ done, project, ready_providers: ["ollama"], missing: [] }))
-    .on("POST /api/agents", buildAgent("coder", "Nico"))
-    .on("PUT /api/agents/coder/soul", undefined)
+    .on("GET /api/agents", () => ({ agents: done ? [buildAgent("a1", "Architect", { slug: "architect" }), buildAgent("a2", "Coder", { slug: "coder" })] : [] }))
+    .on("GET /api/onboarding", () => ({ done, project, ready_providers: ["claude-code"], missing: [] }))
     .on("POST /api/onboarding/complete", () => {
       done = true;
-      return { onboarding_done: true };
+      return { onboarding_done: true, agent_ids: ["a1", "a2"] };
     });
   const user = renderApp(server, "/activity");
   expect(await screen.findByRole("heading", { name: "Welcome to CubeTrail" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.getByRole("heading", { name: "Connect an AI" })).toHaveFocus();
+  expect(screen.getByRole("heading", { name: "Connect your AI" })).toHaveFocus();
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  expect(await screen.findByRole("button", { name: /Personal agent/ })).toHaveAttribute("aria-pressed", "true");
-  await user.click(screen.getByRole("button", { name: "Continue" }));
-  await user.clear(screen.getByLabelText("Name"));
-  expect(screen.getByRole("button", { name: "Create agent" })).toBeDisabled();
-  await user.type(screen.getByLabelText("Name"), "Nico");
-  await user.click(screen.getByRole("button", { name: "Create Nico" }));
-  expect(await screen.findByLabelText("Message Coder")).toHaveFocus();
-  expect(screen.getByRole("heading", { level: 1, name: "Coder is here" })).toBeInTheDocument();
-  expect(server.requests.map(({ route }) => route)).toEqual(["POST /api/agents", "PUT /api/agents/coder/soul", "POST /api/onboarding/complete"]);
-  expect(server.requests[0]?.body).toMatchObject({ name: "Nico", color: "ice", accessory: "bowtie", permissions: { write_files: "ask" } });
+  expect(screen.getByRole("heading", { name: "Meet your team" })).toHaveFocus();
+  expect(await screen.findByRole("button", { name: /^Personal agent/ })).toHaveAttribute("aria-pressed", "false");
+  await user.click(screen.getByRole("button", { name: /^DevOps/ }));
+  await user.click(screen.getByRole("button", { name: /^Reviewer/ }));
+  await user.click(screen.getByRole("button", { name: "Start with 2 agents" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Your team is here" })).toBeInTheDocument();
+  expect(server.requests).toEqual([{ route: "POST /api/onboarding/complete", body: { templates: ["architect", "coder"] } }]);
+
+  await user.click(screen.getByRole("button", { name: /^Explain this project/ }));
+  expect(screen.getByLabelText("Message Architect")).toHaveValue("Explain what this project does and how it is organized. Only read the files, do not change anything.");
+  expect(server.requests).toHaveLength(1);
+});
+
+it("guarda a equipe ao voltar e não deixa ficar sem ninguém", async () => {
+  const server = new FakeServer().on("GET /api/onboarding", { done: false, project, ready_providers: ["claude-code"], missing: [] });
+  const user = renderApp(server, "/welcome");
+  const goOn = async () => user.click(await screen.findByRole("button", { name: "Continue" }));
+  await goOn();
+  await goOn();
+  for (const name of [/^Architect/, /^Coder/, /^Reviewer/]) await user.click(await screen.findByRole("button", { name }));
+  expect(screen.getByRole("button", { name: "Start with 1 agent" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  await goOn();
+  expect(await screen.findByRole("button", { name: "Start with 1 agent" })).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: /^DevOps/ }));
+  expect(screen.getByRole("button", { name: "Choose at least one" })).toBeDisabled();
+});
+
+it("deixa chaves e modelos locais em Other options, já abertas para quem as usa", async () => {
+  let ready = ["claude-code"];
+  const server = new FakeServer().on("GET /api/onboarding", () => ({ done: false, project, ready_providers: ready, missing: [] }));
+  const user = renderApp(server, "/welcome");
+  await user.click(await screen.findByRole("button", { name: "Continue" }));
+  expect(screen.queryByText("API keys")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Other options" }));
+  expect(screen.getByText("API keys")).toBeInTheDocument();
+  cleanup();
+  ready = ["ollama"];
+  const other = renderApp(server, "/welcome");
+  await other.click(await screen.findByRole("button", { name: "Continue" }));
+  expect(screen.getByText("API keys")).toBeInTheDocument();
 });
 
 it("mantém o foco no botão enquanto a janela de escolher a pasta está aberta", async () => {
@@ -77,20 +107,16 @@ it("não avança sem pasta, sem IA ou sem modelo", async () => {
   expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
 });
 
-it("mostra por que ainda não dá para concluir", async () => {
+it("mostra por que ainda não dá para concluir e deixa tentar de novo", async () => {
   const server = new FakeServer()
-    .on("GET /api/onboarding", { done: false, project, ready_providers: ["ollama"], missing: [] })
-    .on("POST /api/agents", buildAgent("coder", "Coder"))
-    .on("PATCH /api/agents/coder", buildAgent("coder", "Coder"))
-    .on("PUT /api/agents/coder/soul", undefined)
+    .on("GET /api/onboarding", { done: false, project, ready_providers: ["claude-code"], missing: [] })
     .on("POST /api/onboarding/complete", new FakeError(409, "onboarding_incomplete", "still missing: ai"));
   const user = renderApp(server, "/welcome");
   await user.click(await screen.findByRole("button", { name: "Continue" }));
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  await screen.findByRole("heading", { name: "Create your first agent" });
-  await user.click(await screen.findByRole("button", { name: "Continue" }));
-  await user.click(screen.getByRole("button", { name: "Create Personal agent" }));
+  const start = await screen.findByRole("button", { name: "Start with 4 agents" });
+  await waitFor(() => expect(start).toBeEnabled());
+  await user.click(start);
   expect(await screen.findByText("still missing: ai")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Create Personal agent" }));
-  await waitFor(() => expect(server.requests.filter(({ route }) => route === "POST /api/agents")).toHaveLength(1));
+  expect(start).toBeEnabled();
 });

@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useChooseFolder, useInspectProject, type Project } from "../../api/onboarding";
-import { describeRules } from "../../domain/project";
+import { describeFolder, findProjectName, shortenPath } from "../../domain/project";
 import { useUpdateSettings } from "../../api/settings";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { Button } from "../../shared/ui/Button";
 import { CardRow } from "../../shared/ui/Card";
 import { Dialog } from "../../shared/ui/Dialog";
 import { TextField } from "../../shared/ui/TextField";
-import { Folder } from "lucide-react";
 
-/** Mostra a pasta em que os agentes trabalham e permite trocá-la. */
-export function ProjectPicker({ project }: { project: Project }) {
+/** Escolha da primeira pasta. `children` fica ao lado de "Type the path". */
+export function ProjectPicker({ project, children }: { project: Project; children: ReactNode }) {
   const choose = useChooseFolder();
   const update = useUpdateSettings();
   const [isTyping, setIsTyping] = useState(false);
@@ -39,40 +38,34 @@ export function ProjectPicker({ project }: { project: Project }) {
   const failure = choose.error ?? update.error ?? (refusal ? new Error(refusal) : null);
   return (
     <div>
-      <CardRow
-        Icon={Folder}
-        title={project.dir ? <span className="font-mono text-detail">{project.dir}</span> : "No folder chosen"}
-        description={describeProject(project)}
-        isConnected={project.valid && project.git}
-      >
-        <Button variant="secondary" onClick={typePath}>
-          Type the path
-        </Button>
-        {/* aria-disabled, e não disabled, que tiraria o foco do teclado. */}
-        <Button variant={project.dir ? "secondary" : "primary"} onClick={chooseFolder} aria-disabled={choose.isPending}>
-          {choose.isPending ? "Choose in the window" : project.dir ? "Change folder" : "Choose folder"}
-        </Button>
-      </CardRow>
-      {project.valid && (
-        <p className="pb-4 text-detail wrap-anywhere text-ink-muted">
-          {describeRules(project)}
-        </p>
-      )}
+      <div className="glass px-5">
+        <CardRow title={project.dir ? findProjectName(project) : "Choose your project folder"} description={describeProject(project)}>
+          {/* aria-disabled, e não disabled, que tiraria o foco do teclado. */}
+          <Button variant={project.dir ? "secondary" : "primary"} onClick={chooseFolder} aria-disabled={choose.isPending}>
+            {choose.isPending ? "Choose in the window" : project.dir ? "Change" : "Choose folder"}
+          </Button>
+        </CardRow>
+      </div>
       {failure && (
-        <div className="pb-3">
+        <div className="mt-3">
           <ErrorNotice error={failure} />
         </div>
       )}
+      <div className="mt-6 flex items-center gap-2">
+        {children}
+        <button type="button" onClick={typePath} className="h-13 rounded-full px-5 font-semibold text-ink-night hover:text-ink">
+          Type the path
+        </button>
+      </div>
       {isTyping && <PathDialog current={project.dir} onClose={() => setIsTyping(false)} />}
     </div>
   );
 }
 
-function describeProject({ dir, valid, reason, git, branch }: Project): string {
-  if (!dir) return "Agents only work inside it.";
-  if (!valid) return reason ?? "This folder can't be used.";
-  if (!git) return "No Git: agents work directly on the files.";
-  return branch ? `Git project, on branch ${branch}` : "Git project found";
+function describeProject(project: Project): string {
+  if (!project.dir) return "Agents only work inside it.";
+  if (!project.valid) return project.reason ?? "This folder can't be used.";
+  return `${shortenPath(project.dir)} · ${describeFolder(project)}`;
 }
 
 export function PathDialog({ current, onClose }: { current: string; onClose: () => void }) {

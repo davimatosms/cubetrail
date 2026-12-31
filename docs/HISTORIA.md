@@ -234,6 +234,14 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Dados antigos:** tudo vai para o projeto que estava em uso. A conversa com cópia isolada de outra pasta vai para o projeto dessa pasta. Um teste parte do banco da versão 0.1.15.
 - **Limite:** Activity, Library, Scheduled e a busca mostram todos os projetos juntos. Se a pasta mudar de lugar, a pessoa precisa confiar de novo nos hooks do projeto.
 
+### D-26 · O primeiro uso monta a equipe inteira
+
+- **Problema:** o primeiro uso criava um agente só, escolhido e configurado em uma tela longa. Quem chegava não via a ideia principal do app, que é uma equipe.
+- **Escolha:** em 31/12/2026, o primeiro uso passou a ter três passos (V5-28): pasta, IA e equipe. Architect, Coder, Reviewer e DevOps já vêm marcados. O servidor cria todos de uma vez, e repetir o pedido não cria ninguém em dobro.
+- **Por quê:** a pessoa chega à primeira conversa sem preencher formulário, e tudo pode ser mudado depois. Os três pedidos sugeridos pedem só leitura, para o primeiro contato não mexer no projeto.
+- **Visual:** uma cena 3D única ocupa a tela, e a câmera anda entre os passos. O primeiro mockup foi recusado por não parecer premium, e o aprovado foi um protótipo clicável. O azul do acampamento em tela cheia fica só no primeiro uso e na primeira conversa. O resto do app continua preto.
+- **Limite:** pedir só leitura é uma instrução ao agente. A proteção de verdade continua sendo a aprovação antes de mudar arquivos ou rodar comandos.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

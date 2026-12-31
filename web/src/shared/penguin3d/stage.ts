@@ -8,6 +8,8 @@ export interface Scene3D {
   draw: (time: number, elapsed: number) => void;
   /** Sem ninguém em ação, a cena é desenhada na metade das vezes, para poupar a bateria. */
   isResting?: () => boolean;
+  /** Enquanto a câmera anda, a cena é desenhada em todo quadro, para não tremer. */
+  isMoving?: () => boolean;
   dispose: () => void;
 }
 

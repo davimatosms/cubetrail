@@ -10,7 +10,7 @@ export function playScene(scene: Scene3D): () => void {
   const next = (now: number) => {
     request = requestAnimationFrame(next);
     // Uma folga, porque a tela nem sempre atualiza em múltiplos exatos do intervalo.
-    if (now - last < (scene.isResting?.() ? 2 * FRAME_MS : FRAME_MS) - 2) return;
+    if (!scene.isMoving?.() && now - last < (scene.isResting?.() ? 2 * FRAME_MS : FRAME_MS) - 2) return;
     scene.draw((now - start) / 1000, Math.min(0.1, (now - last) / 1000));
     last = now;
   };

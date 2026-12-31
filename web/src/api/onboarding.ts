@@ -41,9 +41,11 @@ export function useCompleteOnboarding() {
   return useMutation({
     // Uma leitura começada antes voltaria dizendo que o primeiro uso não acabou.
     onMutate: () => client.cancelQueries({ queryKey: queryKeys.onboarding }),
-    mutationFn: () => request<Settings>("POST", "/onboarding/complete"),
-    onSuccess: (settings) => {
-      client.setQueryData(queryKeys.settings, settings);
+    /** `templates` são os modelos escolhidos. O servidor cria só os que ainda não existem. */
+    mutationFn: (templates: string[]) => request<Settings & { agent_ids: string[] }>("POST", "/onboarding/complete", { templates }),
+    onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: queryKeys.settings });
+      await client.invalidateQueries({ queryKey: queryKeys.agents, refetchType: "all" });
       client.setQueryData<Onboarding>(queryKeys.onboarding, (onboarding) => onboarding && { ...onboarding, done: true });
     },
     // Se ainda falta algo, a tela precisa saber o quê.

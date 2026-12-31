@@ -4,6 +4,8 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 
 ## Next version
 
+- A new first use, inside the camp: choose the project folder, connect your AI and pick your team. Architect, Coder, Reviewer and DevOps come selected, and all of them are created at once.
+- The first conversation suggests three requests that only read your project. A click fills the message, and you decide when to send it.
 - Work on more than one project. Switch at the top of the sidebar: each project has its own conversations and shared memory, and your agents are the same in all of them. A dot tells you when another project is waiting for you.
 - Agents keep working in the project where the conversation started, even while you look at another one.
 - "Always allow" is now worth only in the project where you clicked it. What you set to "Never" is still worth everywhere.

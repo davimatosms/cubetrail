@@ -26,7 +26,7 @@ export function FileDropZone({ className, onDrop, children }: FileDropZoneProps)
   }
 
   return (
-    <main className={`relative ${className}`} onDragEnter={(event) => track(event, 1)} onDragLeave={(event) => track(event, -1)} onDragOver={(event) => track(event, 0)} onDrop={handleDrop}>
+    <main className={`relative isolate ${className}`} onDragEnter={(event) => track(event, 1)} onDragLeave={(event) => track(event, -1)} onDragOver={(event) => track(event, 0)} onDrop={handleDrop}>
       {children}
       {isDragging && (
         <div className="pointer-events-none absolute inset-3 z-10 flex flex-col items-center justify-center rounded-panel border-2 border-ink bg-panel/95 text-center">

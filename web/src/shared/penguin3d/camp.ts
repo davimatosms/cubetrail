@@ -2,9 +2,10 @@ import * as THREE from "three";
 import type { Agent } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { createPenguin } from "./penguin";
-import { createCampfire, createGround, createMountains, createPine, createSky, createSnowfall, createSnowPaint, createTent, findSnowHeight } from "./scenery";
-import { paint, type Triple } from "./shapes";
-import { createRenderer, createStudio, createSun, disposeStage, type Scene3D } from "./stage";
+import { createNight, PINES, plantPines } from "./night";
+import { createCampfire, createGround, createMountains, createSnowfall, createSnowPaint, createTent, findSnowHeight } from "./scenery";
+import type { Triple } from "./shapes";
+import { createRenderer, disposeStage, type Scene3D } from "./stage";
 
 export type CampMember = Pick<Agent, "id" | "color" | "accessory">;
 
@@ -26,7 +27,6 @@ const ONE_ROW_MAX = 6;
 const FIELD_OF_VIEW = 17;
 // Quem já tinha terminado quando a tela abriu não comemora de novo.
 const TIME_BEFORE_OPENING = 10;
-const PINES: Triple[] = [[-12.5, -8, 1.45], [-10.2, -11, 1.15], [-7, -14, 1.2], [-3.2, -15, 1], [3.5, -14.5, 1.1], [12.6, -9, 1.5], [10.4, -13, 1.2], [15, -12, 1.4], [-15.5, -12, 1.5]];
 
 export function createCamp(team: CampMember[], findState: (id: string) => AgentState, width: number, height: number): CampScene {
   const hasTwoRows = team.length > ONE_ROW_MAX;
@@ -39,27 +39,13 @@ export function createCamp(team: CampMember[], findState: (id: string) => AgentS
   const findGround = (x: number, z: number) => findSnowHeight(x, z) + findStep(z);
 
   const renderer = createRenderer(width, height);
-  const scene = new THREE.Scene();
-  const studio = createStudio(renderer, 0.7);
-  scene.environment = studio.texture;
-  scene.environmentIntensity = 0.95;
-  scene.background = createSky();
-  const fog = new THREE.Fog("#3f5397");
-  scene.fog = fog;
-  const sun = createSun({ color: "#d3dfff", intensity: 1.9, position: [-7, 11, 15], range: viewWidth * 0.75, shadowSize: 2048 });
-  scene.add(sun, new THREE.HemisphereLight("#9db2ff", "#55649c", 1));
+  const { scene, fog, sun, studio } = createNight(renderer, viewWidth * 0.75);
 
   const snow = createSnowPaint();
-  const green = paint("#1f5a55", { roughness: 0.9 });
   const mountains = createMountains();
   mountains.position.y = findStep(-9);
   scene.add(createGround(findGround, snow), mountains);
-  for (const [x, z, size] of PINES) {
-    const pine = createPine(size, snow, green);
-    pine.position.set(x * (hasTwoRows ? 1.25 : 1), findGround(x, z) + 0.15, z);
-    pine.rotation.y = x;
-    scene.add(pine);
-  }
+  plantPines(scene, hasTwoRows ? PINES.map(([x, z, size]): Triple => [x * 1.25, z, size]) : PINES, findGround, snow);
   const tent = createTent();
   tent.position.set(hasTwoRows ? 6.6 : 5.1, 0.05 + findStep(-9), hasTwoRows ? -9 : -4.4);
   tent.rotation.y = -0.38;

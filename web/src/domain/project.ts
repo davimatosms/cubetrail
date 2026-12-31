@@ -23,7 +23,7 @@ export function shortenPath(dir: string): string {
   return dir.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
 }
 
-export function describeFolder({ valid, git, branch }: Project): string {
+export function describeFolder({ valid, git, branch }: Pick<Project, "valid" | "git" | "branch">): string {
   if (!valid) return "Folder not found";
   if (!git) return "No Git";
   return branch ? `on branch ${branch}` : "Git project";

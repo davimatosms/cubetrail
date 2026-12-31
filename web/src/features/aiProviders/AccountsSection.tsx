@@ -57,8 +57,8 @@ export function ChatGPTRow() {
           </Button>
         )}
         {status && !status.signing_in && !status.signed_in && (
-          <Button onClick={() => login.mutate(false)} disabled={login.isPending}>
-            Sign in with ChatGPT
+          <Button variant="secondary" aria-label="Sign in with ChatGPT" onClick={() => login.mutate(false)} disabled={login.isPending}>
+            Sign in
           </Button>
         )}
         {status && !status.signing_in && status.signed_in && (

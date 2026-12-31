@@ -13,6 +13,13 @@ const EXPLAIN_PROJECT: Suggestion = {
   prompt: "Explain how this project is organized and where I should start reading.",
 };
 
+/** Os pedidos do primeiro uso, para qualquer agente. Todos só leem o projeto. */
+export const FIRST_SUGGESTIONS: Suggestion[] = [
+  { title: "Explain this project", hint: "What it does and how it is organized", prompt: "Explain what this project does and how it is organized. Only read the files, do not change anything." },
+  { title: "Find three improvements", hint: "Small ones, with the reason for each", prompt: "Find three small improvements for this project and give me the reason for each one. Only read the files, do not change anything." },
+  { title: "Show me where to start", hint: "The files that matter most", prompt: "Which files matter most in this project, and in what order should I read them? Only read the files, do not change anything." },
+];
+
 /** A primeira linha que combina com o nome ou a função vence, então a ordem importa. */
 const SUGGESTIONS: [RegExp, Suggestion[]][] = [
   [
