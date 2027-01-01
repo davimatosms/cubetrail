@@ -62,6 +62,7 @@ export function CommunityGrid({ onAdded }: { onAdded: (agent: Agent) => void }) 
           <AgentSummary agent={chosen} detail={`by ${chosen.author}`} />
           <p className="mt-4">It will follow the text below. You can change it later. It starts by asking before it changes files or runs commands.</p>
           <AgentTexts agent={chosen} />
+          <p className="mt-4">This agent was made by another person, not by CubeTrail. You decide whether to use it, and you are responsible for what it does.</p>
         </ConfirmDialog>
       )}
     </>

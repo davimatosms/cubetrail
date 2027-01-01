@@ -150,6 +150,7 @@ it("mostra as instruções antes de trazer um agente da comunidade", async () =>
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByText("Never place orders.")).toBeInTheDocument();
   expect(dialog.getByText("by ana")).toBeInTheDocument();
+  expect(dialog.getByText(/you are responsible for what it does/)).toBeInTheDocument();
   expect(server.requests).toEqual([]);
   await user.click(dialog.getByRole("button", { name: "Add to team" }));
   await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/agents/import", body: TRADEBOT }]));

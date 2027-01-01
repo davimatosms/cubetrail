@@ -16,4 +16,10 @@ Open the agent's settings in CubeTrail and choose **Share to community**. GitHub
 - It doesn't pretend to be a person or a company.
 - By sending it, you let anyone use and change it under this project's MIT license.
 
+## Responsibility
+
+These agents are made by other people. The review reduces the risk, but it doesn't guarantee that an agent is safe or correct. You decide whether to use one, and you are responsible for what it does on your computer and in your accounts. They come without any warranty, as the [license](../LICENSE) says.
+
+## Update or remove
+
 To update your agent, share it again with the same name. To remove it, open an issue.

@@ -283,6 +283,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Por quê:** não há servidor, conta nova nem custo mensal. O autor vem da conta do GitHub que abriu a issue, e não do texto, para ninguém se passar por outra pessoa.
 - **Trava:** um agente com as instruções de um modelo do CubeTrail não é publicado, mesmo com outro nome ou pinguim. A comparação ignora espaços e maiúsculas. Uma mudança pequena passa por ela, e quem barra é a revisão.
 - **Segurança:** quem adiciona lê as instruções e as skills antes, e o agente começa pedindo permissão. Nenhum agente publicado pode movimentar dinheiro sozinho. Essa regra está em `community/README.md` e depende da revisão.
+- **Responsabilidade:** o dono decidiu que usar um agente da comunidade é escolha e responsabilidade de quem adiciona. O aviso aparece antes de adicionar e em `community/README.md`.
 - **Custo:** publicar exige conta no GitHub e o tempo do dono. Não há notas, perfis nem contagem de downloads.
 
 ## 5. O que deu errado e o que mudou
