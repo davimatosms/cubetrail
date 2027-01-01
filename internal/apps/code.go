@@ -26,7 +26,7 @@ type LoginCode struct {
 }
 
 // githubClientID identifies the registration of CubeTrail on GitHub. It is public.
-const githubClientID = ""
+const githubClientID = "Iv23liMVlBg2U9KTxRqS"
 
 // githubAppName is the name in the address of the registration.
 const githubAppName = "cubetrail"
