@@ -1,5 +1,7 @@
 export const queryKeys = {
   agents: ["agents"],
+  communityAgents: ["community-agents"],
+  sharePreview: (agentId: string) => ["share-preview", agentId],
   threads: ["threads"],
   messages: (threadId: string) => ["messages", threadId],
   permissionRules: ["permission-rules"],

@@ -276,6 +276,15 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Prova com o Claude Sonnet, uma rodada de cada:** o Researcher citou as páginas e disse o que faltava no artigo. O Marketing só usou o que estava no projeto de exemplo. O Data analyst acertou os totais e achou a linha repetida e a quantidade vazia que foram postas no arquivo.
 - **Custo:** o Data analyst lê CSV e texto, mas não abre arquivo do Excel. Ele usa o mesmo azul do Coder, porque as sete cores acabaram.
 
+### D-31 · Comunidade de agentes pelo GitHub, sem servidor
+
+- **Problema:** um agente só passava para outra pessoa por arquivo.
+- **Escolha:** em 01/01/2027 a lista da comunidade virou um arquivo do repositório, `community/agents.json` (V5-36). O app lê a lista. Quem publica abre uma issue já preenchida, e o dono aprova com `go run ./cmd/publish-agent <issue>`.
+- **Por quê:** não há servidor, conta nova nem custo mensal. O autor vem da conta do GitHub que abriu a issue, e não do texto, para ninguém se passar por outra pessoa.
+- **Trava:** um agente com as instruções de um modelo do CubeTrail não é publicado, mesmo com outro nome ou pinguim. A comparação ignora espaços e maiúsculas. Uma mudança pequena passa por ela, e quem barra é a revisão.
+- **Segurança:** quem adiciona lê as instruções e as skills antes, e o agente começa pedindo permissão. Nenhum agente publicado pode movimentar dinheiro sozinho. Essa regra está em `community/README.md` e depende da revisão.
+- **Custo:** publicar exige conta no GitHub e o tempo do dono. Não há notas, perfis nem contagem de downloads.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

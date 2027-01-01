@@ -79,6 +79,8 @@ func (s *Server) registerAgentRoutes() {
 	s.handle("POST /api/agents", s.createAgent)
 	s.handle("POST /api/agents/import", s.importAgent)
 	s.handle("GET /api/agents/{id}/export", s.exportAgent)
+	s.handle("GET /api/agents/{id}/share", s.shareAgent)
+	s.handle("GET /api/community/agents", s.listCommunityAgents)
 	s.handle("GET /api/agents/{id}", s.getAgent)
 	s.handle("PATCH /api/agents/{id}", s.updateAgent)
 	s.handle("PATCH /api/agents/{id}/listing", s.arrangeAgent)

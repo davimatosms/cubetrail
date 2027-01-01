@@ -30,10 +30,10 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 | 401 e 403 | `unauthenticated`, `forbidden_host`, `forbidden_origin`. No celular, também `unpaired`, `wrong_code` e `computer_only` |
 | 502 | `tailscale`: o Tailscale não respondeu, com o motivo em `message` |
 | 404 | `not_found`, `interface_not_built` |
-| 409 | `conflict`, `nothing_to_export`, `file_exists`, `no_project`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete`, `update_unavailable` |
+| 409 | `conflict`, `nothing_to_export`, `file_exists`, `no_project`, `unsaved_work`, `login_in_progress`, `claude_code_unavailable`, `chatgpt_unavailable`, `onboarding_incomplete`, `update_unavailable`, `not_original` |
 | 413 e 415 | `too_large`, `unsupported_media_type` |
 | 500 | `internal`. O detalhe fica só no log |
-| 502 e 503 | `app_unavailable`, `ollama_unavailable` |
+| 502 e 503 | `app_unavailable`, `community_unavailable`, `ollama_unavailable` |
 
 ## Primeiro uso
 
@@ -58,6 +58,8 @@ Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `wo
 | `PATCH /api/agents/{id}/listing` | Organiza a lista: `{pinned, hidden, unread}`, só o que mudou. Um agente oculto continua trabalhando |
 | `POST /api/agents/{id}/duplicate` | Copia instruções, permissões, regras, apps e skills. Memória, conversas e a permissão total não vão |
 | `POST /api/agents/import` | Cria um agente a partir desse arquivo, com as permissões de um agente novo. Skills que a pessoa já tem não mudam |
+| `GET /api/agents/{id}/share` | O que iria para a comunidade: `agent` (o mesmo do arquivo), `has_secret` e `submission`, com `url` do GitHub e, se não couber nela, `text` para colar. Não envia nada |
+| `GET /api/community/agents` | Agentes aprovados, lidos de `community/agents.json` no GitHub: o arquivo do agente, `id` e `author`. Os que esta versão não entende ficam de fora |
 | `PATCH /api/agents/{id}` | Edita |
 | `DELETE /api/agents/{id}` | Apaga o agente e suas conversas. Ver "Trabalho não salvo" |
 | `GET /api/agents/{id}/soul` e `PUT /api/agents/{id}/soul` | Instruções, em `{content}` |

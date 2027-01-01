@@ -9,51 +9,18 @@ import (
 	"slices"
 	"time"
 
+	"github.com/davimatosms/cubetrail/internal/community"
 	"github.com/davimatosms/cubetrail/internal/domain"
 	"github.com/davimatosms/cubetrail/internal/memory"
 	"github.com/davimatosms/cubetrail/internal/skills"
 )
 
-const agentFileVersion = 1
-
-// agentFile is an agent that the user takes to another computer. Memory, permissions, apps and
-// model stay out, because they belong to who uses the agent.
-type agentFile struct {
-	Version      int              `json:"cubetrail_agent"`
-	Name         string           `json:"name"`
-	Role         string           `json:"role"`
-	Color        string           `json:"color"`
-	Accessory    string           `json:"accessory"`
-	MaxSteps     int              `json:"max_steps"`
-	Instructions string           `json:"instructions"`
-	Skills       []agentFileSkill `json:"skills"`
-}
-
-type agentFileSkill struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Steps       string `json:"steps"`
-}
-
 func (s *Server) exportAgent(w http.ResponseWriter, r *http.Request) error {
-	agent, err := s.store.Agent(r.Context(), r.PathValue("id"))
+	file, slug, err := s.buildAgentFile(r.Context(), r.PathValue("id"))
 	if err != nil {
 		return err
 	}
-	instructions, err := s.identities.Read(agent.Slug, memory.SoulFile)
-	if err != nil {
-		return err
-	}
-	usable, err := s.skills.For(r.Context(), agent.ID, "") // The ones of a project stay with the project.
-	if err != nil {
-		return err
-	}
-	content, err := json.MarshalIndent(agentFile{
-		Version: agentFileVersion, Name: agent.Name, Role: agent.Role, Color: agent.Color, Accessory: agent.Accessory, MaxSteps: agent.MaxSteps, Instructions: instructions,
-		Skills: mapSlice(usable, func(skill skills.Skill) agentFileSkill {
-			return agentFileSkill{skill.Name, skill.Description, skill.Steps}
-		}),
-	}, "", "  ")
+	content, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
 		return fmt.Errorf("export agent: %w", err)
 	}
@@ -61,19 +28,40 @@ func (s *Server) exportAgent(w http.ResponseWriter, r *http.Request) error {
 		return badRequest("the skills of this agent are too large for one file. Turn some of them off for it")
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", agent.Slug+".cubetrail.json"))
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", slug+".cubetrail.json"))
 	_, err = w.Write(content)
 	return err
+}
+
+func (s *Server) buildAgentFile(ctx context.Context, id string) (file community.File, slug string, err error) {
+	agent, err := s.store.Agent(ctx, id)
+	if err != nil {
+		return file, "", err
+	}
+	instructions, err := s.identities.Read(agent.Slug, memory.SoulFile)
+	if err != nil {
+		return file, "", err
+	}
+	usable, err := s.skills.For(ctx, agent.ID, "") // The ones of a project stay with the project.
+	if err != nil {
+		return file, "", err
+	}
+	return community.NewFile(community.File{
+		Name: agent.Name, Role: agent.Role, Color: agent.Color, Accessory: agent.Accessory, MaxSteps: agent.MaxSteps, Instructions: instructions,
+		Skills: mapSlice(usable, func(skill skills.Skill) community.Skill {
+			return community.Skill{Name: skill.Name, Description: skill.Description, Steps: skill.Steps}
+		}),
+	}), agent.Slug, nil
 }
 
 // importAgent creates the agent with the permissions of any new one. A skill that the user
 // already has is kept as it is.
 func (s *Server) importAgent(w http.ResponseWriter, r *http.Request) error {
-	var file agentFile
+	var file community.File
 	if err := readJSON(w, r, &file); err != nil {
 		return err
 	}
-	if file.Version != agentFileVersion {
+	if !file.IsReadable() {
 		return badRequest("this is not an agent file that this version of CubeTrail can read")
 	}
 	team, err := s.store.Agents(r.Context())

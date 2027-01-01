@@ -17,6 +17,7 @@ import (
 	"github.com/davimatosms/cubetrail/internal/browser"
 	"github.com/davimatosms/cubetrail/internal/chatgpt"
 	"github.com/davimatosms/cubetrail/internal/claudecode"
+	"github.com/davimatosms/cubetrail/internal/community"
 	"github.com/davimatosms/cubetrail/internal/desktop"
 	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/hooks"
@@ -92,6 +93,8 @@ type Server struct {
 
 	commands map[string]commandHandler
 
+	communityList string // The address of the shared agents. A test uses its own.
+
 	offersPhones   bool
 	phones         phoneAccess
 	relay          phoneRelay
@@ -128,6 +131,8 @@ func NewServer(options Options) *Server {
 		offersPhones: options.Phones,
 		phones:       phoneAccess{network: tailscale.Client{}, port: options.PhonePort},
 		relay:        phoneRelay{vault: secrets.NewVault("CubeTrail")},
+
+		communityList: community.ListAddress,
 	}
 	server.commands = map[string]commandHandler{
 		"user.message":      server.sendUserMessage,

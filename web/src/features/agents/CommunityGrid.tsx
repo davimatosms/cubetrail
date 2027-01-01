@@ -1,20 +1,47 @@
 import { useState } from "react";
-import { useCommunityAgents, type CommunityAgent } from "../../api/community";
+import { useImportAgent } from "../../api/agentFiles";
+import { useCommunityAgents, type CommunityAgent, type SharedAgent } from "../../api/community";
+import type { Agent } from "../../domain/agent";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { FileText } from "./ImportAgent";
 
-export function CommunityGrid() {
+export function CommunityGrid({ onAdded }: { onAdded: (agent: Agent) => void }) {
   const agents = useCommunityAgents();
+  const importAgent = useImportAgent();
   const [chosen, setChosen] = useState<CommunityAgent>();
 
-  if (agents.error) return <ErrorNotice error={agents.error} />;
+  function close() {
+    importAgent.reset();
+    setChosen(undefined);
+  }
+
+  function add(agent: CommunityAgent) {
+    // O servidor recusa campos que não são do arquivo de um agente.
+    const file: SharedAgent & Partial<CommunityAgent> = { ...agent };
+    delete file.id;
+    delete file.author;
+    importAgent.mutate(file, { onSuccess: onAdded });
+  }
+
+  if (agents.error) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <ErrorNotice error={agents.error} />
+        <Button variant="secondary" disabled={agents.isFetching} onClick={() => void agents.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (!agents.data) return <p role="status" className="text-ink-muted">Loading the community…</p>;
+  if (agents.data.length === 0) return <p className="text-ink-muted">No agents yet. Share one of yours from its settings.</p>;
   return (
     <>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
-        {agents.data?.map((agent) => (
+        {agents.data.map((agent) => (
           <li key={agent.id} className="flex flex-col rounded-card border border-line bg-card p-5">
             <div className="flex items-center gap-4">
               <AgentAvatar agent={agent} size={72} />
@@ -31,7 +58,7 @@ export function CommunityGrid() {
         ))}
       </ul>
       {chosen && (
-        <ConfirmDialog title={`Add ${chosen.name} to your team?`} confirmLabel="Add to team" isDanger={false} isWorking={false} onConfirm={() => setChosen(undefined)} onClose={() => setChosen(undefined)}>
+        <ConfirmDialog title={`Add ${chosen.name} to your team?`} confirmLabel="Add to team" isDanger={false} isWorking={importAgent.isPending} error={importAgent.error} onConfirm={() => add(chosen)} onClose={close}>
           <AgentSummary agent={chosen} detail={`by ${chosen.author}`} />
           <p className="mt-4">It will follow the text below. You can change it later. It starts by asking before it changes files or runs commands.</p>
           <AgentTexts agent={chosen} />
@@ -41,7 +68,7 @@ export function CommunityGrid() {
   );
 }
 
-export function AgentSummary({ agent, detail }: { agent: Pick<CommunityAgent, "name" | "role" | "color" | "accessory">; detail: string }) {
+export function AgentSummary({ agent, detail }: { agent: SharedAgent; detail: string }) {
   return (
     <div className="flex items-center gap-4">
       <AgentAvatar agent={agent} size={72} />
@@ -53,7 +80,7 @@ export function AgentSummary({ agent, detail }: { agent: Pick<CommunityAgent, "n
   );
 }
 
-export function AgentTexts({ agent }: { agent: Pick<CommunityAgent, "instructions" | "skills"> }) {
+export function AgentTexts({ agent }: { agent: SharedAgent }) {
   return (
     <>
       <FileText title="Instructions" text={agent.instructions || "None"} />

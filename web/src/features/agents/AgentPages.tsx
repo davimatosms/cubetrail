@@ -49,7 +49,7 @@ export function NewAgentPage() {
             );
           })}
         </div>
-        {isCommunity ? <CommunityGrid /> : <TemplateGrid templates={templates.data} onSelect={setTemplate} />}
+        {isCommunity ? <CommunityGrid onAdded={(agent) => void navigate(buildAgentPath(agent.id))} /> : <TemplateGrid templates={templates.data} onSelect={setTemplate} />}
       </main>
     );
   }
@@ -125,7 +125,7 @@ function EditAgent({ agent }: { agent: Agent }) {
           </>
         }
       />
-      {isSharing && <ShareAgentDialog agent={{ ...agent, instructions: soul.data, skills: skills.data.filter(({ agent_ids }) => agent_ids.includes(agent.id)) }} onClose={() => setIsSharing(false)} />}
+      {isSharing && <ShareAgentDialog agent={agent} onClose={() => setIsSharing(false)} />}
       {isDeleting && <DeleteAgentDialog agent={agent} onClose={() => setIsDeleting(false)} />}
     </>
   );

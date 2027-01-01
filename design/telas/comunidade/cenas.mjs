@@ -19,8 +19,11 @@ const agents = [
 ];
 const comunidade = { "/community/agents": { agents } }, abre = ["clica", "Community", "main"];
 
+const ajustes = { "/agents/architect/soul": { content: "" }, "/agents/architect/memory": { content: "" }, "/connections": { connections: [] } };
+
 export const CENAS = [
   ["community-1-browse", "/new-agent", comunidade, [abre]],
   ["community-2-add", "/new-agent", comunidade, [abre, ["clica", "Add Tradebot"]]],
-  ["community-3-share", "/agents/architect/edit", { "/agents/architect/soul": { content: "You plan the solution and split the work.\n\n- Read the code before you decide.\n- Show the options and say which one you prefer, and why.\n- Hand each part to the right agent." }, "/agents/architect/memory": { content: "" }, "/connections": { connections: [] } }, [["clica", "Share to community"]]],
+  ["community-3-share", "/agents/architect/edit", { ...ajustes, "/agents/architect/share": { agent: { ...agents[0] }, has_secret: false, submission: { url: "" } } }, [["clica", "Share to community"], ["espera", 900]]],
+  ["community-4-empty", "/new-agent", { "/community/agents": { agents: [] } }, [abre]],
 ];

@@ -138,3 +138,35 @@ it("desliga a permissão total sem perguntar", async () => {
   expect(fullAccess).not.toBeChecked();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+const TRADEBOT = { cubetrail_agent: 1, name: "Tradebot", role: "Studies the market", color: "teal", accessory: "visor", max_steps: 8, instructions: "Never place orders.", skills: [] };
+
+it("mostra as instruções antes de trazer um agente da comunidade", async () => {
+  const server = new FakeServer().on("GET /api/community/agents", { agents: [{ ...TRADEBOT, id: "ana-tradebot", author: "ana" }] }).on("POST /api/agents/import", buildAgent("tradebot", "Tradebot"));
+  const user = renderApp(server, "/new-agent");
+
+  await user.click(await screen.findByRole("button", { name: "Community" }));
+  await user.click(await screen.findByRole("button", { name: "Add Tradebot to team" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByText("Never place orders.")).toBeInTheDocument();
+  expect(dialog.getByText("by ana")).toBeInTheDocument();
+  expect(server.requests).toEqual([]);
+  await user.click(dialog.getByRole("button", { name: "Add to team" }));
+  await waitFor(() => expect(server.requests).toEqual([{ route: "POST /api/agents/import", body: TRADEBOT }]));
+});
+
+it("avisa de uma possível chave e só abre o GitHub depois da confirmação", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const server = new FakeServer()
+    .on("GET /api/agents/coder/share", { agent: TRADEBOT, has_secret: true, submission: { url: "https://github.com/x" } })
+    .on("GET /api/agents/coder/soul", { content: "" })
+    .on("GET /api/agents/coder/memory", { content: "" });
+  const user = renderApp(server, "/agents/coder/edit");
+
+  await user.click(await screen.findByRole("button", { name: "Share to community" }));
+  expect(await screen.findByText(/looks like a password/)).toBeInTheDocument();
+  expect(open).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Continue on GitHub" }));
+  await waitFor(() => expect(open).toHaveBeenCalledWith("https://github.com/x", "_blank", "noopener"));
+  open.mockRestore();
+});
