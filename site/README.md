@@ -28,7 +28,22 @@ A versão e o tamanho do instalador aparecem em dois lugares de `index.html`. At
 
 ## Aplicativo para baixar
 
-O botão de download aponta para `public/download/CubeTrail.dmg`, que não vai para o Git. Gere-o em um Mac, antes do build do site:
+O instalador fica em dois lugares, e os dois precisam ser o mesmo arquivo:
+
+- **Última versão no GitHub:** é o que os botões do site e os READMEs baixam. O GitHub conta cada download, sem coletar nada no site.
+- **`public/download/CubeTrail.dmg`:** é de onde o app instalado se atualiza. Por isso as atualizações não entram na contagem. O arquivo não vai para o Git.
+
+Crie a versão no GitHub **antes** de publicar o site. Sem isso, os botões entregam a versão anterior.
+
+Para ver os downloads de cada versão:
+
+```bash
+gh api repos/davimatosms/cubetrail/releases --jq '.[] | "\(.tag_name) \([.assets[].download_count] | add)"'
+```
+
+Um download não prova que a pessoa instalou, e a mesma pessoa pode baixar mais de uma vez.
+
+Gere o instalador em um Mac, antes do build do site:
 
 ```bash
 ../desktop/macos/build.sh 0.1.0

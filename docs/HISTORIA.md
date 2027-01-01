@@ -286,6 +286,14 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Responsabilidade:** o dono decidiu que usar um agente da comunidade é escolha e responsabilidade de quem adiciona. O aviso aparece antes de adicionar e em `community/README.md`.
 - **Custo:** publicar exige conta no GitHub e o tempo do dono. Não há notas, perfis nem contagem de downloads.
 
+### D-32 · Contar downloads pelo GitHub, sem medir o uso do app
+
+- **Problema:** em 01/01/2027 o site foi compartilhado em um grupo, e não havia como saber se alguém baixou.
+- **Escolha:** os botões do site e os READMEs passam a baixar da última versão no GitHub, que conta os downloads (V5-37). O app continua se atualizando pelo site, para as atualizações não entrarem na conta.
+- **Por quê:** não custa nada, não muda o app e não coleta dados de quem visita.
+- **O que ficou de fora:** o app não avisa que foi instalado nem aberto. O README promete que não há servidor nosso.
+- **Custo:** cada versão precisa ser criada também no GitHub, antes do site. A contagem começa do zero.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

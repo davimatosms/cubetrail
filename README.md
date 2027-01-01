@@ -9,7 +9,7 @@
 <p align="center"><b>An AI team that works on your project, from one conversation.</b><br>Free, open source, and running on your computer.</p>
 
 <p align="center">
-  <a href="https://cubetrail.vercel.app/download/CubeTrail.dmg">Download for Mac</a> ·
+  <a href="https://github.com/davimatosms/cubetrail/releases/latest/download/CubeTrail.dmg">Download for Mac</a> ·
   <a href="ARCHITECTURE.md">How it works</a> ·
   <a href="docs/HISTORIA.md">Decisions</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -46,7 +46,7 @@
 
 ## Install
 
-1. [Download CubeTrail.dmg](https://cubetrail.vercel.app/download/CubeTrail.dmg) and drag the penguin to Applications.
+1. [Download CubeTrail.dmg](https://github.com/davimatosms/cubetrail/releases/latest/download/CubeTrail.dmg) and drag the penguin to Applications.
 2. Open CubeTrail and choose **Done** in the warning.
 3. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
 

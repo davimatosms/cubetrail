@@ -9,7 +9,7 @@
 <p align="center"><b>Uma equipe de IA que trabalha no seu projeto, em uma conversa.</b><br>Gratuito, de código aberto e no seu computador.</p>
 
 <p align="center">
-  <a href="https://cubetrail.vercel.app/download/CubeTrail.dmg">Baixar para Mac</a> ·
+  <a href="https://github.com/davimatosms/cubetrail/releases/latest/download/CubeTrail.dmg">Baixar para Mac</a> ·
   <a href="ARCHITECTURE.md">Como funciona</a> ·
   <a href="docs/HISTORIA.md">Decisões</a> ·
   <a href="CONTRIBUTING.md">Contribuir</a> ·
@@ -46,7 +46,7 @@
 
 ## Instalar
 
-1. [Baixe o CubeTrail.dmg](https://cubetrail.vercel.app/download/CubeTrail.dmg) e arraste o pinguim para Aplicativos.
+1. [Baixe o CubeTrail.dmg](https://github.com/davimatosms/cubetrail/releases/latest/download/CubeTrail.dmg) e arraste o pinguim para Aplicativos.
 2. Abra o CubeTrail e escolha **OK** no aviso.
 3. Vá em **Ajustes do Sistema > Privacidade e Segurança** e escolha **Abrir Mesmo Assim**.
 

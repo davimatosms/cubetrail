@@ -38,7 +38,7 @@ test("os títulos seguem a ordem", () => {
 });
 
 test("o botão de baixar leva ao instalador do Mac", () => {
-  const downloads = tags("a").filter((tag) => /\bdownload\b/.test(tag));
-  assert.ok(downloads.length > 0);
-  for (const tag of downloads) assert.equal(attribute(tag, "href"), "./download/CubeTrail.dmg");
+  const downloads = tags("a").filter((tag) => /\sdownload[\s>]/.test(tag)); // main.ts abre o guia de instalação por este atributo.
+  assert.equal(downloads.length, 3);
+  for (const tag of downloads) assert.equal(attribute(tag, "href"), "https://github.com/davimatosms/cubetrail/releases/latest/download/CubeTrail.dmg");
 });
