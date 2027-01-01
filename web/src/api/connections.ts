@@ -6,6 +6,10 @@ import { queryKeys } from "./queryKeys";
 export interface AppLoginStatus {
   in_progress: boolean;
   error?: string;
+  /** App que está sendo conectado. */
+  name?: string;
+  /** O código que a pessoa cola no site do app. */
+  code?: { text: string; url: string };
   /** App conectado pelo último login que deu certo. */
   connection_id?: string;
 }

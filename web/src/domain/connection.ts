@@ -17,8 +17,8 @@ export interface Connection {
   agent_ids: string[];
 }
 
-/** Como o app aceita ser conectado. */
-export type AppAccess = "login" | "own_client" | "token" | "none";
+/** Como o app aceita ser conectado. Em "code", a pessoa cola no site do app um código mostrado aqui. */
+export type AppAccess = "login" | "code" | "own_client" | "token" | "none";
 
 /** App conhecido, cujo servidor MCP é mantido por quem faz o app. */
 export interface CatalogApp {
@@ -26,5 +26,7 @@ export interface CatalogApp {
   url: string;
   access: AppAccess[];
   note?: string;
+  /** O preparo que a pessoa faz no app antes de conectar. */
+  steps?: string[];
   docs: string;
 }

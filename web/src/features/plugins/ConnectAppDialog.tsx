@@ -10,6 +10,7 @@ import { TextField } from "../../shared/ui/TextField";
 
 const ACCESS_LABELS: Record<AppAccess, string> = {
   login: "Sign in with the browser",
+  code: "Sign in with a code",
   token: "Access token",
   own_client: "OAuth client I created",
   none: "No sign-in",
@@ -74,6 +75,18 @@ export function ConnectAppDialog({ app, onConnected, onClose }: ConnectAppDialog
             <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} error={errorOf("name")} autoFocus />
             <TextField label="MCP address" type="url" placeholder="https://" value={url} onChange={(event) => setUrl(event.target.value)} error={errorOf("url")} />
           </>
+        )}
+        {app?.steps && (
+          <ol className="flex flex-col gap-3">
+            {app.steps.map((step, index) => (
+              <li key={step} className="flex gap-3">
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-control text-detail font-semibold">
+                  {index + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
         )}
         {accessOptions.length > 1 && (
           <label className="flex flex-col gap-2 font-medium">

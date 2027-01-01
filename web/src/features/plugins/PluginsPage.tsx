@@ -1,8 +1,8 @@
-import { Laptop, Plus, Search } from "lucide-react";
-import { useRef, useState } from "react";
-import { useAppCatalog, useAppLogin, useCancelAppLogin, useConnections } from "../../api/connections";
+import { Laptop, Plus, Search, type LucideIcon } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { useAppCatalog, useAppLogin, useCancelAppLogin, useConnections, useStartAppLogin } from "../../api/connections";
 import { useAgents } from "../../api/conversations";
-import type { CatalogApp, Connection } from "../../domain/connection";
+import type { AppAccess, CatalogApp, Connection } from "../../domain/connection";
 import { APP_ARTWORK } from "../../shared/apps/appArtwork";
 import { AppIcon } from "../../shared/apps/AppIcon";
 import { EmptyScene } from "../../shared/feedback/EmptyScene";
@@ -10,12 +10,18 @@ import { ErrorNotice } from "../../shared/feedback/Notice";
 import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
 import { Button } from "../../shared/ui/Button";
 import { Page } from "../../shared/ui/Page";
+import { CodeLoginDialog } from "./CodeLoginDialog";
 import { ConnectAppDialog } from "./ConnectAppDialog";
 import { LocalAppDialog } from "./LocalAppDialog";
 import { ManageConnectionDialog } from "./ManageConnectionDialog";
 import { PluginTabs } from "./PluginTabs";
 
+const APP_GRID = "grid gap-4 md:grid-cols-2 xl:grid-cols-3";
+/** Estes acessos não pedem nada além de entrar na conta. */
+const ONE_CLICK: AppAccess[] = ["login", "code"];
+
 export function PluginsPage() {
+  const startLogin = useStartAppLogin();
   const connections = useConnections();
   const catalog = useAppCatalog();
   const login = useAppLogin();
@@ -38,6 +44,14 @@ export function PluginsPage() {
   const available = (catalog.data ?? []).filter(({ name, url }) => matches(name) && !connected.some((connection) => connection.url === url));
   const loadError = connections.error ?? catalog.error;
 
+  const isOneClick = ({ access }: CatalogApp) => access.some((way) => ONE_CLICK.includes(way));
+  const readyApps = available.filter(isOneClick);
+  const setupApps = available.filter((app) => !isOneClick(app));
+
+  function connect({ name, url }: CatalogApp) {
+    startLogin.mutate({ name, url, trusts_read_only: false, client_id: "", client_secret: "" });
+  }
+
   function closeManager() {
     setManagingId(null);
     setIsFollowingLogin(false);
@@ -57,7 +71,7 @@ export function PluginsPage() {
       <PluginTabs />
       <div className="flex flex-col gap-8">
         {loadError && <ErrorNotice error={loadError} />}
-        {login.data?.in_progress && (
+        {login.data?.in_progress && !login.data.code && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-card px-4 py-3">
             Finish sign-in in your browser.
             <Button variant="secondary" onClick={() => cancelLogin.mutate()}>
@@ -65,6 +79,7 @@ export function PluginsPage() {
             </Button>
           </div>
         )}
+        {startLogin.error && <ErrorNotice error={startLogin.error} />}
         {loginResult?.error && (
           <ErrorNotice error={new Error(loginResult.error)}>
             <Button variant="secondary" onClick={() => setIsFollowingLogin(false)}>
@@ -108,56 +123,48 @@ export function PluginsPage() {
             </ul>
           </section>
         )}
-        <section aria-label="Available">
-          <h2 ref={availableRef} tabIndex={-1} className="mb-4 text-title font-semibold outline-none">
-            Available
-          </h2>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {available.map((app) => (
-              <li key={app.name} className="flex flex-col gap-4 rounded-card border border-line bg-card p-4.5">
-                <div className="flex items-center gap-3.5">
-                  <AppIcon name={app.name} />
-                  <div>
-                    <h3 className="font-medium">{app.name}</h3>
-                    <p className="text-detail text-ink-muted">{APP_ARTWORK[app.name]?.description}</p>
-                  </div>
-                </div>
-                <Button aria-label={`Connect ${app.name}`} className="mt-auto self-end" onClick={() => setConnecting(app)}>
-                  Connect
+        {readyApps.length > 0 && (
+          <section aria-label="Connect in one click">
+            <h2 ref={availableRef} tabIndex={-1} className="text-title font-semibold outline-none">
+              Connect in one click
+            </h2>
+            <p className="mt-1 mb-4 text-ink-muted">Sign in with your browser and come back. Nothing to set up.</p>
+            <ul className={APP_GRID}>
+              {readyApps.map((app) => (
+                <AppCard key={app.name} icon={<AppIcon name={app.name} />} name={app.name} description={APP_ARTWORK[app.name]?.description}>
+                  <Button aria-label={`Connect ${app.name}`} disabled={startLogin.isPending || login.data?.in_progress} onClick={() => connect(app)}>
+                    Connect
+                  </Button>
+                </AppCard>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section aria-label="Needs some setup">
+          <h2 className="text-title font-semibold">Needs some setup</h2>
+          <p className="mt-1 mb-4 text-ink-muted">These apps ask you to prepare something first. We show you each step.</p>
+          <ul className={APP_GRID}>
+            {setupApps.map((app) => (
+              <AppCard key={app.name} icon={<AppIcon name={app.name} />} name={app.name} description={APP_ARTWORK[app.name]?.description}>
+                <Button variant="secondary" aria-label={`See the steps for ${app.name}`} onClick={() => setConnecting(app)}>
+                  See steps
                 </Button>
-              </li>
+              </AppCard>
             ))}
-            <li className="flex flex-col gap-4 rounded-card border border-line bg-card p-4.5">
-              <div className="flex items-center gap-3.5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-field bg-control">
-                  <Plus aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-medium">Another app</h3>
-                  <p className="text-detail text-ink-muted">Use your own MCP server</p>
-                </div>
-              </div>
-              <Button variant="secondary" className="mt-auto self-end" onClick={() => setConnecting("other")}>
+            <AppCard icon={<PlainIcon icon={Plus} />} name="Another app" description="Use your own MCP server">
+              <Button variant="secondary" aria-label="Add another app" onClick={() => setConnecting("other")}>
                 Add
               </Button>
-            </li>
-            <li className="flex flex-col gap-4 rounded-card border border-line bg-card p-4.5">
-              <div className="flex items-center gap-3.5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-field bg-control">
-                  <Laptop aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-medium">App on this computer</h3>
-                  <p className="text-detail text-ink-muted">An MCP server started by a command</p>
-                </div>
-              </div>
-              <Button variant="secondary" aria-label="Add an app on this computer" className="mt-auto self-end" onClick={() => setIsAddingLocal(true)}>
+            </AppCard>
+            <AppCard icon={<PlainIcon icon={Laptop} />} name="App on this computer" description="An MCP server started by a command">
+              <Button variant="secondary" aria-label="Add an app on this computer" onClick={() => setIsAddingLocal(true)}>
                 Add
               </Button>
-            </li>
+            </AppCard>
           </ul>
         </section>
       </div>
+      {login.data?.in_progress && login.data.code && <CodeLoginDialog name={login.data.name ?? "the app"} code={login.data.code} onCancel={() => cancelLogin.mutate()} />}
       {connecting && (
         <ConnectAppDialog
           app={connecting === "other" ? undefined : connecting}
@@ -189,6 +196,27 @@ export function PluginsPage() {
         />
       )}
     </Page>
+  );
+}
+
+function AppCard({ icon, name, description, children }: { icon: ReactNode; name: string; description?: string; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3.5 rounded-card border border-line bg-card p-4">
+      {icon}
+      <div className="min-w-0 flex-1">
+        <h3 className="font-medium">{name}</h3>
+        <p className="text-detail text-ink-muted">{description}</p>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+function PlainIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className="grid size-11 shrink-0 place-items-center rounded-field bg-control">
+      <Icon aria-hidden="true" />
+    </span>
   );
 }
 
