@@ -3,6 +3,7 @@ package apps
 // Ways to connect an app of the catalog.
 const (
 	AccessLogin     = "login"      // The browser is enough.
+	AccessCode      = "code"       // The user pastes a code of CubeTrail on the page of the app.
 	AccessOwnClient = "own_client" // The user creates an OAuth client in the app first.
 	AccessToken     = "token"      // The user pastes a token created in the app.
 	AccessNone      = "none"       // The server is on this computer and asks for nothing.
@@ -16,14 +17,37 @@ type CatalogApp struct {
 	Access []string `json:"access"`
 	Note   string   `json:"note,omitempty"`
 	Docs   string   `json:"docs"` // Where the maker publishes the address.
+	// Steps is what the user prepares in the app before connecting.
+	Steps []SetupStep `json:"steps,omitempty"`
+	// ContentURL is where the user chooses what CubeTrail can open, after connecting.
+	ContentURL string `json:"content_url,omitempty"`
 
 	// scopes narrows what the login asks for. Empty asks for what the server suggests.
 	scopes []string
 }
 
+// SetupStep is one thing to do outside CubeTrail. URL is optional.
+type SetupStep struct {
+	Text string `json:"text"`
+	URL  string `json:"url,omitempty"`
+}
+
+var googleSteps = []SetupStep{
+	{Text: "Open the personal setup of Google Cloud and follow it with the account you want to connect.", URL: "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&clientType=desktop&isAgent=true"},
+	{Text: "Copy the Client ID and the Client secret it gives you, and paste them below."},
+}
+
+var slackSteps = []SetupStep{
+	{Text: "Create an app in your Slack workspace. An administrator may have to approve it.", URL: "https://api.slack.com/apps?new_app=1"},
+	{Text: "In Agents, turn on Slack Model Context Protocol (MCP) Server."},
+	{Text: "In OAuth & Permissions, add http://127.0.0.1 to Redirect URLs and choose the user scopes.", URL: "https://docs.slack.dev/ai/slack-mcp-server/"},
+	{Text: "In Basic Information, copy the Client ID and the Client Secret, and paste them below."},
+}
+
 const (
+	githubURL   = "https://api.githubcopilot.com/mcp/"
 	googleDocs  = "https://developers.google.com/workspace/guides/configure-mcp-servers"
-	googleNote  = "Google requires a Google Cloud project of your own, with the MCP service enabled and an OAuth client."
+	googleNote  = "Google asks each person to create their own access. You do this once."
 	googleScope = "https://www.googleapis.com/auth/"
 )
 
@@ -32,17 +56,17 @@ const (
 func Catalog() []CatalogApp {
 	return []CatalogApp{
 		{
-			Name: "GitHub", URL: "https://api.githubcopilot.com/mcp/", Access: []string{AccessToken, AccessOwnClient},
-			Note: "Paste a personal access token created on GitHub, with only the permissions your agents need.",
-			Docs: "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp/set-up-the-github-mcp-server",
+			Name: "GitHub", URL: githubURL, Access: []string{AccessCode, AccessToken},
+			ContentURL: "https://github.com/apps/" + githubAppName + "/installations/new",
+			Docs:       "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp/set-up-the-github-mcp-server",
 		},
 		{
-			Name: "Google Calendar", URL: "https://calendarmcp.googleapis.com/mcp/v1", Access: []string{AccessOwnClient}, Note: googleNote, Docs: googleDocs,
+			Name: "Google Calendar", URL: "https://calendarmcp.googleapis.com/mcp/v1", Access: []string{AccessOwnClient}, Note: googleNote, Steps: googleSteps, Docs: googleDocs,
 			scopes: []string{googleScope + "calendar.calendarlist.readonly", googleScope + "calendar.events.freebusy", googleScope + "calendar.events"},
 		},
 		{
 			Name: "Slack", URL: "https://mcp.slack.com/mcp", Access: []string{AccessOwnClient},
-			Note: "Create an internal app in Slack, enable the MCP server in it and register http://127.0.0.1 as a redirect address.",
+			Note: "Slack only accepts apps created inside your own workspace.", Steps: slackSteps,
 			Docs: "https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses",
 		},
 		{Name: "Notion", URL: "https://mcp.notion.com/mcp", Access: []string{AccessLogin}, Docs: "https://developers.notion.com/docs/mcp"},
@@ -51,11 +75,11 @@ func Catalog() []CatalogApp {
 			Docs: "https://support.atlassian.com/trello/docs/connect-trello-to-ai-assistants-with-trello-mcp/",
 		},
 		{
-			Name: "Google Drive", URL: "https://drivemcp.googleapis.com/mcp/v1", Access: []string{AccessOwnClient}, Note: googleNote, Docs: googleDocs,
+			Name: "Google Drive", URL: "https://drivemcp.googleapis.com/mcp/v1", Access: []string{AccessOwnClient}, Note: googleNote, Steps: googleSteps, Docs: googleDocs,
 			scopes: []string{googleScope + "drive.readonly", googleScope + "drive.file"},
 		},
 		{
-			Name: "Gmail", URL: "https://gmailmcp.googleapis.com/mcp/v1", Access: []string{AccessOwnClient}, Note: googleNote, Docs: googleDocs,
+			Name: "Gmail", URL: "https://gmailmcp.googleapis.com/mcp/v1", Access: []string{AccessOwnClient}, Note: googleNote, Steps: googleSteps, Docs: googleDocs,
 			scopes: []string{googleScope + "gmail.readonly", googleScope + "gmail.compose", googleScope + "gmail.modify"},
 		},
 		{

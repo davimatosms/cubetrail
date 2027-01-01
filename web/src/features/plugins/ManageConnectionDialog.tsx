@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useDisconnectApp, useRefreshConnection, useSetConnectionAgents, useStartAppLogin } from "../../api/connections";
+import { useAppCatalog, useDisconnectApp, useRefreshConnection, useSetConnectionAgents, useSetConnectionTrust, useStartAppLogin } from "../../api/connections";
 import { useAgents } from "../../api/conversations";
 import type { Connection } from "../../domain/connection";
 import { ErrorNotice } from "../../shared/feedback/Notice";
 import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
-import { Button } from "../../shared/ui/Button";
+import { Button, BUTTON_LINK } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { Dialog } from "../../shared/ui/Dialog";
 import { Switch } from "../../shared/ui/Switch";
@@ -19,11 +19,13 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
   const { id, name, url, command, tools, agent_ids, trusts_read_only } = connection;
   const { data: agents = [] } = useAgents();
   const setAgents = useSetConnectionAgents(id);
+  const setTrust = useSetConnectionTrust(id);
+  const contentUrl = useAppCatalog().data?.find((app) => app.url === url)?.content_url;
   const refresh = useRefreshConnection(id);
   const login = useStartAppLogin();
   const disconnect = useDisconnectApp(id);
   const [isLeaving, setIsLeaving] = useState(false);
-  const error = setAgents.error ?? refresh.error ?? login.error;
+  const error = setAgents.error ?? setTrust.error ?? refresh.error ?? login.error;
 
   if (isLeaving) {
     return (
@@ -43,6 +45,14 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
   return (
     <Dialog title={name} onClose={onClose}>
       <p className="font-mono text-detail wrap-anywhere text-ink-muted">{command || url}</p>
+      {contentUrl && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-card p-4">
+          <p className="min-w-0 flex-1 text-ink-muted">{name} only opens the repositories you choose there.</p>
+          <a href={contentUrl} target="_blank" rel="noreferrer" className={BUTTON_LINK}>
+            Choose repositories
+          </a>
+        </div>
+      )}
       <section aria-label="Who can use it">
         <h3 className="font-medium">Who can use it</h3>
         <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-card px-4">
@@ -60,6 +70,13 @@ export function ManageConnectionDialog({ connection, onDisconnected, onClose }: 
           ))}
         </ul>
       </section>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">Read without asking for approval</p>
+          <p className="text-detail text-ink-muted">Only for what the app declares as read-only. Any change still asks.</p>
+        </div>
+        <Switch label="Read without asking for approval" isOn={trusts_read_only} disabled={setTrust.isPending} onChange={(isOn) => setTrust.mutate(isOn)} />
+      </div>
       <details>
         <summary className="cursor-pointer rounded-small font-medium">
           {tools.length} {tools.length === 1 ? "tool" : "tools"}

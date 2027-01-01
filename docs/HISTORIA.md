@@ -295,6 +295,15 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **O que ficou de fora:** o app não avisa que foi instalado nem aberto. O README promete que não há servidor nosso.
 - **Custo:** cada versão precisa ser criada também no GitHub, antes do site. A contagem começa do zero.
 
+### D-33 · Conectar o GitHub com um código, sem criar token
+
+- **Problema:** conectar GitHub, Google ou Slack pedia um token ou um registro técnico. O dono apontou que quem é leigo não consegue.
+- **Escolha:** o CubeTrail é registrado uma vez no GitHub, como GitHub App. O app mostra um código, a pessoa o cola no site e autoriza (V5-38). A tela de apps mostra primeiro os que conectam com um clique.
+- **Por quê:** o login direto pelo navegador exige a senha secreta do registro, que não dá para esconder em um programa instalado e de código aberto. O código dispensa essa senha.
+- **GitHub App, e não OAuth App:** a pessoa escolhe os repositórios. O preço é um passo a mais, depois de conectar.
+- **Google:** continua pedindo um acesso próprio, mas agora pela configuração pessoal do Google Cloud, em dois passos. Um registro único do CubeTrail exigiria verificação do Google e, sem ela, para em 100 pessoas.
+- **Slack:** só aceita apps da loja dele ou criados dentro da empresa.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

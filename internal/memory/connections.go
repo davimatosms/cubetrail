@@ -121,6 +121,15 @@ func (s *Store) queryConnections(ctx context.Context, where string, args ...any)
 	return connections, rows.Err()
 }
 
+// SetConnectionTrust decides whether the tools that claim to only read run without approval.
+func (s *Store) SetConnectionTrust(ctx context.Context, id string, trustsReadOnly bool) error {
+	result, err := s.db.ExecContext(ctx, "UPDATE connections SET trusts_read_only = ? WHERE id = ?", trustsReadOnly, id)
+	if err := requireAffectedRow(result, err); err != nil {
+		return fmt.Errorf("save app approval: %w", err)
+	}
+	return nil
+}
+
 // SetConnectionAgents replaces the list of agents that may use an app.
 func (s *Store) SetConnectionAgents(ctx context.Context, connectionID string, agentIDs []string) error {
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {

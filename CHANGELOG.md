@@ -2,6 +2,12 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
+## Next version
+
+- Connect GitHub without creating a token: copy a code, paste it on GitHub and approve. Then choose which repositories it can open.
+- Plugins shows first the apps that connect in one click. Google and Slack show the steps to prepare.
+- In Manage, decide whether an app can be read without asking for approval.
+
 ## 0.1.16 (January 1, 2027)
 
 - Community: in New agent, find agents made by other people and add one to your team after reading what it does. Share yours from its settings. You send it on GitHub, and it appears after a review.

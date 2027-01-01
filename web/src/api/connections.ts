@@ -96,6 +96,14 @@ export function useSetConnectionAgents(id: string) {
   return useConnectionAction((agentIds: string[]) => request<Connection>("PUT", `/connections/${id}/agents`, { agent_ids: agentIds }));
 }
 
+export function useSetConnectionTrust(id: string) {
+  return useConnectionAction((trustsReadOnly: boolean) =>
+    request<Connection>("PUT", `/connections/${id}/trust`, {
+      trusts_read_only: trustsReadOnly,
+    }),
+  );
+}
+
 export function useRefreshConnection(id: string) {
   return useConnectionAction(() => request<Connection>("POST", `/connections/${id}/refresh`));
 }

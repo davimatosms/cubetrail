@@ -4,12 +4,10 @@ import { readFileSync } from "node:fs";
 
 const { apps } = JSON.parse(readFileSync(new URL("../do-app/catalogo.json", import.meta.url)));
 const passos = [
-  "Open Google Cloud and create a project. It is free.",
-  "Turn on Google Calendar and its MCP server in that project.",
-  "Create an OAuth client of the type Desktop app and mark it for use by an AI agent.",
-  "Copy the Client ID and the Client secret, and paste them below.",
+  { text: "Open the personal setup of Google Cloud and follow it with the account you want to connect.", url: "#" },
+  { text: "Copy the Client ID and the Client secret it gives you, and paste them below." },
 ];
-const catalogo = apps.map((app) => (app.name === "GitHub" ? { ...app, access: ["code"] } : app.name === "Google Calendar" ? { ...app, note: "Google asks each person to create their own access. You do this once.", steps: passos } : app));
+const catalogo = apps.map((app) => (app.name === "GitHub" ? { ...app, access: ["code"], content_url: "#" } : app.name === "Google Calendar" ? { ...app, note: "Google asks each person to create their own access. You do this once.", steps: passos } : app));
 const base = { "/connections/catalog": { apps: catalogo }, "/connections": { connections: [] } };
 const github = { ...base, "/connections/login": { in_progress: true, name: "GitHub", code: { text: "WDJB-MJHT", url: "#" } } };
 const ligado = { id: "GitHub", name: "GitHub", url: apps.find(({ name }) => name === "GitHub").url, trusts_read_only: false, agent_ids: ["coder", "reviewer"], tools: [["search_code", "Search code"], ["get_file_contents", "Read a file"], ["list_issues", "List issues"], ["create_pull_request", "Open a pull request"]].map(([name, description], i) => ({ name, description, read_only: i < 3 })) };

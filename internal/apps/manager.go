@@ -39,19 +39,24 @@ type Manager struct {
 	vault       Vault
 	openBrowser func(ctx context.Context, address string) error
 
+	codeServers map[string]codeServer
+	pollUnit    time.Duration // A second, except in tests.
+
 	credentials sync.Mutex // One use of a refresh token at a time, because it changes each time.
 	accesses    map[string]access
 
 	signIn    oauth.Login
 	mu        sync.Mutex
 	lastLogin string // Connection of the last successful sign-in.
+	codeName  string // App that is waiting for the code.
+	code      *LoginCode
 	locals    map[string]*localApp
 	closed    bool
 }
 
 // NewManager does not connect to anything.
 func NewManager(store *memory.Store, vault Vault, openBrowser func(ctx context.Context, address string) error) *Manager {
-	return &Manager{store: store, vault: vault, openBrowser: openBrowser, accesses: map[string]access{}, locals: map[string]*localApp{}}
+	return &Manager{store: store, vault: vault, openBrowser: openBrowser, codeServers: codeServers(), pollUnit: time.Second, accesses: map[string]access{}, locals: map[string]*localApp{}}
 }
 
 // Connect checks that the app answers before saving it. The token is optional.

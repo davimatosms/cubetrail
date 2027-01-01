@@ -163,16 +163,17 @@ Uma aprovação tem `id`, `thread_id`, `agent_id`, `tool_call_id`, `tool_name`, 
 
 | Rota | O que faz |
 |---|---|
-| `GET /api/connections/catalog` | Apps conhecidos, com `url`, `access` (`login`, `own_client`, `token` ou `none`), `note` e `docs` |
+| `GET /api/connections/catalog` | Apps conhecidos, com `url`, `access` (`login`, `code`, `own_client`, `token` ou `none`), `note`, `docs`, `steps` (o preparo antes de conectar, com `text` e `url`) e `content_url` (onde a pessoa escolhe o que o CubeTrail pode abrir) |
 | `GET /api/connections` | Conectados, com `tools` e `agent_ids` |
 | `POST /api/connections` | Conecta com token ou sem login: `{name, url, token, trusts_read_only}` |
 | `POST /api/connections/local` | Conecta um servidor MCP que roda neste computador: `{name, command, variables, trusts_read_only, confirmed}`. O comando roda com o acesso da pessoa, sem isolamento, por isso `confirmed` precisa ser `true`. `variables` tem uma `NOME=valor` por linha e fica no cofre |
 | `POST /api/connections/login` | Conecta pelo navegador: `{name, url, trusts_read_only, client_id, client_secret}` |
-| `GET /api/connections/login` | `in_progress`, `error` e, ao terminar, `connection_id` |
+| `GET /api/connections/login` | `in_progress`, `error` e, ao terminar, `connection_id`. Enquanto a pessoa precisa colar um código no site do app, `name` e `code`, com `text` e `url` |
 | `POST /api/connections/login/cancel` | Desiste do login |
 | `POST /api/connections/{id}/login` | Entra de novo em um app conectado |
 | `POST /api/connections/{id}/refresh` | Lê de novo as ferramentas |
 | `PUT /api/connections/{id}/agents` | Troca a lista de quem pode usar: `{agent_ids}` |
+| `PUT /api/connections/{id}/trust` | Decide se ler dispensa aprovação: `{trusts_read_only}`. Vale a partir do próximo turno |
 | `DELETE /api/connections/{id}` | Desconecta. `revoked` diz se o app confirmou |
 
 Um app recém-conectado não é visto por nenhum agente. Com `trusts_read_only`, as ferramentas que o app declara como somente leitura rodam sem aprovação. As outras sempre pedem.

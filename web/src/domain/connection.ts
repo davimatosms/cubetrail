@@ -27,6 +27,8 @@ export interface CatalogApp {
   access: AppAccess[];
   note?: string;
   /** O preparo que a pessoa faz no app antes de conectar. */
-  steps?: string[];
+  steps?: { text: string; url?: string }[];
+  /** Onde a pessoa escolhe, depois de conectar, o que o CubeTrail pode abrir. */
+  content_url?: string;
   docs: string;
 }

@@ -27,6 +27,10 @@ func TestConnectionRoutes(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 	call(t, server, "PUT", path+"/agents", `{"agent_ids":["ninguem"]}`, 404)
+	if got := call(t, server, "PUT", path+"/trust", `{"trusts_read_only":true}`, 200); got["trusts_read_only"] != true || fmt.Sprint(got["agent_ids"]) != "[coder]" {
+		t.Fatalf("got %v", got)
+	}
+	call(t, server, "PUT", "/api/connections/ninguem/trust", `{"trusts_read_only":true}`, 404)
 	if list := call(t, server, "GET", "/api/connections", "", 200)["connections"].([]any); fmt.Sprint(list[0].(map[string]any)["agent_ids"]) != "[coder]" {
 		t.Fatalf("a refused change was applied: %v", list)
 	}

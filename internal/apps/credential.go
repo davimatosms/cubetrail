@@ -88,11 +88,13 @@ func (m *Manager) token(ctx context.Context, connection domain.Connection) (stri
 	// spent, and the new one would be lost.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), loginTimeLimit)
 	defer cancel()
-	tokens, err := oauth.RequestTokens(ctx, newLoginTransport(connection).client(), saved.endpoint(saved.TokenURL), saved.form(url.Values{
-		"grant_type": {"refresh_token"}, "refresh_token": {saved.RefreshToken}, "resource": {saved.Resource},
-	}))
+	form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {saved.RefreshToken}}
+	if saved.Resource != "" {
+		form.Set("resource", saved.Resource)
+	}
+	tokens, err := oauth.RequestTokens(ctx, newLoginTransport(connection).client(), saved.endpoint(saved.TokenURL), saved.form(form))
 	var refusal *oauth.Error
-	if errors.As(err, &refusal) && refusal.Code == "invalid_grant" {
+	if errors.As(err, &refusal) && (refusal.Code == "invalid_grant" || refusal.Code == "bad_refresh_token") {
 		saved.RefreshToken = ""
 		delete(m.accesses, connection.ID)
 		return "", errors.Join(signedOut(connection), m.save(connection.ID, saved))

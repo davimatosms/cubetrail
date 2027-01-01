@@ -37,6 +37,9 @@ type LoginStatus struct {
 	InProgress   bool   `json:"in_progress"`
 	Error        string `json:"error,omitempty"`
 	ConnectionID string `json:"connection_id,omitempty"` // Set after a successful sign-in.
+	// Name and Code are set while the user has to paste a code on the page of the app.
+	Name string     `json:"name,omitempty"`
+	Code *LoginCode `json:"code,omitempty"`
 }
 
 // StartLogin connects a new app through the browser and returns. The result shows up in LoginStatus.
@@ -124,7 +127,7 @@ func (m *Manager) LoginStatus() LoginStatus {
 	inProgress, failure := m.signIn.Status()
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return LoginStatus{InProgress: inProgress, Error: failure, ConnectionID: m.lastLogin}
+	return LoginStatus{InProgress: inProgress, Error: failure, ConnectionID: m.lastLogin, Name: m.codeName, Code: m.code}
 }
 
 // CancelLogin gives up on a sign-in left open in the browser.
@@ -142,6 +145,9 @@ func (m *Manager) Close() {
 // login returns what to keep in the vault and an access for immediate use. The SDK finds the
 // login server, registers CubeTrail and does the exchange, with PKCE.
 func (m *Manager) login(ctx context.Context, connection domain.Connection, client OAuthClient) (credential, string, error) {
+	if server, found := m.codeServers[connection.URL]; found && client.ID == "" {
+		return m.loginWithCode(ctx, connection, server)
+	}
 	attempt, err := oauth.Start(callbackPath)
 	if err != nil {
 		return credential{}, "", err

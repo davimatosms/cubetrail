@@ -41,6 +41,7 @@ func (s *Server) registerConnectionRoutes() {
 	s.handle("POST /api/connections/local", s.createLocalConnection)
 	s.handle("POST /api/connections/{id}/refresh", s.refreshConnection)
 	s.handle("PUT /api/connections/{id}/agents", s.setConnectionAgents)
+	s.handle("PUT /api/connections/{id}/trust", s.setConnectionTrust)
 	s.handle("DELETE /api/connections/{id}", s.deleteConnection)
 	s.handle("GET /api/connections/catalog", s.listCatalog)
 	s.handle("GET /api/connections/login", s.getConnectionLogin)
@@ -122,6 +123,26 @@ func (s *Server) setConnectionAgents(w http.ResponseWriter, r *http.Request) err
 		return err
 	}
 	if err := s.store.SetConnectionAgents(r.Context(), id, request.AgentIDs); err != nil {
+		return err
+	}
+	connection, err := s.store.Connection(r.Context(), id)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, newConnectionResponse(connection))
+	return nil
+}
+
+// setConnectionTrust decides whether reading needs an approval. It counts from the next turn.
+func (s *Server) setConnectionTrust(w http.ResponseWriter, r *http.Request) error {
+	var request struct {
+		TrustsReadOnly bool `json:"trusts_read_only"`
+	}
+	if err := readJSON(w, r, &request); err != nil {
+		return err
+	}
+	id := r.PathValue("id")
+	if err := s.store.SetConnectionTrust(r.Context(), id, request.TrustsReadOnly); err != nil {
 		return err
 	}
 	connection, err := s.store.Connection(r.Context(), id)

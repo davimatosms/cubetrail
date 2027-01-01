@@ -62,6 +62,10 @@ func RequestTokens(ctx context.Context, client *http.Client, endpoint string, fo
 	}
 	var tokens Tokens
 	if json.Unmarshal(body, &tokens) != nil || tokens.AccessToken == "" {
+		// GitHub refuses with status 200.
+		if code := shortCode(errorCode(body)); code != "" {
+			return Tokens{}, &Error{StatusCode: http.StatusOK, Code: code}
+		}
 		return Tokens{}, fmt.Errorf("the sign-in server did not return the access")
 	}
 	return tokens, nil

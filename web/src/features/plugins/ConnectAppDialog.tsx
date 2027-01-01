@@ -79,11 +79,18 @@ export function ConnectAppDialog({ app, onConnected, onClose }: ConnectAppDialog
         {app?.steps && (
           <ol className="flex flex-col gap-3">
             {app.steps.map((step, index) => (
-              <li key={step} className="flex gap-3">
+              <li key={step.text} className="flex gap-3">
                 <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-control text-detail font-semibold">
                   {index + 1}
                 </span>
-                {step}
+                <span className="min-w-0">
+                  {step.text}{" "}
+                  {step.url && (
+                    <a href={step.url} target="_blank" rel="noreferrer" aria-label={`Open the page of step ${index + 1}`} className="underline underline-offset-2">
+                      Open
+                    </a>
+                  )}
+                </span>
               </li>
             ))}
           </ol>
