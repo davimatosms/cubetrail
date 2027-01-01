@@ -297,7 +297,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - Com permissão total, 2 de 18 rodadas de teste deixaram uma etapa sem fazer. Na V5-01, uma tarefa de 9 etapas saiu completa nas 10 repetições, então a causa não foi encontrada.
 - Com permissão total, navegador, `git push` e agendamento foram provados no programa real, com o Claude Haiku. O push foi para um remoto local, e o agendamento rodou pelo botão. Faltam o push para o GitHub, o disparo pelo relógio e outros modelos.
 - No navegador dos agentes, o app não reconhece o que a página copia de um campo para o título ou para outra parte dela.
-- A interface não foi conferida com a voz do VoiceOver. O teclado foi, e nenhum botão, link ou campo das telas principais está sem nome para ele.
+- O VoiceOver foi conferido só pelo dono, em um Mac, na 0.1.16: conversa, aprovação, configurações, primeiro uso e cartão de atualizar. Ele não relatou problema. Na aprovação, no primeiro uso e no cartão, o teste foi em uma cópia com dados vazios, no Safari, com a atualização simulada.
 
 ## 7. Como manter este documento
 
