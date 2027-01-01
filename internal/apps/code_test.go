@@ -37,6 +37,9 @@ func codeApp(t *testing.T, manager *Manager, answers ...string) *loginApp {
 		if !renews && len(answers) > 0 {
 			code := answers[0]
 			answers = answers[1:]
+			if code == "offline" {
+				panic(http.ErrAbortHandler)
+			}
 			answerJSON(w, 200, map[string]string{"error": code})
 			return
 		}
@@ -51,7 +54,7 @@ func codeApp(t *testing.T, manager *Manager, answers ...string) *loginApp {
 
 func TestLoginWithCodeRenewsAndExpires(t *testing.T) {
 	manager, vault := newManager(t)
-	app := codeApp(t, manager, "authorization_pending", "slow_down", "authorization_pending")
+	app := codeApp(t, manager, "authorization_pending", "slow_down", "offline", "authorization_pending")
 	if err := manager.StartLogin(t.Context(), "App", app.URL+"/mcp", false, OAuthClient{}); err != nil {
 		t.Fatal(err)
 	}
@@ -105,5 +108,21 @@ func TestLoginWithCodeRefusals(t *testing.T) {
 		if status := waitLogin(t, manager); !strings.Contains(status.Error, want) || status.ConnectionID != "" || len(vault) != 0 {
 			t.Errorf("%s: got %+v", code, status)
 		}
+	}
+}
+
+func TestPastedTokenKeepsWorkingWhereACodeIsOffered(t *testing.T) {
+	manager, vault := newManager(t)
+	app := codeApp(t, manager)
+	app.mu.Lock()
+	app.generation = 1
+	app.mu.Unlock()
+	connection, err := manager.Connect(t.Context(), "App", app.URL+"/mcp", "access-1", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager.forgetAccess(connection.ID, "access-1")
+	if _, err := manager.Refresh(t.Context(), connection.ID); err != nil || !strings.Contains(vault[vaultName(connection.ID)], "access-1") {
+		t.Fatalf("got %v", err)
 	}
 }
