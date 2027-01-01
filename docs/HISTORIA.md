@@ -290,7 +290,8 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 
 - **Problema:** em 01/01/2027 o site foi compartilhado em um grupo, e não havia como saber se alguém baixou.
 - **Escolha:** os botões do site e os READMEs passam a baixar da última versão no GitHub, que conta os downloads (V5-37). O app continua se atualizando pelo site, para as atualizações não entrarem na conta.
-- **Por quê:** não custa nada, não muda o app e não coleta dados de quem visita.
+- **Por quê:** não custa nada, não muda o app, e contar downloads não coleta nada no site.
+- **Visitas:** o dono autorizou ligar o Web Analytics da Vercel junto com a 0.1.16. O plano gratuito pausa a coleta acima de 50 mil eventos por mês, sem cobrança.
 - **O que ficou de fora:** o app não avisa que foi instalado nem aberto. O README promete que não há servidor nosso.
 - **Custo:** cada versão precisa ser criada também no GitHub, antes do site. A contagem começa do zero.
 

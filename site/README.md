@@ -1,6 +1,6 @@
 # Site do CubeTrail
 
-Landing page estática, sem framework e sem rastreadores. A página é em inglês. Segue a direção "Cume" de [`design/site/variacoes/`](../design/site/variacoes/).
+Landing page estática e sem framework. O Web Analytics da Vercel conta as visitas, sem cookies de terceiros, e guarda a página, a origem, a localização aproximada e o sistema de quem visita. A página é em inglês. Segue a direção "Cume" de [`design/site/variacoes/`](../design/site/variacoes/).
 
 ```bash
 npm install
