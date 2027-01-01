@@ -70,7 +70,7 @@ export function ImportAgent({ skills, onImported }: ImportAgentProps) {
   );
 }
 
-function FileText({ title, text }: { title: string; text: string }) {
+export function FileText({ title, text }: { title: string; text: string }) {
   return (
     <section className="mt-4">
       <h3 className="text-detail font-semibold text-ink wrap-anywhere">{title}</h3>

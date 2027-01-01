@@ -17,7 +17,9 @@ import { Button } from "../../shared/ui/Button";
 import { ConfirmDialog } from "../../shared/ui/ConfirmDialog";
 import { createBlankDraft, pickAgentFields } from "./agentDraft";
 import { AgentForm } from "./AgentForm";
+import { CommunityGrid } from "./CommunityGrid";
 import { ImportAgent } from "./ImportAgent";
+import { ShareAgentDialog } from "./ShareAgentDialog";
 import { TemplateGrid } from "./TemplateGrid";
 
 export function NewAgentPage() {
@@ -27,6 +29,7 @@ export function NewAgentPage() {
   const skills = useSkills();
   const templates = useAgentTemplates();
   const [template, setTemplate] = useState<AgentTemplate | null>();
+  const [isCommunity, setIsCommunity] = useState(false);
   const error = settings.error ?? connections.error ?? skills.error ?? templates.error;
   if (error) return <LoadFailure error={error} />;
   if (!settings.data || !connections.data || !skills.data || !templates.data) return <Loading />;
@@ -35,8 +38,18 @@ export function NewAgentPage() {
     return (
       <main className="min-w-0 flex-1 overflow-y-auto rounded-panel bg-panel px-12 py-9 max-lg:px-5">
         <h1 className="text-page font-semibold">New agent</h1>
-        <p className="mt-2 mb-7 text-ink-muted">Start from a template or from scratch.</p>
-        <TemplateGrid templates={templates.data} onSelect={setTemplate} />
+        <p className="mt-2 mb-6 text-ink-muted">{isCommunity ? "Agents made by other people and reviewed before they appear here." : "Start from a template or from scratch."}</p>
+        <div role="group" aria-label="Where to start" className="mb-7 flex gap-5 border-b border-line">
+          {["Templates", "Community"].map((label) => {
+            const isCurrent = isCommunity === (label === "Community");
+            return (
+              <button key={label} type="button" aria-pressed={isCurrent} onClick={() => setIsCommunity(label === "Community")} className={`-mb-px border-b-2 pb-2.5 font-medium ${isCurrent ? "border-ink text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        {isCommunity ? <CommunityGrid /> : <TemplateGrid templates={templates.data} onSelect={setTemplate} />}
       </main>
     );
   }
@@ -70,6 +83,7 @@ function EditAgent({ agent }: { agent: Agent }) {
   const connections = useConnections();
   const skills = useSkills();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const error = soul.error ?? memory.error ?? connections.error ?? skills.error;
   if (error) return <LoadFailure error={error} />;
   if (soul.data === undefined || memory.data === undefined || !connections.data || !skills.data) return <Loading />;
@@ -105,9 +119,13 @@ function EditAgent({ agent }: { agent: Agent }) {
             >
               Export to a file
             </a>
+            <Button variant="secondary" onClick={() => setIsSharing(true)}>
+              Share to community
+            </Button>
           </>
         }
       />
+      {isSharing && <ShareAgentDialog agent={{ ...agent, instructions: soul.data, skills: skills.data.filter(({ agent_ids }) => agent_ids.includes(agent.id)) }} onClose={() => setIsSharing(false)} />}
       {isDeleting && <DeleteAgentDialog agent={agent} onClose={() => setIsDeleting(false)} />}
     </>
   );
