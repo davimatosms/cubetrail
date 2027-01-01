@@ -2,7 +2,7 @@
 
 What changed in each version published on [cubetrail.vercel.app](https://cubetrail.vercel.app).
 
-## Next version
+## 0.1.16 (January 1, 2027)
 
 - Community: in New agent, find agents made by other people and add one to your team after reading what it does. Share yours from its settings. You send it on GitHub, and it appears after a review.
 - Three new agents to start from: Researcher, which reads to the end and cites its sources, Marketing, which plans campaigns and writes posts, and Data analyst, which explains the numbers in CSV files. Each one comes with its own penguin and ready requests.
