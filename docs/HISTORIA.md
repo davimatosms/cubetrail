@@ -267,6 +267,15 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Limite de 40.000 caracteres:** é o que um agente lê de um anexo. Cortar em silêncio faria a pessoa achar que tudo foi lido.
 - **Custo:** o pedido não impede um modelo de obedecer ao arquivo. Quem impede são as permissões, então a janela avisa quando o agente tem permissão total.
 
+### D-30 · Três agentes fora do desenvolvimento, e não cinco
+
+- **Problema:** quatro dos cinco modelos eram de desenvolvimento. Quem queria pesquisar, divulgar ou ler dados começava do zero.
+- **Escolha:** em 01/01/2027 entraram Researcher, Marketing e Data analyst (V5-34). Product manager e Writer ficaram de fora.
+- **Por quê:** o Architect já planeja e divide o trabalho. Textos de divulgação são do Marketing, e os do dia a dia, do Personal agent. Dois agentes com a mesma função deixam a pessoa sem saber qual chamar.
+- **O que veio de fora:** os modelos do [OpenBot](https://open.bot/templates) inspiraram o grau de confiança do Researcher e o número principal com a origem no Data analyst. O texto é nosso.
+- **Prova com o Claude Sonnet, uma rodada de cada:** o Researcher citou as páginas e disse o que faltava no artigo. O Marketing só usou o que estava no projeto de exemplo. O Data analyst acertou os totais e achou a linha repetida e a quantidade vazia que foram postas no arquivo.
+- **Custo:** o Data analyst lê CSV e texto, mas não abre arquivo do Excel. Ele usa o mesmo azul do Coder, porque as sete cores acabaram.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

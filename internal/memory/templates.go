@@ -8,9 +8,11 @@ import (
 
 // AgentTemplate is a ready starting point for a new agent. The user can change all of it.
 type AgentTemplate struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Role         string `json:"role"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Role string `json:"role"`
+	// Group is the heading the template appears under.
+	Group        string `json:"group"`
 	Color        string `json:"color"`
 	Accessory    string `json:"accessory"`
 	Instructions string `json:"instructions"`
@@ -18,12 +20,16 @@ type AgentTemplate struct {
 
 // AgentTemplates returns the templates that ship with CubeTrail.
 func AgentTemplates() ([]AgentTemplate, error) {
+	const development, everyday = "Development", "Research and everyday"
 	templates := []AgentTemplate{
-		{ID: "architect", Name: "Architect", Role: "Plans the solution and splits the work", Color: "violet", Accessory: "beret"},
-		{ID: "coder", Name: "Coder", Role: "Writes and changes the code", Color: "blue", Accessory: "headphones"},
-		{ID: "reviewer", Name: "Reviewer", Role: "Looks for mistakes before you approve", Color: "teal", Accessory: "glasses"},
-		{ID: "devops", Name: "DevOps", Role: "Runs tests, builds and releases", Color: "pink", Accessory: "hardhat"},
-		{ID: "personal", Name: "Personal agent", Role: "Helps with your day: notes, plans and questions", Color: "ice", Accessory: "bowtie"},
+		{ID: "architect", Name: "Architect", Role: "Plans the solution and splits the work", Group: development, Color: "violet", Accessory: "beret"},
+		{ID: "coder", Name: "Coder", Role: "Writes and changes the code", Group: development, Color: "blue", Accessory: "headphones"},
+		{ID: "reviewer", Name: "Reviewer", Role: "Looks for mistakes before you approve", Group: development, Color: "teal", Accessory: "glasses"},
+		{ID: "devops", Name: "DevOps", Role: "Runs tests, builds and releases", Group: development, Color: "pink", Accessory: "hardhat"},
+		{ID: "researcher", Name: "Researcher", Role: "Reads, compares and cites sources", Group: everyday, Color: "lime", Accessory: "gradcap"},
+		{ID: "marketing", Name: "Marketing", Role: "Plans campaigns and writes posts", Group: everyday, Color: "red", Accessory: "megaphone"},
+		{ID: "analyst", Name: "Data analyst", Role: "Explains the numbers in your data", Group: everyday, Color: "blue", Accessory: "visor"},
+		{ID: "personal", Name: "Personal agent", Role: "Helps with your day: notes, plans and questions", Group: everyday, Color: "ice", Accessory: "bowtie"},
 	}
 	for i := range templates {
 		content, err := defaultSouls.ReadFile("souls/" + templates[i].ID + ".md")

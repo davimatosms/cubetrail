@@ -31,6 +31,30 @@ const SUGGESTIONS: [RegExp, Suggestion[]][] = [
     ],
   ],
   [
+    /\b(research\w*)\b/i,
+    [
+      { title: "Summarize an article", hint: "Paste a link or attach a PDF", prompt: "Read this to the end and summarize it, with the main points and what is missing: " },
+      { title: "Compare options", hint: "A table with the sources", prompt: "Compare these options in a table, cite the sources and say how sure you are: " },
+      { title: "Research a topic", hint: "Facts, numbers and links", prompt: "Research this topic and bring the main facts, each one with its source: " },
+    ],
+  ],
+  [
+    /\b(marketing|campaigns?)\b/i,
+    [
+      { title: "Write a launch post", hint: "From what this project really does", prompt: "Read this project and write a launch post about it. Where it will be published and who will read it: " },
+      { title: "Plan a campaign", hint: "Audience, message and channels", prompt: "Plan a small campaign, with audience, message, channels and dates. The goal is: " },
+      { title: "Improve a text", hint: "Clearer, without inventing", prompt: "Make this text clearer and more convincing, without adding claims: " },
+    ],
+  ],
+  [
+    /\b(analysts?|analytics|data)\b/i,
+    [
+      { title: "Explain this file", hint: "Attach a CSV", prompt: "Explain the data in the attached file: what it has, what stands out and what is wrong with it." },
+      { title: "Answer with a number", hint: "And how you got to it", prompt: "Answer with the number first, then show how you got to it. My question: " },
+      { title: "Compare two periods", hint: "What changed, and by how much", prompt: "Compare these two periods in my data and show what changed the most: " },
+    ],
+  ],
+  [
     /\b(review\w*|mistakes?|quality)\b/i,
     [
       { title: "Review my changes", hint: "What I changed and did not commit yet", prompt: "Review the changes I have not committed yet. Start with the most serious problems." },

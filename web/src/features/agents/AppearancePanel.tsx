@@ -5,7 +5,7 @@ import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
 import type { AgentDraft } from "./agentDraft";
 
 const COLOR_NAMES: Record<AgentColor, string> = { lime: "Lime", violet: "Violet", blue: "Blue", teal: "Teal", pink: "Pink", red: "Red", ice: "Ice" };
-const ACCESSORY_NAMES: Record<AgentAccessory, string> = { gradcap: "Graduation cap", beret: "Beret", headphones: "Headphones", glasses: "Glasses", hardhat: "Hard hat", bowtie: "Bow tie", none: "None" };
+const ACCESSORY_NAMES: Record<AgentAccessory, string> = { gradcap: "Graduation cap", beret: "Beret", headphones: "Headphones", glasses: "Glasses", hardhat: "Hard hat", megaphone: "Megaphone", visor: "Visor", bowtie: "Bow tie", none: "None" };
 
 interface AppearancePanelProps {
   draft: AgentDraft;

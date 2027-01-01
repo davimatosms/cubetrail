@@ -44,6 +44,21 @@ export function MascotAccessory({ accessory }: { accessory: AgentAccessory }) {
           <circle cx="512" cy="838" r="42" fill="#8B7BFF" />
         </>
       );
+    case "megaphone":
+      return (
+        <>
+          <path d="M604 800L860 620V960L604 880Z" fill="#FFF4E2" />
+          <path d="M860 606V974" stroke="#FFC64A" strokeWidth="44" strokeLinecap="round" />
+          <rect x="556" y="784" width="76" height="112" rx="26" fill="#FFC64A" />
+        </>
+      );
+    case "visor":
+      return (
+        <>
+          <rect x="200" y="204" width="624" height="84" rx="42" fill="#1F9D68" />
+          <path d="M196 288H828C800 372 660 384 512 384C364 384 224 372 196 288Z" fill="#3DDC97" fillOpacity="0.9" />
+        </>
+      );
     case "hardhat":
       return (
         <>

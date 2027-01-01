@@ -9,12 +9,15 @@ import (
 
 func TestAgentTemplatesAreReadyToUse(t *testing.T) {
 	templates, err := AgentTemplates()
-	if err != nil || len(templates) != 5 {
+	if err != nil || len(templates) != 8 {
 		t.Fatalf("got %d templates, %v", len(templates), err)
 	}
 	for _, template := range templates {
-		if template.Instructions == "" || template.Role == "" {
+		if template.Instructions == "" || template.Role == "" || template.Group == "" {
 			t.Errorf("%s is incomplete", template.ID)
+		}
+		if _, err := domain.NewAgent(domain.Agent{Name: template.Name, Role: template.Role, Color: template.Color, Accessory: template.Accessory}, time.Now()); err != nil {
+			t.Errorf("%s can't become an agent: %v", template.ID, err)
 		}
 	}
 }

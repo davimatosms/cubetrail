@@ -18,6 +18,8 @@ const BUILDERS: Record<AgentAccessory, () => THREE.Group> = {
   hardhat: createHardhat,
   gradcap: createGradcap,
   bowtie: createBowtie,
+  megaphone: createMegaphone,
+  visor: createVisor,
 };
 
 function createBeret() {
@@ -104,6 +106,35 @@ function createBowtie() {
     );
   bowtie.add(mesh(SPHERE, paint("#8a75ff"), [x, y, z + 0.05], [0, 0, 0], [0.085, 0.1, 0.08]));
   return bowtie;
+}
+
+function createMegaphone() {
+  const shell = paint("#fff4e2", { roughness: 0.3, clearcoat: 0.8, side: THREE.DoubleSide });
+  const trim = paint("#ffc22e", { roughness: 0.3, clearcoat: 0.8 });
+  const megaphone = new THREE.Group();
+  megaphone.add(
+    mesh(new THREE.CylinderGeometry(0.4, 0.13, 0.62, 56, 1, true), shell, [0, 0.3, 0]),
+    mesh(new THREE.TorusGeometry(0.4, 0.045, 18, 60), trim, [0, 0.61, 0], [PI / 2, 0, 0]),
+    mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 40), trim, [0, -0.08, 0]),
+    mesh(capsule(0.05, 0.2), paint("#2b2d3d"), [0, 0.05, 0.22]),
+  );
+  megaphone.position.set(0.3, 0.02, 1.2);
+  megaphone.rotation.set(0.5, 0, -1.05);
+  megaphone.scale.setScalar(0.82);
+  return megaphone;
+}
+
+function createVisor() {
+  const band = paint("#1f9d68", { roughness: 0.5 });
+  const shade = paint("#3ddc97", { roughness: 0.2, clearcoat: 1, emissive: "#1c8f5c", emissiveIntensity: 0.5, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+  const visor = new THREE.Group();
+  visor.add(
+    mesh(new THREE.TorusGeometry(0.8, 0.07, 20, 80), band, [0, 0, 0], [PI / 2, 0, 0], [1, 1, 1.6]),
+    mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.05, 72, 1, false, -PI / 2.6, PI / 1.3), shade, [0, -0.05, 0.06], [0.22, 0, 0], [0.76, 1, 0.98]),
+  );
+  visor.position.set(0, 1.04, 0);
+  visor.rotation.x = -0.04;
+  return visor;
 }
 
 export function createScarf(color: string): THREE.Group {

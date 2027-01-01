@@ -4,6 +4,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 
 ## Next version
 
+- Three new agents to start from: Researcher, which reads to the end and cites its sources, Marketing, which plans campaigns and writes posts, and Data analyst, which explains the numbers in CSV files. Each one comes with its own penguin and ready requests.
 - Fixed: the card of a task passed to another agent stayed on "Sent" when the colleague answered by mentioning who asked.
 - Import context: coming from another app, start a conversation from its HANDOFF.md. You read the text first, possible keys are hidden, and the agent compares it with your project before anything changes.
 - Ask from any app on the Mac: Option + Shift + Space opens a field over what you are doing. Write or dictate, choose the agent and press Enter. Esc takes you back. Change the keys or turn it off in Settings.

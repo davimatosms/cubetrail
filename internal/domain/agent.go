@@ -22,7 +22,7 @@ const (
 // Colors and accessories the interface knows how to draw.
 var (
 	agentColors      = []string{"violet", "blue", "teal", "pink", "lime", "red", "ice"}
-	agentAccessories = []string{"none", "beret", "headphones", "glasses", "hardhat", "gradcap", "bowtie"}
+	agentAccessories = []string{"none", "beret", "headphones", "glasses", "hardhat", "gradcap", "bowtie", "megaphone", "visor"}
 )
 
 // WorkspaceMode says where an agent touches files.
