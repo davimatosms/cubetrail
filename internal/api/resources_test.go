@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -180,4 +181,27 @@ func TestProviderKeysAreNeverReturned(t *testing.T) {
 	call(t, server, "GET", "/api/providers/openai/models", "", 400)
 	call(t, server, "PUT", "/api/providers/nada/key", `{"key":"x"}`, 404)
 	call(t, server, "PUT", "/api/providers/openai/key", `{"key":"com espaço"}`, 400)
+}
+
+func TestTeamChangesReachEveryPage(t *testing.T) {
+	server, _ := newServerWithStore(t)
+	subscription := server.hub.Subscribe()
+	defer subscription.Cancel()
+	expectEvent := func(step string) {
+		t.Helper()
+		select {
+		case event := <-subscription.Events:
+			if !bytes.Contains(event, []byte(`"agents.updated"`)) {
+				t.Fatalf("%s: got %s", step, event)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("%s: no event", step)
+		}
+	}
+	id := call(t, server, "POST", "/api/agents", `{"name":"Newcomer","color":"blue","accessory":"none"}`, 201)["id"].(string)
+	expectEvent("create")
+	call(t, server, "PATCH", "/api/agents/"+id, `{"name":"Builder"}`, 200)
+	expectEvent("update")
+	call(t, server, "DELETE", "/api/agents/"+id, "", 204)
+	expectEvent("delete")
 }

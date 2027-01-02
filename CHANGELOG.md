@@ -7,6 +7,7 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 - Connect GitHub without creating a token: copy a code, paste it on GitHub and approve. Then choose which repositories it can open.
 - Plugins shows first the apps that connect in one click. Google and Slack show the steps to prepare.
 - In Manage, decide whether an app can be read without asking for approval.
+- Fixed: around the camera, an agent created while CubeTrail was open did not appear until you opened the app again.
 
 ## 0.1.16 (January 1, 2027)
 

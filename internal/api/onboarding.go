@@ -38,7 +38,7 @@ func (s *Server) registerOnboardingRoutes() {
 	s.handle("GET /api/onboarding", s.getOnboarding)
 	s.handle("POST /api/onboarding/project", s.inspectProject)
 	s.handle("POST /api/onboarding/choose-folder", s.chooseFolder)
-	s.handle("POST /api/onboarding/complete", s.completeOnboarding)
+	s.handle("POST /api/onboarding/complete", s.changesTeam(s.completeOnboarding))
 }
 
 // getOnboarding says what is still missing. The details of each provider are in its own route.

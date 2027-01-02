@@ -132,6 +132,9 @@ export function applyLiveEvent(client: QueryClient, { type, thread_id: threadId 
     case "pages.updated":
       void client.invalidateQueries({ queryKey: queryKeys.pages });
       return;
+    case "agents.updated":
+      void client.invalidateQueries({ queryKey: queryKeys.agents });
+      return;
     case "settings.updated":
       void refreshProject(client);
       return;

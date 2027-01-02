@@ -326,6 +326,7 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 | O agente não lia partes de páginas longas que o navegador só desenha ao rolar. Apareceu ao sondar outro defeito, o do editor "vazio" fora da tela (V5-24) | Sondar o que o navegador devolve em cada caso antes de corrigir. A causa pode ser maior que o sintoma |
 | O cartão de uma tarefa passada a outro agente ficava em "Sent" quando o colega respondia citando quem pediu. Os testes só cobriam a resposta comum | Repetir a conversa com dois agentes reais, e não só com mensagens montadas (V5-26) |
 | Um agente com permissão total desistia ao fazer uma pergunta | Para um modelo, uma recusa em forma de erro parece o fim. Uma instrução clara o faz seguir |
+| A ilha não mostrava um agente criado com o app aberto: ela é uma página separada e só lia a lista de agentes ao abrir | Toda mudança que outra janela precisa ver tem de sair do servidor como evento. Atualizar só a tela que fez a mudança não basta |
 
 ## 6. Limites conhecidos
 

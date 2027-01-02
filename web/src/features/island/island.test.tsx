@@ -83,3 +83,12 @@ it("some quando a pessoa desliga em Settings", async () => {
   act(() => server.emit("settings.updated", "", {}));
   await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
 });
+
+it("mostra um agente criado depois que a ilha abriu", async () => {
+  const server = buildServer(true).on("GET /api/agents", { agents: [reviewer] });
+  const { messages } = openIsland(server);
+  await waitFor(() => expect(messages.at(-1)).toEqual({ left: 0, width: 0, height: 0 }));
+  server.on("GET /api/agents", { agents: [coder, reviewer] });
+  act(() => server.emit("agents.updated", "", {}));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Coder:"));
+});

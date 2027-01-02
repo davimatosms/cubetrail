@@ -263,6 +263,7 @@ Estados de uma execução: `running`, `waiting_approval`, `done`, `failed` e `in
 | `schedule.created` | Um agente agendou uma tarefa, depois da confirmação |
 | `schedule.run` | `task_id`, `run_id`, `status`, `next_run_at` |
 | `pages.updated` | Uma página foi salva ou apagada. Leia a lista de novo |
+| `agents.updated` | Um agente foi criado, alterado ou apagado. Leia `/api/agents` de novo |
 | `settings.updated` | Um ajuste mudou. Leia `/api/settings` de novo |
 | `ollama.download` | `model`, `status`, `completed_bytes`, `total_bytes`, `error` |
 | `agent.error` | `agent_id`, `reason` |

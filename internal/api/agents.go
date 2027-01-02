@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/davimatosms/cubetrail/internal/domain"
+	"github.com/davimatosms/cubetrail/internal/events"
 	"github.com/davimatosms/cubetrail/internal/memory"
 )
 
@@ -76,16 +77,16 @@ func setIfPresent[T any](target *T, value *T) {
 func (s *Server) registerAgentRoutes() {
 	s.handle("GET /api/agents", s.listAgents)
 	s.handle("GET /api/agents/templates", listAgentTemplates)
-	s.handle("POST /api/agents", s.createAgent)
-	s.handle("POST /api/agents/import", s.importAgent)
+	s.handle("POST /api/agents", s.changesTeam(s.createAgent))
+	s.handle("POST /api/agents/import", s.changesTeam(s.importAgent))
 	s.handle("GET /api/agents/{id}/export", s.exportAgent)
 	s.handle("GET /api/agents/{id}/share", s.shareAgent)
 	s.handle("GET /api/community/agents", s.listCommunityAgents)
 	s.handle("GET /api/agents/{id}", s.getAgent)
-	s.handle("PATCH /api/agents/{id}", s.updateAgent)
-	s.handle("PATCH /api/agents/{id}/listing", s.arrangeAgent)
-	s.handle("POST /api/agents/{id}/duplicate", s.duplicateAgent)
-	s.handle("DELETE /api/agents/{id}", s.deleteAgent)
+	s.handle("PATCH /api/agents/{id}", s.changesTeam(s.updateAgent))
+	s.handle("PATCH /api/agents/{id}/listing", s.changesTeam(s.arrangeAgent))
+	s.handle("POST /api/agents/{id}/duplicate", s.changesTeam(s.duplicateAgent))
+	s.handle("DELETE /api/agents/{id}", s.changesTeam(s.deleteAgent))
 	s.handle("GET /api/memory", s.readIdentity(memory.MemoryFile))
 	s.handle("PUT /api/memory", s.writeIdentity(memory.MemoryFile))
 	for path, file := range map[string]memory.IdentityFile{"soul": memory.SoulFile, "memory": memory.MemoryFile} {
@@ -110,6 +111,18 @@ func (s *Server) getAgent(w http.ResponseWriter, r *http.Request) error {
 	}
 	writeJSON(w, http.StatusOK, newAgentResponse(agent))
 	return nil
+}
+
+// changesTeam tells every open page to read the agents again. The strip around the camera is a page
+// of its own, so it does not see what the main window changes.
+func (s *Server) changesTeam(handler handlerFunc) handlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		if err := handler(w, r); err != nil {
+			return err
+		}
+		s.hub.Publish(events.Event{Type: events.AgentsUpdated, Payload: struct{}{}})
+		return nil
+	}
 }
 
 func (s *Server) createAgent(w http.ResponseWriter, r *http.Request) error {
