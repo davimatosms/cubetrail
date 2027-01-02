@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -15,6 +16,7 @@ func TestAgentGoesToAnotherComputer(t *testing.T) {
 		t.Fatal(err)
 	}
 	coder.Permissions[domain.ActionRunCommands] = domain.PolicyAllow
+	coder.Look = &domain.Look{Head: "detective", Face: "monocle", Neck: "scarf", Outfit: "none", Hand: "magnifier", Tints: map[string]string{"neck": "#8a5a3c"}}
 	if err := originStore.UpdateAgent(t.Context(), coder); err != nil {
 		t.Fatal(err)
 	}
@@ -43,12 +45,16 @@ func TestAgentGoesToAnotherComputer(t *testing.T) {
 		ID          string             `json:"id"`
 		Name        string             `json:"name"`
 		Permissions domain.Permissions `json:"permissions"`
+		Look        *domain.Look       `json:"look"`
 	}
 	if err := json.Unmarshal([]byte(send(target, "POST", "/api/agents/import", file, 201)), &imported); err != nil {
 		t.Fatal(err)
 	}
 	if imported.Name != "Coder 2" || imported.Permissions[domain.ActionRunCommands] != domain.PolicyAsk {
 		t.Fatalf("imported=%+v", imported)
+	}
+	if !reflect.DeepEqual(imported.Look, coder.Look) {
+		t.Fatalf("look=%+v", imported.Look)
 	}
 	if soul := send(target, "GET", "/api/agents/"+imported.ID+"/soul", "", 200); !strings.Contains(soul, "Write small functions.") {
 		t.Fatalf("soul=%s", soul)

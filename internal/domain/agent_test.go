@@ -52,9 +52,16 @@ func TestNewAgentRejectsInvalidFields(t *testing.T) {
 		"negative steps":     {func(a *Agent) { a.MaxSteps = -1 }, "max_steps"},
 		"unknown color":      {func(a *Agent) { a.Color = "black" }, "color"},
 		"unknown accessory":  {func(a *Agent) { a.Accessory = "crown" }, "accessory"},
-		"unknown workspace":  {func(a *Agent) { a.WorkspaceMode = "cloud" }, "workspace_mode"},
-		"unknown action":     {func(a *Agent) { a.Permissions = Permissions{"fly": PolicyAllow} }, "permissions"},
-		"unknown policy":     {func(a *Agent) { a.Permissions = Permissions{ActionReadFiles: "maybe"} }, "permissions"},
+		"unknown piece": {func(a *Agent) {
+			a.Look = &Look{Head: "antlers", Face: "none", Neck: "none", Outfit: "none", Hand: "mug"}
+		}, "look"},
+		"missing piece": {func(a *Agent) { a.Look = &Look{Head: "cap"} }, "look"},
+		"unknown tint": {func(a *Agent) {
+			a.Look = &Look{Head: "cap", Face: "none", Neck: "none", Outfit: "none", Hand: "mug", Tints: map[string]string{"head": "url(x)"}}
+		}, "look"},
+		"unknown workspace": {func(a *Agent) { a.WorkspaceMode = "cloud" }, "workspace_mode"},
+		"unknown action":    {func(a *Agent) { a.Permissions = Permissions{"fly": PolicyAllow} }, "permissions"},
+		"unknown policy":    {func(a *Agent) { a.Permissions = Permissions{ActionReadFiles: "maybe"} }, "permissions"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

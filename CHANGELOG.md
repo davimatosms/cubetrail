@@ -4,6 +4,8 @@ What changed in each version published on [cubetrail.vercel.app](https://cubetra
 
 ## Next version
 
+- Dress your penguins. Combine hats, glasses, scarves, outfits and something to hold, pick the color of each piece, or start from a ready look. Your current agents look the same until you change them.
+- Five new penguin colors: classic, orange, gold, mint and blush.
 - Connect GitHub without creating a token: copy a code, paste it on GitHub and approve. Then choose which repositories it can open.
 - Plugins shows first the apps that connect in one click. Google and Slack show the steps to prepare.
 - In Manage, decide whether an app can be read without asking for approval.

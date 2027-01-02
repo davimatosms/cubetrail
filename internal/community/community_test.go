@@ -75,7 +75,7 @@ func TestListLeavesBadAgentsOut(t *testing.T) {
 	content, err := json.Marshal([]Agent{
 		{File: tradebot(), ID: "tradebot", Author: "someone"},
 		bad(func(a *Agent) { a.Version = 2 }),
-		bad(func(a *Agent) { a.Color = "gold" }),
+		bad(func(a *Agent) { a.Color = "black" }),
 		bad(func(a *Agent) { a.Author = "<b>x</b>" }),
 		bad(func(a *Agent) { a.Skills = []Skill{{Name: "../x", Description: "a", Steps: "b"}} }),
 	})

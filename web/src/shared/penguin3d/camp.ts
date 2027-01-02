@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Agent } from "../../domain/agent";
+import type { Agent, Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { createPenguin } from "./penguin";
 import { createNight, PINES, plantPines } from "./night";
@@ -7,7 +7,7 @@ import { createCampfire, createGround, createMountains, createSnowfall, createSn
 import type { Triple } from "./shapes";
 import { createRenderer, disposeStage, type Scene3D } from "./stage";
 
-export type CampMember = Pick<Agent, "id" | "color" | "accessory">;
+export type CampMember = Appearance & Pick<Agent, "id">;
 
 /** Onde um pinguim aparece, em pontos da tela. */
 export interface CampSpot {

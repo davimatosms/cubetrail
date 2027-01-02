@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { Mascot } from "../mascot/Mascot";
 import { MASCOT_COLORS } from "../mascot/mascotArtwork";
@@ -7,7 +7,7 @@ import { useHasMotion } from "../motion/useHasMotion";
 import { usePenguinScene } from "./usePenguinScene";
 
 interface AgentAvatarProps {
-  agent: Pick<Agent, "color" | "accessory">;
+  agent: Appearance;
   size: number;
   /** Sem estado, o avatar é um retrato parado. */
   state?: AgentState;

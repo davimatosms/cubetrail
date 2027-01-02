@@ -34,14 +34,16 @@ const (
 // File is an agent that leaves this computer. Memory, permissions, apps and model stay out,
 // because they belong to who uses the agent.
 type File struct {
-	Version      int     `json:"cubetrail_agent"`
-	Name         string  `json:"name"`
-	Role         string  `json:"role"`
-	Color        string  `json:"color"`
-	Accessory    string  `json:"accessory"`
-	MaxSteps     int     `json:"max_steps"`
-	Instructions string  `json:"instructions"`
-	Skills       []Skill `json:"skills"`
+	Version   int    `json:"cubetrail_agent"`
+	Name      string `json:"name"`
+	Role      string `json:"role"`
+	Color     string `json:"color"`
+	Accessory string `json:"accessory"`
+	// Look is absent in the files of older versions, which also ignore it in the community list.
+	Look         *domain.Look `json:"look,omitempty"`
+	MaxSteps     int          `json:"max_steps"`
+	Instructions string       `json:"instructions"`
+	Skills       []Skill      `json:"skills"`
 }
 
 // Skill is a skill of the user that the agent needs.
@@ -75,7 +77,7 @@ func (f File) Validate() error {
 	if !f.IsReadable() {
 		return errors.New("this version of CubeTrail can't read this agent")
 	}
-	if _, err := domain.NewAgent(domain.Agent{Name: f.Name, Role: f.Role, Color: f.Color, Accessory: f.Accessory, MaxSteps: f.MaxSteps}, time.Now()); err != nil {
+	if _, err := domain.NewAgent(domain.Agent{Name: f.Name, Role: f.Role, Color: f.Color, Accessory: f.Accessory, Look: f.Look, MaxSteps: f.MaxSteps}, time.Now()); err != nil {
 		return err
 	}
 	for _, skill := range f.Skills {

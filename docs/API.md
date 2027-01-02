@@ -46,7 +46,9 @@ Ao iniciar, o programa mostra um endereço `/auth?token=…`. Abri-lo grava o co
 
 ## Agentes
 
-Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `workspace_mode` (`none`, `shared` ou `worktree`), `max_steps`, `color` (`violet`, `blue`, `teal`, `pink`, `lime` ou `red`), `accessory` (`none`, `beret`, `headphones`, `glasses`, `hardhat` ou `gradcap`), `permissions`, que associa `read_files`, `write_files` e `run_commands` a `allow` ou `ask`, e `full_access` (`false` por padrão), que dispensa as perguntas, menos as que sempre são feitas.
+Campos: `name`, `role`, `provider` e `model` (vazios usam o modelo padrão), `workspace_mode` (`none`, `shared` ou `worktree`), `max_steps`, `color` (`violet`, `blue`, `teal`, `pink`, `lime`, `red`, `ice`, `classic`, `orange`, `gold`, `mint` ou `blush`), `accessory` (`none`, `beret`, `headphones`, `glasses`, `hardhat` ou `gradcap`), `permissions`, que associa `read_files`, `write_files` e `run_commands` a `allow` ou `ask`, e `full_access` (`false` por padrão), que dispensa as perguntas, menos as que sempre são feitas.
+
+`look` é opcional e traz uma peça para cada parte: `head`, `face`, `neck`, `outfit` e `hand`, mais `tints`, com a cor de uma peça em `#rrggbb`. Os nomes aceitos estão em `internal/domain/look.go`. Com `look`, o `accessory` é ignorado no desenho. Sem ele, a resposta traz `null` e vale o `accessory`.
 
 | Rota | O que faz |
 |---|---|

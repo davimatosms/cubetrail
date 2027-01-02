@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -12,14 +13,18 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
-const agentColumns = "id, slug, name, role, provider, model, workspace_mode, max_steps, color, accessory, created_at, pinned, hidden, seen_at, full_access"
+const agentColumns = "id, slug, name, role, provider, model, workspace_mode, max_steps, color, accessory, created_at, pinned, hidden, seen_at, full_access, look"
 
 // CreateAgent saves a new agent. It returns domain.ErrConflict when the slug is taken.
 func (s *Store) CreateAgent(ctx context.Context, agent domain.Agent) error {
+	look, err := encodeLook(agent.Look)
+	if err != nil {
+		return err
+	}
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO agents ("+agentColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		_, err := tx.ExecContext(ctx, "INSERT INTO agents ("+agentColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			agent.ID, agent.Slug, agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode,
-			agent.MaxSteps, agent.Color, agent.Accessory, agent.CreatedAt.UnixMilli(), agent.Pinned, agent.Hidden, agent.SeenAt.UnixMilli(), agent.FullAccess)
+			agent.MaxSteps, agent.Color, agent.Accessory, agent.CreatedAt.UnixMilli(), agent.Pinned, agent.Hidden, agent.SeenAt.UnixMilli(), agent.FullAccess, look)
 		if isUniqueViolation(err) {
 			return fmt.Errorf("agent %q: %w", agent.Slug, domain.ErrConflict)
 		}
@@ -32,11 +37,15 @@ func (s *Store) CreateAgent(ctx context.Context, agent domain.Agent) error {
 
 // UpdateAgent saves the editable fields. The slug and creation date never change.
 func (s *Store) UpdateAgent(ctx context.Context, agent domain.Agent) error {
+	look, err := encodeLook(agent.Look)
+	if err != nil {
+		return err
+	}
 	return s.inTransaction(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, `UPDATE agents
-			SET name = ?, role = ?, provider = ?, model = ?, workspace_mode = ?, max_steps = ?, color = ?, accessory = ?, full_access = ?
+			SET name = ?, role = ?, provider = ?, model = ?, workspace_mode = ?, max_steps = ?, color = ?, accessory = ?, full_access = ?, look = ?
 			WHERE id = ?`,
-			agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode, agent.MaxSteps, agent.Color, agent.Accessory, agent.FullAccess, agent.ID)
+			agent.Name, agent.Role, agent.Provider, agent.Model, agent.WorkspaceMode, agent.MaxSteps, agent.Color, agent.Accessory, agent.FullAccess, look, agent.ID)
 		if err := requireAffectedRow(result, err); err != nil {
 			return fmt.Errorf("change agent: %w", err)
 		}
@@ -113,16 +122,33 @@ func (s *Store) queryAgents(ctx context.Context, where string, args ...any) ([]d
 	for rows.Next() {
 		var agent domain.Agent
 		var createdAt, seenAt int64
+		var look sql.NullString
 		err := rows.Scan(&agent.ID, &agent.Slug, &agent.Name, &agent.Role, &agent.Provider, &agent.Model,
-			&agent.WorkspaceMode, &agent.MaxSteps, &agent.Color, &agent.Accessory, &createdAt, &agent.Pinned, &agent.Hidden, &seenAt, &agent.FullAccess)
+			&agent.WorkspaceMode, &agent.MaxSteps, &agent.Color, &agent.Accessory, &createdAt, &agent.Pinned, &agent.Hidden, &seenAt, &agent.FullAccess, &look)
 		if err != nil {
 			return nil, fmt.Errorf("read agents: %w", err)
+		}
+		if look.Valid {
+			if err := json.Unmarshal([]byte(look.String), &agent.Look); err != nil {
+				return nil, fmt.Errorf("read the look of an agent: %w", err)
+			}
 		}
 		agent.CreatedAt, agent.SeenAt = time.UnixMilli(createdAt).UTC(), time.UnixMilli(seenAt).UTC()
 		agent.Permissions = permissions[agent.ID]
 		agents = append(agents, agent)
 	}
 	return agents, rows.Err()
+}
+
+func encodeLook(look *domain.Look) (sql.NullString, error) {
+	if look == nil {
+		return sql.NullString{}, nil
+	}
+	content, err := json.Marshal(look)
+	if err != nil {
+		return sql.NullString{}, fmt.Errorf("save the look of an agent: %w", err)
+	}
+	return sql.NullString{String: string(content), Valid: true}, nil
 }
 
 func (s *Store) permissionsByAgent(ctx context.Context) (map[string]domain.Permissions, error) {

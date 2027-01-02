@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { Penguin3D } from "../penguin3d/Penguin3D";
 
 interface EmptySceneProps {
   /** Sem ele, a tela já tem outro pinguim em cena. */
-  penguin?: { look: Pick<Agent, "color" | "accessory">; state: AgentState; height?: number };
+  penguin?: { look: Appearance; state: AgentState; height?: number };
   title: string;
   /** O que aparece aqui e como começar. */
   children: ReactNode;

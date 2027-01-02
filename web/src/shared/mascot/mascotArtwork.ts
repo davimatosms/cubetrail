@@ -21,4 +21,9 @@ export const MASCOT_COLORS: Record<AgentColor, { light: string; dark: string; ho
   red: { light: "#FF8A80", dark: "#C93434", hood: "#6E1717" },
   pink: { light: "#FF9CC2", dark: "#D8488C", hood: "#7E1F4E" },
   ice: { light: "#C3D0F2", dark: "#6C7EB4", hood: "#2C3A66" },
+  classic: { light: "#5A6690", dark: "#2A3254", hood: "#141A30" },
+  orange: { light: "#FFB066", dark: "#D9651A", hood: "#7A3308" },
+  gold: { light: "#FFD867", dark: "#C48E0C", hood: "#6B4A02" },
+  mint: { light: "#B4F2D8", dark: "#4DB48E", hood: "#1E5F48" },
+  blush: { light: "#FBD0DB", dark: "#D58AA1", hood: "#7D3F54" },
 };

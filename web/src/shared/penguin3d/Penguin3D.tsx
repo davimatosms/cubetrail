@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { Mascot } from "../mascot/Mascot";
 import { useHasMotion } from "../motion/useHasMotion";
@@ -8,7 +8,7 @@ import { usePenguinScene } from "./usePenguinScene";
 const WIDTH_RATIO = 0.98;
 
 interface Penguin3DProps {
-  agent: Pick<Agent, "color" | "accessory">;
+  agent: Appearance;
   state: AgentState;
   height: number;
   /** Olha para o cursor e comemora cada troca de cor ou acessório. */

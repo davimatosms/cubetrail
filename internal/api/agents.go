@@ -23,6 +23,7 @@ type agentResponse struct {
 	MaxSteps      int                  `json:"max_steps"`
 	Color         string               `json:"color"`
 	Accessory     string               `json:"accessory"`
+	Look          *domain.Look         `json:"look"`
 	Permissions   domain.Permissions   `json:"permissions"`
 	FullAccess    bool                 `json:"full_access"`
 	Pinned        bool                 `json:"pinned"`
@@ -43,6 +44,7 @@ type agentRequest struct {
 	MaxSteps      *int                  `json:"max_steps"`
 	Color         *string               `json:"color"`
 	Accessory     *string               `json:"accessory"`
+	Look          *domain.Look          `json:"look"`
 	Permissions   domain.Permissions    `json:"permissions"`
 	FullAccess    *bool                 `json:"full_access"`
 }
@@ -60,6 +62,9 @@ func (request agentRequest) applyTo(agent *domain.Agent) {
 	setIfPresent(&agent.MaxSteps, request.MaxSteps)
 	setIfPresent(&agent.Color, request.Color)
 	setIfPresent(&agent.Accessory, request.Accessory)
+	if request.Look != nil {
+		agent.Look = request.Look
+	}
 	setIfPresent(&agent.FullAccess, request.FullAccess)
 	agent.Name = strings.TrimSpace(agent.Name)
 	if agent.Permissions == nil {

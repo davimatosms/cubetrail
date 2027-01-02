@@ -31,9 +31,15 @@ func TestDuplicateKeepsTheLimitsOfTheOriginal(t *testing.T) {
 		t.Fatalf("%d %s", kept.Code, kept.Body)
 	}
 
+	if saved := respond(server, newRequest("PATCH", "/api/agents/coder", `{"look":{"head":"cap","face":"none","neck":"none","outfit":"hoodie","hand":"mug"}}`)); saved.Code != 200 {
+		t.Fatalf("%d %s", saved.Code, saved.Body)
+	}
+	if kept := respond(server, newRequest("PATCH", "/api/agents/coder", `{"role":"Writes code"}`)); !strings.Contains(kept.Body.String(), `"outfit":"hoodie"`) {
+		t.Fatalf("%d %s", kept.Code, kept.Body)
+	}
 	response := respond(server, newRequest("POST", "/api/agents/coder/duplicate", ""))
 	var copied agentResponse
-	if err := json.Unmarshal(response.Body.Bytes(), &copied); err != nil || response.Code != 201 || copied.Name != "Coder 2" || copied.Pinned || copied.FullAccess {
+	if err := json.Unmarshal(response.Body.Bytes(), &copied); err != nil || response.Code != 201 || copied.Name != "Coder 2" || copied.Pinned || copied.FullAccess || copied.Look == nil || copied.Look.Outfit != "hoodie" {
 		t.Fatalf("%d %s", response.Code, response.Body)
 	}
 	rules, err := store.PermissionRules(t.Context())

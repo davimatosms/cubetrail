@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { AgentColor } from "../../domain/agent";
 import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 import { mesh, paint } from "./shapes";
 
@@ -196,4 +197,40 @@ export function createSky(): THREE.Texture {
     context.fill();
   }
   return Object.assign(new THREE.CanvasTexture(canvas), { colorSpace: THREE.SRGBColorSpace });
+}
+
+/** Céu de cima, céu de baixo, serra e o pedaço da serra que aparece, para cada cor de agente. */
+export const COLOR_VIEWS: Record<AgentColor, { sky: string; horizon: string; rock: string; shift: number }> = {
+  violet: { sky: "#e58fc6", horizon: "#f3b4d2", rock: "#8f86ff", shift: 10 },
+  blue: { sky: "#7f9dff", horizon: "#a9c2ff", rock: "#6f93ff", shift: 7 },
+  teal: { sky: "#7fd9b8", horizon: "#b6efd6", rock: "#7fc4c0", shift: 14 },
+  pink: { sky: "#e79bd8", horizon: "#f7bfe0", rock: "#e58fd0", shift: 5 },
+  lime: { sky: "#b9e07a", horizon: "#def2b0", rock: "#8fc7a0", shift: 12 },
+  red: { sky: "#ffa58f", horizon: "#ffd0b8", rock: "#e08a94", shift: 8 },
+  ice: { sky: "#a9bcf5", horizon: "#d6e0ff", rock: "#9fb2e8", shift: 9 },
+  classic: { sky: "#8fa6d8", horizon: "#cfdcf6", rock: "#8ba0d0", shift: 7 },
+  orange: { sky: "#ffb37a", horizon: "#ffdcb8", rock: "#e8a184", shift: 11 },
+  gold: { sky: "#f7cf7a", horizon: "#fdebbd", rock: "#dcb98a", shift: 6 },
+  mint: { sky: "#9fe3d8", horizon: "#d5f6ec", rock: "#8fcfd0", shift: 13 },
+  blush: { sky: "#f3b6c8", horizon: "#fddfe6", rock: "#d9a2c0", shift: 8 },
+};
+
+/** Acima de `horizonAt`, o céu vai de uma cor à outra. */
+export function createColorSky(top: string, horizon: string, horizonAt = 1): THREE.Texture {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 4, height: 512 });
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas is not available");
+  const gradient = context.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(horizonAt, horizon);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 4, 512);
+  return Object.assign(new THREE.CanvasTexture(canvas), { colorSpace: THREE.SRGBColorSpace });
+}
+
+export function tintMountains(mountains: THREE.Mesh, rock: string) {
+  const material = mountains.material as THREE.MeshStandardMaterial;
+  material.color.set(rock).multiplyScalar(1.5);
+  material.emissive.set(rock);
+  material.emissiveIntensity = 0.25;
 }

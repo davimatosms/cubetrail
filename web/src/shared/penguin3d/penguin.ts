@@ -1,21 +1,28 @@
 import * as THREE from "three";
-import type { Agent, AgentColor } from "../../domain/agent";
+import type { AgentColor, Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
+import { SCARF_COLORS } from "../../domain/look";
 import { createAccessory, createLaptop, createMug, createScarf, createThoughtCloud } from "./accessories";
+import { dress, placeInHand } from "./pieces";
 import { capsule, createBodyGeometry, mesh, onBodyFront, paint, smoothStep, SPHERE, type Triple } from "./shapes";
 
 const { PI, sin } = Math;
 const BODY_Y = 1.275;
 const FOOT_Y = 0.075;
 
-const COLORS: Record<AgentColor, { body: string; wing: string; scarf: string }> = {
-  lime: { body: "#8ccf2e", wing: "#4f8f10", scarf: "#ff7a4e" },
-  violet: { body: "#8a78ff", wing: "#5540d8", scarf: "#ffb52e" },
-  blue: { body: "#3a92ff", wing: "#1656d6", scarf: "#ff8f3f" },
-  teal: { body: "#2cc7ab", wing: "#0c8474", scarf: "#8a4fd0" },
-  pink: { body: "#ff86b5", wing: "#d84486", scarf: "#3dbfae" },
-  red: { body: "#f2665a", wing: "#b9322b", scarf: "#ffd05c" },
-  ice: { body: "#aebfee", wing: "#5f78b8", scarf: "#ff5a4e" },
+const COLORS: Record<AgentColor, { body: string; wing: string }> = {
+  lime: { body: "#8ccf2e", wing: "#4f8f10" },
+  violet: { body: "#8a78ff", wing: "#5540d8" },
+  blue: { body: "#3a92ff", wing: "#1656d6" },
+  teal: { body: "#2cc7ab", wing: "#0c8474" },
+  pink: { body: "#ff86b5", wing: "#d84486" },
+  red: { body: "#f2665a", wing: "#b9322b" },
+  ice: { body: "#aebfee", wing: "#5f78b8" },
+  classic: { body: "#323a58", wing: "#1b2138" },
+  orange: { body: "#ff9440", wing: "#d15c10" },
+  gold: { body: "#f5c02f", wing: "#b98206" },
+  mint: { body: "#9be8c8", wing: "#45a884" },
+  blush: { body: "#f7bccb", wing: "#cf7f97" },
 };
 
 interface Pose {
@@ -45,6 +52,10 @@ const POSES: Record<AgentState, Pose> = {
   error: { left: [1.08, -0.72, 0.42], right: [1.08, -0.72, 0.42], lookY: -1.1, lean: 0.13, sadness: 1 },
 };
 
+/** Parado, sem a caneca. */
+const EMPTY_HANDED: Pose = { left: RELAXED_HAND, right: RELAXED_HAND, beakOpen: 0.4 };
+const HOLDING: Pose = { ...EMPTY_HANDED, right: [0.98, -0.2, 0.86] };
+
 export interface Penguin {
   root: THREE.Group;
   /** Desenha o instante `time`, em segundos. `elapsed` infinito vai direto para a pose. Devolve falso quando nada mudou, o que só acontece com um pinguim calmo. */
@@ -61,13 +72,16 @@ export interface Gaze {
 }
 
 /** Calmo, só os olhos se mexem. */
-export function createPenguin({ color, accessory }: Pick<Agent, "color" | "accessory">, initialState: AgentState, isCalm = false): Penguin {
+export function createPenguin({ color, accessory, look }: Appearance, initialState: AgentState, isCalm = false): Penguin {
   const colors = COLORS[color];
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  body.add(mesh(createBodyGeometry(), createSkin(colors.body)), createAccessory(accessory));
-  if (accessory !== "bowtie") body.add(createScarf(colors.scarf));
+  body.add(mesh(createBodyGeometry(), createSkin(colors.body)));
+  if (!look) {
+    body.add(createAccessory(accessory));
+    if (accessory !== "bowtie") body.add(createScarf(SCARF_COLORS[color]));
+  }
 
   const wingPaint = paint(colors.wing, { roughness: 0.55, sheen: 0.5, sheenColor: new THREE.Color(colors.body) });
   const orange = paint("#ff9a3d", { roughness: 0.38, clearcoat: 0.4 });
@@ -79,6 +93,8 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
     body.add(wing);
     return { side, wing, hand: new THREE.Vector3(side * RELAXED_HAND[0], RELAXED_HAND[1], RELAXED_HAND[2]) };
   });
+  const rightWing = wings.at(-1);
+  const held = look ? dress(body, wings.map(({ wing }) => wing), look, color) : undefined;
   const feet = [-1, 1].map((side) => createFoot(root, side, orange));
   const laptop = createLaptop();
   const mug = createMug();
@@ -97,7 +113,7 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
 
   function animate(time: number, elapsed: number): boolean {
     const t = time + phase;
-    const pose = POSES[state];
+    const pose = state === "idle" && look && look.hand !== "mug" ? (held ? HOLDING : EMPTY_HANDED) : POSES[state];
     changedAt ??= time;
     const age = time - changedAt;
     const step = 1 - Math.exp(-elapsed * 9);
@@ -136,6 +152,11 @@ export function createPenguin({ color, accessory }: Pick<Agent, "color" | "acces
       hand.lerp(isCalm ? new THREE.Vector3(x * side, y, z) : findHandTarget(state, [x, y, z], side, t), step);
       change += hand.distanceTo(before);
       placeWing(wing, side, hand);
+    }
+    // O notebook e a nuvem de pensamento precisam do espaço da mão.
+    if (held && rightWing) {
+      held.visible = now.laptop < 0.05 && now.thought < 0.05;
+      placeInHand(held, rightWing.wing);
     }
     showAt(laptop, now.laptop);
     showAt(mug, now.mug);

@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import { useHasMotion } from "../motion/useHasMotion";
 import { playScene } from "./playScene";
 import type { WelcomeScene, WelcomeView } from "./welcomeScene";
 
-type Look = Pick<Agent, "color" | "accessory">;
 
 /** Em uma janela baixa, a cena ainda fica com uma parte do alto. */
 const MAX_COVERED = 0.75;
-const GUIDE: Look = { color: "blue", accessory: "none" };
+const GUIDE: Appearance = { color: "blue", accessory: "none" };
 
 interface WelcomeCampProps {
   view: WelcomeView;
   /** Quem chega andando. Sem ninguém, quem recebe é o pinguim da marca. */
-  team?: Look[];
+  team?: Appearance[];
   /** O texto embaixo da cena. A equipe fica logo acima dele. */
   textRef?: RefObject<HTMLElement | null>;
 }
@@ -25,7 +24,7 @@ export function WelcomeCamp({ view, team = [], textRef }: WelcomeCampProps) {
   const viewRef = useRef(view);
   const [isReady, setIsReady] = useState(false);
   const hasMotion = useHasMotion();
-  const looks = JSON.stringify(team.map(({ color, accessory }): Look => ({ color, accessory })));
+  const looks = JSON.stringify(team.map(({ color, accessory, look }): Appearance => ({ color, accessory, look })));
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -36,7 +35,7 @@ export function WelcomeCamp({ view, team = [], textRef }: WelcomeCampProps) {
     import("./welcomeScene")
       .then(({ createWelcomeScene }) => {
         if (isGone) return;
-        const scene = createWelcomeScene(GUIDE, JSON.parse(looks) as Look[], viewRef.current, frame.clientWidth, frame.clientHeight);
+        const scene = createWelcomeScene(GUIDE, JSON.parse(looks) as Appearance[], viewRef.current, frame.clientWidth, frame.clientHeight);
         sceneRef.current = scene;
         frame.prepend(scene.canvas);
         const fit = () => {

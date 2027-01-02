@@ -47,7 +47,7 @@ func (s *Server) buildAgentFile(ctx context.Context, id string) (file community.
 		return file, "", err
 	}
 	return community.NewFile(community.File{
-		Name: agent.Name, Role: agent.Role, Color: agent.Color, Accessory: agent.Accessory, MaxSteps: agent.MaxSteps, Instructions: instructions,
+		Name: agent.Name, Role: agent.Role, Color: agent.Color, Accessory: agent.Accessory, Look: agent.Look, MaxSteps: agent.MaxSteps, Instructions: instructions,
 		Skills: mapSlice(usable, func(skill skills.Skill) community.Skill {
 			return community.Skill{Name: skill.Name, Description: skill.Description, Steps: skill.Steps}
 		}),
@@ -68,7 +68,7 @@ func (s *Server) importAgent(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	agent, err := domain.NewAgent(domain.Agent{Name: freeName(file.Name, team), Role: file.Role, Color: file.Color, Accessory: file.Accessory, MaxSteps: file.MaxSteps}, time.Now().UTC())
+	agent, err := domain.NewAgent(domain.Agent{Name: freeName(file.Name, team), Role: file.Role, Color: file.Color, Accessory: file.Accessory, Look: file.Look, MaxSteps: file.MaxSteps}, time.Now().UTC())
 	if err != nil {
 		return err
 	}

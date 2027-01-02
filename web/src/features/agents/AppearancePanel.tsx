@@ -1,11 +1,12 @@
-import { AGENT_ACCESSORIES, AGENT_COLORS, type AgentAccessory, type AgentColor } from "../../domain/agent";
-import { AgentAvatar } from "../../shared/penguin3d/AgentAvatar";
+import { useState } from "react";
+import { AGENT_COLORS, type AgentColor } from "../../domain/agent";
 import { MASCOT_COLORS } from "../../shared/mascot/mascotArtwork";
 import { Penguin3D } from "../../shared/penguin3d/Penguin3D";
+import { Button } from "../../shared/ui/Button";
+import { AppearanceEditor } from "./AppearanceEditor";
+import { COLOR_NAMES } from "./colorNames";
 import type { AgentDraft } from "./agentDraft";
 
-const COLOR_NAMES: Record<AgentColor, string> = { lime: "Lime", violet: "Violet", blue: "Blue", teal: "Teal", pink: "Pink", red: "Red", ice: "Ice" };
-const ACCESSORY_NAMES: Record<AgentAccessory, string> = { gradcap: "Graduation cap", beret: "Beret", headphones: "Headphones", glasses: "Glasses", hardhat: "Hard hat", megaphone: "Megaphone", visor: "Visor", bowtie: "Bow tie", none: "None" };
 
 interface AppearancePanelProps {
   draft: AgentDraft;
@@ -13,6 +14,8 @@ interface AppearancePanelProps {
 }
 
 export function AppearancePanel({ draft, onChange }: AppearancePanelProps) {
+  const [isEditing, setIsEditing] = useState(false);
+
   return (
     <aside aria-label="Appearance" className="w-100 shrink-0 overflow-y-auto rounded-panel bg-panel p-8 max-xl:w-full max-xl:overflow-visible">
       <div className="flex flex-col items-center text-center">
@@ -26,17 +29,19 @@ export function AppearancePanel({ draft, onChange }: AppearancePanelProps) {
           <ColorOptions color={draft.color} onChange={(color) => onChange({ color })} />
         </div>
       </fieldset>
-      <fieldset className="mt-8">
-        <legend className="font-medium">Accessory</legend>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {AGENT_ACCESSORIES.map((accessory) => (
-            <label key={accessory} title={ACCESSORY_NAMES[accessory]} className="cursor-pointer rounded-full p-1 has-checked:ring-2 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-focus">
-              <input type="radio" name="accessory" aria-label={ACCESSORY_NAMES[accessory]} checked={draft.accessory === accessory} onChange={() => onChange({ accessory })} className="sr-only" />
-              <AgentAvatar agent={{ color: draft.color, accessory }} size={52} />
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <Button variant="secondary" className="mt-8 w-full" onClick={() => setIsEditing(true)}>
+        Customize penguin
+      </Button>
+      {isEditing && (
+        <AppearanceEditor
+          agent={draft}
+          onClose={() => setIsEditing(false)}
+          onDone={(appearance) => {
+            onChange(appearance);
+            setIsEditing(false);
+          }}
+        />
+      )}
     </aside>
   );
 }

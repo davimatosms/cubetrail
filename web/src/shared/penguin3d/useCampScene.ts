@@ -13,7 +13,7 @@ export function useCampScene(team: CampMember[]) {
   const [isUnavailable, setIsUnavailable] = useState(false);
   const hasMotion = useHasMotion();
   // Só refaz a cena quando muda quem está nela, não a cada mensagem que chega.
-  const members = JSON.stringify(team.map(({ id, color, accessory }): CampMember => ({ id, color, accessory })));
+  const members = JSON.stringify(team.map(({ id, color, accessory, look }): CampMember => ({ id, color, accessory, look })));
 
   useEffect(() => {
     const frame = frameRef.current;

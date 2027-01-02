@@ -1,12 +1,13 @@
 import { useId } from "react";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
+import { findAccessory } from "../../domain/look";
 import type { AgentState } from "../../domain/agentState";
 import { BEAK_PATH, EYE_PATH, FACE_PATH, HAPPY_EYE_PATH, HOOD_PATH, MASCOT_COLORS, MOUTH_PATH, SAD_BROWS_PATH, SPARKLE_PATH, WING_PATH } from "./mascotArtwork";
 import { MascotAccessory } from "./MascotAccessory";
 import "./mascot.css";
 
 interface MascotProps {
-  agent: Pick<Agent, "color" | "accessory">;
+  agent: Appearance;
   size: number;
   /** Sem estado, o pinguim é um retrato parado. */
   state?: AgentState;
@@ -40,7 +41,7 @@ export function Mascot({ agent, size, state, isCalm }: MascotProps) {
           {state === "error" && <path d={SAD_BROWS_PATH} fill="none" stroke="#17171B" strokeWidth="26" strokeLinecap="round" />}
           {hasOpenBeak && <path d={MOUTH_PATH} transform="translate(518 650)" fill="#C4482B" />}
           <path d={BEAK_PATH} transform="translate(518 650)" fill="#FF9A4A" />
-          <MascotAccessory accessory={agent.accessory} />
+          <MascotAccessory accessory={findAccessory(agent)} />
         </g>
       </g>
       {state === "waiting" && <path className="mascot-wing" d={WING_PATH} fill={colors.hood} />}

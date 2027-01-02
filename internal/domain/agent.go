@@ -21,7 +21,7 @@ const (
 
 // Colors and accessories the interface knows how to draw.
 var (
-	agentColors      = []string{"violet", "blue", "teal", "pink", "lime", "red", "ice"}
+	agentColors      = []string{"violet", "blue", "teal", "pink", "lime", "red", "ice", "classic", "orange", "gold", "mint", "blush"}
 	agentAccessories = []string{"none", "beret", "headphones", "glasses", "hardhat", "gradcap", "bowtie", "megaphone", "visor"}
 )
 
@@ -82,6 +82,7 @@ type Agent struct {
 	MaxSteps      int
 	Color         string
 	Accessory     string
+	Look          *Look // Nil when the agent only has the accessory.
 	Permissions   Permissions
 	FullAccess    bool // Works without asking, except for what always asks. Only the user turns it on.
 	Pinned        bool
@@ -127,6 +128,11 @@ func (a Agent) Validate() error {
 		return invalid("color", "unknown color")
 	case !slices.Contains(agentAccessories, a.Accessory):
 		return invalid("accessory", "unknown accessory")
+	}
+	if a.Look != nil {
+		if err := a.Look.validate(); err != nil {
+			return err
+		}
 	}
 	return a.Permissions.validate()
 }

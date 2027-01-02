@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { AgentAccessory, AgentColor } from "../domain/agent";
+import type { Look } from "../domain/look";
 import type { AgentFile } from "../domain/agentFile";
 import { request } from "./client";
 import { queryKeys } from "./queryKeys";
@@ -7,6 +8,7 @@ import { queryKeys } from "./queryKeys";
 export interface SharedAgent extends AgentFile {
   color: AgentColor;
   accessory: AgentAccessory;
+  look?: Look;
 }
 
 /** Um agente publicado por outra pessoa e aprovado pelo projeto. */

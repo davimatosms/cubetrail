@@ -65,6 +65,7 @@ func TestAgentRoundTripAndUpdate(t *testing.T) {
 	}
 	agent.Name, agent.Provider, agent.Model = "Pesquisa", "ollama", "qwen3:8b"
 	agent.Permissions[domain.ActionWriteFiles], agent.FullAccess = domain.PolicyAllow, true
+	agent.Look = &domain.Look{Head: "cap", Face: "round", Neck: "tie", Outfit: "suit", Hand: "none", Tints: map[string]string{"neck": "#e5484d"}}
 	if err := store.UpdateAgent(t.Context(), agent); err != nil {
 		t.Fatal(err)
 	}

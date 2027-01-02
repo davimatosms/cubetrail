@@ -1,12 +1,11 @@
 import * as THREE from "three";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import { createNight, PINES, plantPines } from "./night";
 import { createPenguin } from "./penguin";
 import { createCampfire, createGround, createMountains, createSnowfall, createSnowPaint, createTent, findSnowHeight } from "./scenery";
 import type { Triple } from "./shapes";
 import { createRenderer, disposeStage, type Scene3D } from "./stage";
 
-type Look = Pick<Agent, "color" | "accessory">;
 
 export type WelcomeView = "welcome" | "ai" | "team" | "arrival";
 
@@ -29,7 +28,7 @@ const FEET_GAP = 40;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 /** O acampamento do primeiro uso, na tela inteira. Com `team`, a equipe chega andando. */
-export function createWelcomeScene(guide: Look, team: Look[], firstView: WelcomeView, width: number, height: number): WelcomeScene {
+export function createWelcomeScene(guide: Appearance, team: Appearance[], firstView: WelcomeView, width: number, height: number): WelcomeScene {
   const renderer = createRenderer(width, height);
   const { scene, fog, sun, studio } = createNight(renderer, 15);
   const snow = createSnowPaint();

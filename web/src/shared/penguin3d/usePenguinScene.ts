@@ -1,29 +1,30 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
+import { buildAppearanceKey } from "../../domain/look";
 import { playScene } from "./playScene";
 import type { PortraitScene } from "./portrait";
 
 const CELEBRATION_MS = 1600;
 const FULL_TURN_PX = 400;
 
-type Look = Pick<Agent, "color" | "accessory">;
 
 interface PenguinSceneOptions {
-  agent: Look;
+  agent: Appearance;
   state: AgentState;
   hasMotion: boolean;
   /** Olha para o cursor e comemora cada troca de cor ou acessório. */
   isPlayful: boolean;
   /** Baixa o 3D e monta a cena. Outra função monta a cena de novo. */
-  load: (agent: Look, state: AgentState) => Promise<PortraitScene>;
+  load: (agent: Appearance, state: AgentState) => Promise<PortraitScene>;
 }
 
 /** Mantém um pinguim 3D dentro do elemento da referência, no estado e na aparência atuais. */
-export function usePenguinScene<E extends HTMLElement>(frameRef: RefObject<E | null>, { agent: { color, accessory }, state, hasMotion, isPlayful, load }: PenguinSceneOptions): { isUnavailable: boolean } {
+export function usePenguinScene<E extends HTMLElement>(frameRef: RefObject<E | null>, { agent, state, hasMotion, isPlayful, load }: PenguinSceneOptions): { isUnavailable: boolean } {
   const sceneRef = useRef<PortraitScene>(undefined);
   const stateRef = useRef(state);
-  const lookRef = useRef({ color, accessory });
+  const lookRef = useRef(agent);
+  const key = buildAppearanceKey(agent);
   const [isUnavailable, setIsUnavailable] = useState(false);
 
   useEffect(() => {
@@ -58,8 +59,8 @@ export function usePenguinScene<E extends HTMLElement>(frameRef: RefObject<E | n
 
   // Cor e acessório trocam no mesmo desenho, sem a tela piscar.
   useEffect(() => {
-    if (lookRef.current.color === color && lookRef.current.accessory === accessory) return;
-    lookRef.current = { color, accessory };
+    if (buildAppearanceKey(lookRef.current) === key) return;
+    lookRef.current = agent;
     const scene = sceneRef.current;
     scene?.setAgent(lookRef.current, stateRef.current);
     if (!hasMotion) scene?.draw(0, Infinity);
@@ -67,7 +68,8 @@ export function usePenguinScene<E extends HTMLElement>(frameRef: RefObject<E | n
     scene?.setState("done");
     const timer = setTimeout(() => sceneRef.current?.setState(stateRef.current), CELEBRATION_MS);
     return () => clearTimeout(timer);
-  }, [color, accessory, hasMotion, isPlayful]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` diz quando a aparência muda; o objeto é outro a cada vez.
+  }, [key, hasMotion, isPlayful]);
 
   useEffect(() => {
     if (!isPlayful || !hasMotion) return;

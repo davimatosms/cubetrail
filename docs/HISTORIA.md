@@ -304,6 +304,14 @@ Cada decisão diz o contexto, a escolha, o motivo e o custo. O número não muda
 - **Google:** continua pedindo um acesso próprio, mas agora pela configuração pessoal do Google Cloud, em dois passos. Um registro único do CubeTrail exigiria verificação do Google e, sem ela, para em 100 pessoas.
 - **Slack:** só aceita apps da loja dele ou criados dentro da empresa.
 
+### D-34 · O pinguim veste uma peça em cada parte do corpo
+
+- **Problema:** cada agente tinha um acessório só, entre 8. Chapéu com óculos não dava, e a cor do cachecol vinha presa à cor do corpo. O dono pediu pinguins mais personalizáveis.
+- **Escolha:** cinco partes que se combinam (cabeça, rosto, pescoço, roupa e mão), cor por peça, 12 looks prontos e 5 cores novas de corpo (V5-39).
+- **Compatibilidade:** as peças ficam em um campo novo e opcional, `look`. Quem não mexe continua com o acessório. Na conferência, 126 avatares antigos foram desenhados nas duas versões, e a maior diferença foi de 1 em 255.
+- **Custo:** uma roupa tem mais detalhe. O primeiro desenho de um avatar foi de 33 ms para 49 ms, em média, e até 109 ms no look mais pesado, em um Mac. Depois disso a imagem fica guardada. Um arquivo de agente com `look` não abre na 0.1.16 ou antes.
+- **Fora:** peças feitas pela própria pessoa e animações novas.
+
 ## 5. O que deu errado e o que mudou
 
 | Problema | O que aprendemos |

@@ -1,17 +1,17 @@
 import * as THREE from "three";
-import type { Agent } from "../../domain/agent";
+import type { Appearance } from "../../domain/agent";
 import type { AgentState } from "../../domain/agentState";
 import { createPenguin, type Gaze } from "./penguin";
 import { createRenderer, createStudio, createSun, disposeObjects, disposeStage, type Scene3D } from "./stage";
 
 export interface PortraitScene extends Scene3D {
   setState: (state: AgentState) => void;
-  setAgent: (agent: Pick<Agent, "color" | "accessory">, state: AgentState) => void;
+  setAgent: (agent: Appearance, state: AgentState) => void;
   lookAt: (gaze: Gaze | undefined) => void;
 }
 
 /** Um pinguim de corpo inteiro sobre fundo transparente. */
-export function createPortrait(agent: Pick<Agent, "color" | "accessory">, state: AgentState, width: number, height: number): PortraitScene {
+export function createPortrait(agent: Appearance, state: AgentState, width: number, height: number): PortraitScene {
   const renderer = createRenderer(width, height);
   const scene = new THREE.Scene();
   const studio = createStudio(renderer, 1);
